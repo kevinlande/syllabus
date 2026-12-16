@@ -5,8 +5,8 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, parseDates, readingText, plain } from './model.js?v=2026-12-16.01';
-import { readingOf, YORK_SCALE } from './import.js?v=2026-12-16.01';
+import { esc, parseDates, readingText, plain } from './model.js?v=2026-12-16.02';
+import { readingOf, YORK_SCALE } from './import.js?v=2026-12-16.02';
 
 const KINDS = { class: 'Class', prep: 'Preparation', talk: 'Talk', inclass: 'In class (presentations…)', off: 'No class' };
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
@@ -87,23 +87,26 @@ function policies(x) {
 function schedule(s, x) {
   return `${field('Note beside the heading', 'lede', x.lede, { wide: true, area: true, rows: 2 })}
   ${x.terms.map((t, ti) => `<div class="term">
-    <div class="termh">${field('Term', `terms.${ti}.name`, t.name, { ph: 'Fall Term' })}<button class="b sm" data-act="delterm" data-i="${ti}">Delete term</button></div>
+    <div class="termh">${field('Term', `terms.${ti}.name`, t.name, { ph: 'Fall Term' })}<button class="b sm" data-act="weekly" data-i="${ti}" title="Each week a week after the one before, from the first week’s date">Set dates weekly</button><button class="b sm" data-act="delterm" data-i="${ti}">Delete term</button></div>
     <div class="rows">${t.weeks.map((w, wi) => row(`terms.${ti}.weeks`, wi, week(w, `terms.${ti}.weeks.${wi}`), 'wk', 'week')).join('')}</div>
     ${addBtn(`terms.${ti}.weeks`, 'week', 'Week')}
   </div>`).join('')}
   <button class="b sm" data-act="addterm">+ Term</button>
-  <p class="hint">Readings: one per line, as <i>Author, “Title” (year)</i>; start with [Rec] for a recommended one. Moving weeks and dates together, and readings from Linden, come in the next stages.</p>`;
+  <p class="hint">Moving a week moves what happens in it; the dates stay where they are. Readings move between weeks by their handles (↑ ↓ past the first or last goes to the next week). Type or paste a reading as <i>Author, “Title” (year)</i>; Return adds another. Readings from Linden come in the next stage.</p>`;
 }
+const wd = (iso) => (iso ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(iso + 'T12:00:00Z').getUTCDay()] : '');
 function week(w, p) {
   const k = w.kind || 'class';
   const who = k === 'talk' ? `${field('Speaker', p + '.speaker', w.speaker)}${field('Affiliation', p + '.aff', w.aff)}${field('Talk title', p + '.talk', w.talk, { wide: true })}`
-    : k === 'prep' ? field('Preparation for', p + '.speaker', w.speaker, { ph: 'speaker' }) : field('Topic', p + '.topic', w.topic, { wide: k !== 'class' });
+    : k === 'prep' ? field('Preparation for', p + '.speaker', w.speaker, { ph: 'speaker' }) : field('Topic', p + '.topic', w.topic, { wide: true });
+  const rs = w.readings || [];
   return `<div class="wkf">
-    ${field('Date', p + '.date', w.date, { type: 'date' })}${field('Second date (if two)', p + '.also', w.also, { type: 'date' })}
+    ${field('Date' + (w.date ? ` (${wd(w.date)})` : ''), p + '.date', w.date, { type: 'date' })}${field('Second date (if two)', p + '.also', w.also, { type: 'date' })}
     ${select('Kind', p + '.kind', k, KINDS)}
     ${who}
-    ${k === 'off' ? '' : `${field('Readings', p + '.readings', (w.readings || []).map(readingLine).join('\n'), { area: true, rows: Math.max(2, (w.readings || []).length + 1), wide: true, kind: 'readings' })}
-    <div class="chks">${check('Reading TBA', p + '.tba', w.tba)}</div>`}
+    ${k === 'off' ? '' : `<div class="wide rdh"><span>Readings</span>${check('Reading TBA', p + '.tba', w.tba)}</div>
+    <div class="rows rds wide" data-rl="${esc(p)}.readings">${rs.map((r, ri) => row(`${p}.readings`, ri, `<div class="rdf"><input type="text" data-p="${esc(p)}.readings.${ri}" data-t="reading" value="${esc(readingLine({ ...r, rec: false }))}" title="${esc(readingLine({ ...r, rec: false }))}" aria-label="Reading ${ri + 1}" placeholder="Author, “Title” (year)">${check('Rec.', `${p}.readings.${ri}.rec`, r.rec)}</div>`, 'rd', 'reading')).join('')}</div>
+    <div class="wide">${addBtn(`${p}.readings`, 'reading', 'Reading')}</div>`}
   </div>`;
 }
 
@@ -124,16 +127,20 @@ function details(x) {
 }
 
 // ---- drawing and editing -------------------------------------------------------------------
-export function drawEditor(host, s, secId, onChange) {
+// vctx (an offering with variants): { name, owns, setOwn(bool) }
+export function drawEditor(host, s, secId, onChange, vctx) {
   const x = s.sections.find((y) => y.id === secId);
   if (!x) { host.innerHTML = '<p class="hint pad">Choose a section on the left.</p>'; return; }
   const root = x.kind === 'header' ? s : x;
   const titleF = x.kind === 'header' ? '' : field('Section title', '__title', x.title, { wide: true });
   const body = { header: () => header(s), text: () => text(x), list: () => list(x), assignments: () => assignments(x), policies: () => policies(x), schedule: () => schedule(s, x), scale: () => scale(x), details: () => details(x) }[x.kind]?.() || '<p class="hint">This section has no form yet.</p>';
+  const vnote = !vctx ? '' : vctx.owns
+    ? `<div class="vnote own">Only in <b>${esc(vctx.name)}</b>: edits here don’t change the other variants. <button class="b sm" data-act="share">Use the shared version</button></div>`
+    : `<div class="vnote">Shared by every variant: edits here change them all. <button class="b sm" data-act="own">Make it ${esc(vctx.name)}’s own</button></div>`;
   host.innerHTML = `<div class="ehead"><h2>${esc(x.kind === 'header' ? 'Course and instructor' : x.title)}</h2>
     <button class="b sm" data-act="hide">${x.hidden ? 'Show on the page' : 'Hide on the page'}</button>
     ${x.kind === 'header' ? '' : '<button class="b sm danger" data-act="delsec">Delete section</button>'}</div>
-    ${titleF}<div class="ef">${body}</div>`;
+    ${vnote}${titleF}<div class="ef">${body}</div>`;
   host.dataset.sec = secId;
 
   const set = (el) => {
@@ -142,7 +149,7 @@ export function drawEditor(host, s, secId, onChange) {
     let v = el.type === 'checkbox' ? el.checked : el.value;
     if (t === 'weight') { const m = /^\s*(\d+(?:\.\d+)?)\s*%?\s*$/.exec(v); v = m ? +m[1] : /^req/i.test(v.trim()) ? 'req' : v.trim(); }
     if (p.endsWith('.level')) v = +v;
-    if (t === 'readings') v = v.split('\n').map((l) => l.trim()).filter(Boolean).map(readingOf);
+    if (t === 'reading') { const old = getAt(root, p) || {}; const r = readingOf(v); v = { ...r, rec: r.rec || !!old.rec }; }
     if (el.type === 'date' && !v && p.endsWith('.also')) { const o = getAt(root, p.replace(/\.also$/, '')); delete o.also; return; }
     setAt(root, p, v);
     if (t === 'due') { const it = getAt(root, p.replace(/\.due$/, '')); it.dates = parseDates(v, s.offering.startYear, s.offering.fullYear !== false); }
@@ -152,24 +159,78 @@ export function drawEditor(host, s, secId, onChange) {
   host.onchange = (e) => {
     const el = e.target.closest('[data-p]'); if (!el) return;
     if (el.tagName === 'SELECT' || el.type === 'checkbox') { set(el); onChange({ soft: el.type === 'checkbox' }); }
-    else if (el.dataset.t === 'readings') { set(el); onChange({ soft: true }); }   // (tidied when the form is next drawn)
+    else if (el.type === 'date') onChange({});   // (the weekday beside the date)
+  };
+  // Readings: Return adds one after; pasting several lines adds one each.
+  const readingList = (el) => { const p = el.dataset.p, i = +p.split('.').pop(); return { lp: p.slice(0, p.lastIndexOf('.')), i }; };
+  if (host._rk) host.removeEventListener('keydown', host._rk);   // (drawn again and again on one host)
+  host._rk = (e) => {
+    const el = e.target.closest('[data-t="reading"]'); if (!el || e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault(); const { lp, i } = readingList(el); getAt(root, lp).splice(i + 1, 0, { raw: '', rec: false });
+    onChange({ focus: `[data-p="${lp}.${i + 1}"]` });
+  };
+  host.addEventListener('keydown', host._rk);
+  host.onpaste = (e) => {
+    const el = e.target.closest('[data-t="reading"]'); if (!el) return;
+    const lines = (e.clipboardData?.getData('text') || '').split(/\r?\n/).map((l) => l.replace(/^\s*[•*\-–]\s*/, '').trim()).filter(Boolean);
+    if (lines.length < 2) return;
+    e.preventDefault(); const { lp, i } = readingList(el), l = getAt(root, lp);
+    const keep = el.value.trim() ? 1 : 0;
+    l.splice(i + keep, keep ? 0 : 1, ...lines.map(readingOf));
+    onChange({ focus: `[data-p="${lp}.${i + keep + lines.length - 1}"]` });
   };
   host.onclick = (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act, r = b.closest('.erow');
+    if (act === 'own' || act === 'share') {
+      if (act === 'share' && !confirm(`Use the shared version of “${x.kind === 'header' ? 'Course and instructor' : x.title}” in ${vctx.name}? Its own changes here are dropped (⌘Z brings them back).`)) return;
+      return vctx.setOwn(act === 'own');
+    }
     if (act === 'hide') { x.hidden = !x.hidden; return onChange({}); }
-    if (act === 'delsec') { if (!confirm(`Delete the section “${x.title}”? (⌘Z brings it back.)`)) return; s.sections.splice(s.sections.indexOf(x), 1); return onChange({ removed: true }); }
+    if (act === 'delsec') { if (!confirm(`Delete the section “${x.title}”${vctx ? ' from every variant' : ''}? (⌘Z brings it back.)`)) return; s.sections.splice(s.sections.indexOf(x), 1); return onChange({ removed: true }); }
     if (act === 'del' && r) { getAt(root, r.dataset.l).splice(+r.dataset.i, 1); return onChange({}); }
-    if (act === 'add') { const l = getAt(root, b.dataset.l); l.push(blank(b.dataset.what, l)); onChange({ focus: `[data-l="${b.dataset.l}"][data-i="${l.length - 1}"]` }); return; }
+    if (act === 'add') {
+      let l = getAt(root, b.dataset.l); if (!l) { l = []; setAt(root, b.dataset.l, l); }
+      l.push(blank(b.dataset.what, l));
+      const sel = b.dataset.what === 'reading' ? `[data-p="${b.dataset.l}.${l.length - 1}"]` : `[data-l="${b.dataset.l}"][data-i="${l.length - 1}"]`;
+      onChange({ focus: sel }); return;
+    }
     if (act === 'addterm') { x.terms.push({ name: x.terms.length ? 'Winter Term' : 'Fall Term', weeks: [] }); return onChange({}); }
     if (act === 'delterm') { const t = x.terms[+b.dataset.i]; if (t.weeks.length && !confirm(`Delete ${t.name || 'this term'} and its ${t.weeks.length} weeks?`)) return; x.terms.splice(+b.dataset.i, 1); return onChange({}); }
+    if (act === 'weekly') {
+      const t = x.terms[+b.dataset.i], first = t.weeks[0]?.date;
+      if (!first) { alert('Give the first week a date first.'); return; }
+      if (!confirm(`Date every week of ${t.name || 'this term'} a week after the one before, from ${first}? (A week with two dates takes two weeks.)`)) return;
+      weekly(t);
+      return onChange({});
+    }
     if (act === 'york') { x.rows = YORK_SCALE.map((r) => [...r]); return onChange({}); }
   };
-  rowMoves(host, (l, from, to) => { const a = getAt(root, l); a.splice(to, 0, ...a.splice(from, 1)); onChange({ focus: `[data-l="${l}"][data-i="${to}"] [data-grip]` }); });
+  // Weeks swap what happens in them and keep their dates; anything else moves as it is.
+  rowMoves(host, (fl, from, tl, to) => {
+    const A = getAt(root, fl);
+    if (/\.weeks$/.test(fl) && fl === tl) {
+      const slots = A.map((w) => ({ date: w.date, also: w.also }));
+      A.splice(to, 0, ...A.splice(from, 1));
+      A.forEach((w, i) => { w.date = slots[i].date; if (slots[i].also) w.also = slots[i].also; else delete w.also; });
+    } else {
+      let B = getAt(root, tl); if (!B) { B = []; setAt(root, tl, B); }
+      const [it] = A.splice(from, 1); B.splice(to, 0, it);
+      if (/\.readings$/.test(tl)) { const w = getAt(root, tl.replace(/\.readings$/, '')); if (w.tba) w.tba = false; }
+    }
+    onChange({ focus: `[data-l="${tl}"][data-i="${to}"] > [data-grip]` });
+  });
+}
+
+export function weekly(t) {
+  let d = t.weeks[0]?.date; if (!d) return;
+  const add = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 7 * 86400000).toISOString().slice(0, 10);
+  for (const w of t.weeks) { w.date = d; if (w.also) { w.also = add(d, 1); d = add(d, 2); } else d = add(d, 1); }
 }
 
 function blank(what, l) {
   if (what === 'item') return '';
+  if (what === 'reading') return { raw: '', rec: false };
   if (what === 'assignment') return { name: '', due: '', dates: [], weight: '', seq: false, sub: false };
   if (what === 'group') return { name: '', weight: '', items: [] };
   if (what === 'policy') return { title: '', text: '' };
@@ -184,9 +245,12 @@ function blank(what, l) {
   return {};
 }
 
-// Drag a row by its handle within its own list (or ↑/↓ on the focused handle).
+// Drag a row by its handle within its list, or a reading into another week (or ↑/↓ on the
+// focused handle; a reading past either end of its week goes to the week before or after).
 function rowMoves(host, move) {
   let drag = null;
+  const isRd = (l) => /\.readings$/.test(l || '');
+  const clear = () => host.querySelectorAll('.dropb,.dropa,.dropin').forEach((x) => x.classList.remove('dropb', 'dropa', 'dropin'));
   host.ondragstart = (e) => {
     const g = e.target.closest('[data-grip]'); if (!g) return;
     const r = g.closest('.erow'); drag = r;
@@ -196,28 +260,39 @@ function rowMoves(host, move) {
   };
   const target = (e) => {
     if (!drag) return null;
-    const r = e.target.closest('.erow');
-    if (!r || r === drag || r.dataset.l !== drag.dataset.l || r.parentElement !== drag.parentElement) return null;
+    let r = e.target.closest('.erow');
+    while (r && !(r.dataset.l === drag.dataset.l || (isRd(drag.dataset.l) && isRd(r.dataset.l)))) {
+      if (isRd(drag.dataset.l) && r.classList.contains('wk') && r.querySelector('[data-rl]')) return { week: r };
+      r = r.parentElement.closest('.erow');
+    }
+    if (!r || r === drag || drag.contains(r)) return null;
     const box = r.getBoundingClientRect();
     return { r, after: e.clientY > box.top + box.height / 2 };
   };
   host.ondragover = (e) => {
-    const t = target(e); host.querySelectorAll('.dropb,.dropa').forEach((x) => x.classList.remove('dropb', 'dropa'));
-    if (!t) return; e.preventDefault(); t.r.classList.add(t.after ? 'dropa' : 'dropb');
+    const t = target(e); clear();
+    if (!t) return; e.preventDefault();
+    if (t.week) t.week.classList.add('dropin'); else t.r.classList.add(t.after ? 'dropa' : 'dropb');
   };
   host.ondrop = (e) => {
     const t = target(e); if (!t) return; e.preventDefault();
-    const from = +drag.dataset.i; let to = +t.r.dataset.i + (t.after ? 1 : 0); if (to > from) to--;
-    if (to !== from) move(drag.dataset.l, from, to);
+    const fl = drag.dataset.l, from = +drag.dataset.i;
+    if (t.week) { const tl = t.week.querySelector('[data-rl]').dataset.rl; if (tl === fl) return; move(fl, from, tl, t.week.querySelectorAll('[data-rl] > .erow').length); return; }
+    const tl = t.r.dataset.l; let to = +t.r.dataset.i + (t.after ? 1 : 0);
+    if (tl === fl && to > from) to--;
+    if (tl !== fl || to !== from) move(fl, from, tl, to);
   };
-  host.ondragend = () => { drag?.classList.remove('dragging'); drag = null; host.querySelectorAll('.dropb,.dropa').forEach((x) => x.classList.remove('dropb', 'dropa')); };
+  host.ondragend = () => { drag?.classList.remove('dragging'); drag = null; clear(); };
   host.onkeydown = (e) => {
     const g = e.target.closest('[data-grip]'); if (!g || !/^Arrow(Up|Down)$/.test(e.key)) return;
     e.preventDefault();
-    const r = g.closest('.erow'), n = getCount(r), from = +r.dataset.i, to = from + (e.key === 'ArrowUp' ? -1 : 1);
-    if (to >= 0 && to < n) move(r.dataset.l, from, to);
+    const r = g.closest('.erow'), l = r.dataset.l, n = r.parentElement.querySelectorAll(':scope > .erow').length;
+    const from = +r.dataset.i, up = e.key === 'ArrowUp', to = from + (up ? -1 : 1);
+    if (to >= 0 && to < n) return move(l, from, l, to);
+    if (!isRd(l)) return;
+    const lists = [...host.querySelectorAll('[data-rl]')], k = lists.findIndex((x) => x.dataset.rl === l), next = lists[k + (up ? -1 : 1)];
+    if (next) move(l, from, next.dataset.rl, up ? next.querySelectorAll(':scope > .erow').length : 0);
   };
-  const getCount = (r) => [...r.parentElement.children].filter((c) => c.classList.contains('erow')).length;
 }
 
 // Plain text of a section, for the sidebar count.

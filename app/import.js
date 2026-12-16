@@ -8,8 +8,8 @@
 //   "Assignment Details": headings, paragraphs, lists and boxed tips.
 // What it can't place is kept as a text section, so nothing is lost.
 
-import { docxLines } from './docx.js?v=2026-12-16.01';
-import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-16.01';
+import { docxLines } from './docx.js?v=2026-12-16.02';
+import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-16.02';
 
 export async function importDocx(bytes, { today = new Date() } = {}) {
   return importLines(await docxLines(bytes), { today });
@@ -207,10 +207,14 @@ export function readingOf(text) {
   let raw = text.trim(), rec = false;
   const r = /^\[(rec|recommended|opt|optional)\.?\]\s*/i.exec(raw);
   if (r) { rec = true; raw = raw.slice(r[0].length); }
-  const m = /^(.+?),\s*“(.+)”\s*\(([^)]+)\)\.?\s*$/.exec(raw) || /^(.+?),\s*"(.+)"\s*\(([^)]+)\)\.?\s*$/.exec(raw);
-  if (!m) return { raw, rec };
-  const y = /^\d{4}$/.test(m[3]) ? +m[3] : m[3];
-  return { a: plain(m[1]).trim(), t: m[2].trim(), y, rec, raw };
+  const year = (y) => (/^\d{4}$/.test(y) ? +y : y.replace(/\.$/, '') === 'forth' ? 'forthcoming' : y);
+  // Author, “Title” (year) [more]
+  let m = /^(.+?),\s*[“"](.+)[”"]\s*\(([^)]*(?:\d{4}|forth|prep|press|n\.d)[^)]*)\)\.?\s*(.*)$/i.exec(raw);
+  if (m) return { a: plain(m[1]).trim(), t: m[2].trim(), y: year(m[3]), ...(m[4] ? { more: m[4].trim() } : {}), rec, raw };
+  // Author (year), “Title” [more]   (PHIL 6355)
+  m = /^(.+?),?\s*\(([^)]+)\),?\s*[“"](.+?)[,]?[”"],?\s*(.*)$/.exec(raw);
+  if (m) return { a: plain(m[1]).replace(/,$/, '').trim(), t: m[3].replace(/,$/, '').trim(), y: year(m[2]), ...(m[4] ? { more: m[4].trim() } : {}), rec, raw };
+  return { raw, rec };
 }
 
 // Assignments table rows: groups ("Fall", or "Seminar Engagement  20%"), items ("o Name*  Oct 9  req"),

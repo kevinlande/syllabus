@@ -1,43 +1,45 @@
-// Where syllabi are kept. Two backends, one interface:
-//   list()            -> [{ id, name, modified }]   every syllabus, newest first
-//   open(id?)         -> { s, id, where } (id: the one to open; none: the last one, or null)
-//   create(s)         -> { id, where }               a new file for this syllabus
+// Where syllabi are kept: one file per course (course.js), its offerings inside. Two backends:
+//   list()            -> [{ id, name, modified }]   every course, newest first
+//   open(id?)         -> { s, id, where } (s: the file's contents, a course or a stage-2 syllabus)
+//   create(s)         -> { id, where }               a new file for this course
 //   save(s, force)    -> written; rejects with err.conflict (err.theirs) if changed elsewhere
 //   trash(id)
-// Drive (signed in, limited access): "<code> <term>.syllabus.json" in a "Syllabi" folder in My
-// Drive, marked appProperties syllabus=file; a daily backup in "Syllabi backups" (30 kept).
+// Drive (signed in, limited access): "<code>.syllabus.json" in a "Syllabi" folder in My Drive,
+// marked appProperties syllabus=course (syllabus=file: one offering, from stage 2, renamed and
+// marked again when next saved); a daily backup in "Syllabi backups" (30 kept).
 // Browser (not signed in): the same in localStorage.
 
-const MARK = { syllabus: 'file' }, FOLDER_MARK = { syllabus: 'folder' }, BACKUP_MARK = { syllabus: 'backup' };
+const MARK = { syllabus: 'course' }, FOLDER_MARK = { syllabus: 'folder' }, BACKUP_MARK = { syllabus: 'backup' };
 export const APP_FOLDER = 'Syllabi';
 const BACKUPS = 'Syllabi backups', KEEP = 30;
 const safe = (t) => String(t).replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim() || 'Syllabus';
-export const fileName = (s) => safe([s.course.code || s.course.title, s.offering.term].filter(Boolean).join(' ')) + '.syllabus.json';
+export const fileName = (d) => safe(d.course.code || d.course.title || 'Untitled course') + '.syllabus.json';
 export const nameOf = (f) => String(f.name || '').replace(/\.syllabus\.json$/, '');
 const today = () => new Date().toISOString().slice(0, 10);
 const json = (s) => JSON.stringify({ ...s, importNotes: undefined }, null, 1);
 
 export function makeDriveStorage(drive, memo) {
-  let folder = null, id = null, seen = null, backedUp = null, name = '';
+  let folder = null, id = null, seen = null, backedUp = null, name = '', legacy = false;
   const ownFolder = async () => folder || (folder = (await drive.findMarked('syllabus', 'folder'))[0] || await drive.folder(APP_FOLDER, 'root', true, FOLDER_MARK));
   const where = () => APP_FOLDER + ' › ' + name;
   async function list() {
-    return (await drive.findMarked('syllabus', 'file')).map((f) => ({ id: f.id, name: nameOf(f), modified: f.modifiedTime }));
+    const fs = [...await drive.findMarked('syllabus', 'course'), ...await drive.findMarked('syllabus', 'file')];
+    return fs.sort((a, b) => (a.modifiedTime < b.modifiedTime ? 1 : -1)).map((f) => ({ id: f.id, name: nameOf(f), modified: f.modifiedTime }));
   }
   async function open(want) {
     want ??= memo.get('fileId');
     let f = null;
     if (want) try { f = await drive.meta(want); if (f.trashed) f = null; } catch (e) { if (e.status !== 404 && e.status !== 403) throw e; }
-    if (!f) { const all = await drive.findMarked('syllabus', 'file'); f = all[0]; }
+    if (!f) { const all = await list(); f = all[0] && await drive.meta(all[0].id); }
     if (!f) return null;
-    id = f.id; seen = f.modifiedTime; name = f.name; backedUp = null; memo.set('fileId', id);
+    id = f.id; seen = f.modifiedTime; name = f.name; backedUp = null; memo.set('fileId', id); legacy = f.appProperties?.syllabus === 'file';
     return { s: JSON.parse(await drive.readText(id)), id, where: where() };
   }
   async function create(s) {
     const fo = await ownFolder();
     name = fileName(s);
     const r = await drive.create(name, fo.id, json(s), 'application/json', MARK);
-    id = r.id; seen = r.modifiedTime; backedUp = null; memo.set('fileId', id);
+    id = r.id; seen = r.modifiedTime; backedUp = null; legacy = false; memo.set('fileId', id);
     return { id, where: where() };
   }
   async function backup() {
@@ -66,6 +68,7 @@ export function makeDriveStorage(drive, memo) {
     // The name follows the course and term.
     const want = fileName(s);
     if (want !== name) { try { await drive.rename(id, want); name = want; } catch { /* keeps the old name */ } }
+    if (legacy) { try { await drive.mark(id, MARK); legacy = false; } catch { /* next time */ } }
     return { id, where: where() };
   }
   const trash = (x) => drive.trash(x);

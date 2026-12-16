@@ -75,7 +75,7 @@ export const DEFAULT_PRINT = [{ f: 'author', v: 'short', after: ', ' }, { f: 'ti
 export function readingText(r, print = DEFAULT_PRINT) {
   if (!r.a || !r.t) return r.raw || '';
   const parts = print.map((p) => ({ ...p, val: FIELDS[p.f]?.get(r, p.v) || '' })).filter((p) => p.val);
-  return parts.map((p, i) => p.val + (i < parts.length - 1 ? (/[?!.]”?$/.test(plain(p.val)) ? p.after.replace(/^\./, '') : p.after) : '')).join('');
+  return parts.map((p, i) => p.val + (i < parts.length - 1 ? (/[?!.]”?$/.test(plain(p.val)) ? p.after.replace(/^\./, '') : p.after) : '')).join('') + (r.more ? ' ' + r.more : '');
 }
 
 // ---- sections ----------------------------------------------------------------------------

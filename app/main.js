@@ -1,16 +1,20 @@
 // Syllabus: sections on the left, the chosen section's form in the middle, the printed pages on
-// the right (Edit | Both | Page). Syllabi are kept in Google Drive when you're signed in (limited
-// access: only files Syllabus made), otherwise in this browser.
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-16.01';
-import { render } from './render.js?v=2026-12-16.01';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-16.01';
-import { drawEditor, sectionCount } from './editor.js?v=2026-12-16.01';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-16.01';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-16.01';
+// the right (Edit | Both | Page). One file per course (course.js): its offerings, their variants
+// and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
+// made), otherwise in this browser.
+// D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-16.02';
+import { render } from './render.js?v=2026-12-16.02';
+import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-16.02';
+import { drawEditor, sectionCount } from './editor.js?v=2026-12-16.02';
+import { importTex } from './importtex.js?v=2026-12-16.02';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-16.02';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-16.02';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-16.02';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
-let S = null, cur = memo.get('section', 'header'), zoom = memo.get('zoom', 0.8), view = memo.get('view', 'both');
+let D = null, S = null, snap = null, cur = memo.get('section', 'header'), zoom = memo.get('zoom', 0.8), view = memo.get('view', 'both');
 let box = null, auth = null, drive = null, where = '';
 
 function toast(msg, ms = 4000) {
@@ -23,22 +27,25 @@ let past = [], future = [], lastJson = '', lastKey = '', lastAt = 0;
 function remember(key) {
   const now = Date.now();
   if (!(key && key === lastKey && now - lastAt < 1500)) { past.push(lastJson); if (past.length > 200) past.shift(); }
-  future = []; lastKey = key || ''; lastAt = now; lastJson = JSON.stringify(S);
+  future = []; lastKey = key || ''; lastAt = now; lastJson = JSON.stringify(D);
   $('#undoBtn').disabled = !past.length;
 }
 function undo(redo) {
   const from = redo ? future : past, to = redo ? past : future;
   if (!from.length) return;
-  to.push(JSON.stringify(S)); S = normalize(JSON.parse(from.pop())); lastJson = JSON.stringify(S); lastKey = '';
+  to.push(JSON.stringify(D)); D = docFrom(JSON.parse(from.pop())); S = viewOf(D); lastJson = JSON.stringify(D); lastKey = '';
   $('#undoBtn').disabled = !past.length;
   if (!S.sections.some((x) => x.id === cur)) cur = 'header';
   drawAll(); saveSoon();
 }
-const resetUndo = () => { past = []; future = []; lastJson = JSON.stringify(S); $('#undoBtn').disabled = true; };
+const resetUndo = () => { past = []; future = []; lastJson = JSON.stringify(D); $('#undoBtn').disabled = true; };
 
 // ---- changes ---------------------------------------------------------------------------------
 // After every edit: undo, the pages (soon), and saving (a little later).
 function changed(o = {}) {
+  if (snap) return;
+  absorb(D, S);
+  if (o.fresh) S = viewOf(D);   // (the doc changed under the view: variants, offerings)
   remember(o.key);
   if (o.removed) cur = 'header';
   if (!o.soft) { const sc = $('#edPane').scrollTop; drawEditorPane(); $('#edPane').scrollTop = sc; if (o.focus) { const el = $('#edPane').querySelector(o.focus); (el?.matches('button,input,textarea,select') ? el : el?.querySelector('input,textarea,select'))?.focus(); } }
@@ -52,12 +59,12 @@ let saveT = null, saving = null, dirty = false;
 const savedText = (t, cls = '') => { const e = $('#saved'); e.textContent = t; e.className = 'saved ' + cls; };
 function saveSoon() { dirty = true; savedText('Edited'); clearTimeout(saveT); saveT = setTimeout(saveNow, 1200); }
 async function saveNow(force) {
-  if (!S || !box) return;
+  if (!D || !box) return;
   if (saving) { await saving; if (!dirty) return; }
   clearTimeout(saveT); dirty = false;
   savedText('Saving…');
   saving = (async () => {
-    try { const r = await box.save(S, force); where = r.where; savedText(box.kind === 'drive' ? 'Saved in Drive' : 'Saved in this browser', 'ok'); $('#saved').title = where; }
+    try { const r = await box.save(D, force); where = r.where; savedText(box.kind === 'drive' ? 'Saved in Drive' : 'Saved in this browser', 'ok'); $('#saved').title = where; }
     catch (e) {
       if (e.conflict) { dirty = true; savedText('Not saved', 'warn'); conflict(e); }
       else { dirty = true; savedText('Not saved', 'warn'); $('#saved').title = e.message; console.error(e); saveT = setTimeout(saveNow, 15000); }
@@ -72,7 +79,7 @@ function conflict(e) {
   dialog(`<h2 id="dlgH">Changed somewhere else</h2><p>${esc(e.message)} Which copy should Syllabus keep?</p>
     <div class="dlgb"><button class="b" data-x="theirs">Use the copy in Drive</button><button class="b pri" data-x="mine">Keep mine</button></div>`, (x) => {
     if (x === 'mine') saveNow(true);
-    if (x === 'theirs') { S = normalize(e.theirs); resetUndo(); dirty = false; drawAll(); saveNow(true); }
+    if (x === 'theirs') { D = docFrom(e.theirs); S = viewOf(D); snap = null; resetUndo(); dirty = false; drawAll(); saveNow(true); }
   });
 }
 
@@ -87,6 +94,17 @@ function dialog(html, onPick) {
   document.addEventListener('keydown', key, true);
 }
 
+// A dialog asking for a name: resolves to the text, or null.
+function askName(title, label, value = '', ok = 'OK', note = '') {
+  return new Promise((done) => {
+    dialog(`<h2 id="dlgH">${esc(title)}</h2>${note ? `<p>${note}</p>` : ''}<label class="fld"><span>${esc(label)}</span><input id="askIn" value="${esc(value)}"></label>
+      <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b pri" data-x="ok">${esc(ok)}</button></div>`, (x) => done(x === 'ok' ? askName.v.trim() || null : null));
+    const i = $('#askIn'); i.focus(); i.select(); askName.v = i.value;
+    i.oninput = () => { askName.v = i.value; };
+    i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#sheet [data-x="ok"]').click(); } };
+  });
+}
+
 // ---- drawing ---------------------------------------------------------------------------------
 function setView(v) {
   view = v; memo.set('view', v);
@@ -99,14 +117,18 @@ function drawAll() {
   $('#empty').hidden = has; $('#pagesBox').hidden = !has;
   document.body.classList.toggle('none', !has);
   $('#printBtn').disabled = !has;
-  $('#crumb').innerHTML = has ? `<b>${esc(S.course.code || S.course.title || 'Untitled')}</b> <span class="faint">›</span> ${esc(S.offering.term || '')}` : 'No syllabus';
+  crumbs();
   document.title = has ? `${S.course.code || S.course.title || "Untitled"} — Syllabus` : "Syllabus";
   $('#emptyWhere').textContent = box?.kind === 'drive' ? `Kept in your Google Drive, in “${APP_FOLDER}”.` : 'Kept in this browser. Sign in with Google to keep your syllabi in Drive.';
   sidebar(); drawEditorPane(); drawPages();
 }
 function drawEditorPane() {
   if (!S) { $('#edPane').innerHTML = ''; return; }
-  drawEditor($('#edPane'), S, cur, changed);
+  const off = offeringOf(D), v = variantOf(off, D.at.v);
+  drawEditor($('#edPane'), S, cur, changed, v && {
+    name: v.name, owns: ownsSection(D, cur),
+    setOwn: (own) => { (own ? makeOwn : makeShared)(D, cur); S = viewOf(D); remember(); drawAll(); saveSoon(); },
+  });
 }
 async function drawPages() {
   if (!S) { $('#pages').innerHTML = ''; return; }
@@ -118,7 +140,22 @@ async function drawPages() {
   $('#status').innerHTML = `${r.pages} page${r.pages === 1 ? '' : 's'}.<br>` + (r.over
     ? `<span class="warn">Page 1 runs over by about ${Math.max(1, Math.round(r.over / 15))} line${r.over > 22 ? 's' : ''}.</span> Hide a section or shorten the text.`
     : '<span class="ok">Page 1 fits.</span>');
-  $('#crumb').innerHTML = `<b>${esc(S.course.code || S.course.title || 'Untitled')}</b> <span class="faint">›</span> ${esc(S.offering.term || '')}`;
+  crumbs();
+}
+// The bar: course ▾ › offering ▾ › variant tabs; a snapshot's banner.
+function crumbs() {
+  const has = !!S;
+  $('#crumb').textContent = has ? (D.course.code || D.course.title || 'Untitled course') : 'No syllabus';
+  $('#offWrap').hidden = !has;
+  if (!has) { $('#varTabs').hidden = true; $('#snapBar').hidden = true; document.body.classList.remove('snapping'); return; }
+  const off = offeringOf(D), v = variantOf(off, D.at.v);
+  $('#offName').textContent = termOf(off) + (D.offerings.length > 1 ? ` (${D.offerings.indexOf(off) + 1} of ${D.offerings.length})` : '');
+  $('#varTabs').hidden = !off.variants.length || !!snap;
+  $('#varTabs').innerHTML = off.variants.map((x) => `<button data-v="${esc(x.id)}" aria-pressed="${x === v}" title="Variant ${esc(x.name)}">${esc(x.name)}</button>`).join('') + '<button data-v="+" aria-label="Add a variant" title="Add a variant">+</button>';
+  document.body.classList.toggle('snapping', !!snap);
+  $('#snapBar').hidden = !snap;
+  if (snap) $('#snapBar').innerHTML = `<span><b>Snapshot</b> “${esc(snap.name)}”, ${esc(snap.date)}${snap.variant ? ` (${esc(snap.variant)})` : ''}: as handed out, read only.</span>
+    <button class="b sm" data-s="json">Download .json</button><button class="b sm danger" data-s="del">Delete snapshot</button><button class="b sm pri" data-s="back">Back to editing</button>`;
 }
 function fitZoom() {
   const inner = $('#pages'), b = $('#pagesBox');
@@ -229,17 +266,45 @@ function blankSyllabus() {
       .map((x) => ({ id: x.id || x.kind, ...x })),
     options: { schedule: { weeks: 'term', print: DEFAULT_PRINT.map((p) => ({ ...p })) } } });
 }
+const savedOk = () => savedText(box.kind === 'drive' ? 'Saved in Drive' : 'Saved in this browser', 'ok');
+// A syllabus just imported or started: a course of its own, or another offering of a course
+// already here (same code).
 async function adopt(s, msg) {
   if (dirty) await saveNow();
-  S = normalize(s); cur = 'header'; resetUndo();
-  try { const r = await box.create(S); where = r.where; savedText(box.kind === 'drive' ? 'Saved in Drive' : 'Saved in this browser', 'ok'); }
-  catch (e) { savedText('Not saved', 'warn'); toast('Couldn’t save it: ' + e.message); }
-  drawAll(); if (msg) toast(msg);
+  let files = [];
+  try { files = await box.list(); } catch { /* just a new course */ }
+  const code = s.course.code || s.course.title, same = code && (files.find((f) => f.name === code) || files.find((f) => f.name.startsWith(code + ' ')));
+  let into = null;
+  if (same) {
+    into = await new Promise((done) => dialog(`<h2 id="dlgH">Another offering of ${esc(code)}?</h2>
+      <p>You already have ${esc(code)}. Add “${esc(s.offering.term || 'this syllabus')}” to it as another offering (year or term), or keep it as a course of its own?</p>
+      <div class="dlgb"><button class="b" data-x="new">A course of its own</button><button class="b pri" data-x="add">Add to ${esc(code)}</button></div>`, done));
+    if (into === null) return;
+  }
+  snap = null; cur = 'header';
+  try {
+    if (into === 'add') {
+      const r = await box.open(same.id); D = docFrom(r.s);
+      addOffering(D, s); sortOfferings(D); S = viewOf(D); resetUndo();
+      const r2 = await box.save(D); where = r2.where;
+    } else {
+      D = docFrom(s); S = viewOf(D); resetUndo();
+      const r = await box.create(D); where = r.where;
+    }
+    savedOk();
+  } catch (e) { savedText('Not saved', 'warn'); toast('Couldn’t save it: ' + e.message); }
+  drawAll(); if (msg) toast(msg, 6000);
 }
 async function openFile(file) {
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const s = /\.json$/i.test(file.name) || bytes[0] === 0x7b ? normalize(JSON.parse(new TextDecoder().decode(bytes))) : await importDocx(bytes);
+    let s;
+    if (/\.tex$/i.test(file.name)) s = importTex(new TextDecoder().decode(bytes));
+    else if (/\.json$/i.test(file.name) || bytes[0] === 0x7b) {
+      const j = JSON.parse(new TextDecoder().decode(bytes));
+      s = j.v === 2 ? viewOf(docFrom(j)) : normalize(j);
+      if (j.v === 2) { if (dirty) await saveNow(); D = docFrom(j); S = viewOf(D); snap = null; cur = 'header'; resetUndo(); const r = await box.create(D); where = r.where; savedOk(); drawAll(); toast(`Opened ${file.name}: ${D.offerings.length} offering${D.offerings.length === 1 ? '' : 's'}.`); return; }
+    } else s = await importDocx(bytes);
     if (!s.course || !s.sections) throw new Error('not a syllabus');
     const weeks = (s.sections.find((x) => x.kind === 'schedule')?.terms || []).reduce((a, t) => a + t.weeks.length, 0);
     await adopt(s, `Imported ${file.name}: ${s.sections.length} sections${weeks ? `, ${weeks} weeks` : ''}.`);
@@ -247,8 +312,11 @@ async function openFile(file) {
 }
 async function openId(id) {
   if (dirty) await saveNow();
-  try { const r = await box.open(id); S = r ? normalize(r.s) : null; where = r?.where || ''; }
+  let old = false;
+  try { const r = await box.open(id); old = r && r.s.v !== 2; D = r ? docFrom(r.s) : null; S = D ? viewOf(D) : null; where = r?.where || ''; }
   catch (e) { toast('Couldn’t open it: ' + e.message); return; }
+  snap = null;
+  if (old) setTimeout(saveSoon, 0);   // a stage-2 file: saved as a course file (and renamed)
   if (S && !S.sections.some((x) => x.id === cur)) cur = 'header';
   resetUndo(); savedText(S ? (box.kind === 'drive' ? 'In Drive' : 'In this browser') : ''); drawAll();
 }
@@ -260,18 +328,18 @@ $('#openBtn').addEventListener('click', async () => {
   const m = $('#openMenu');
   if (!m.hidden) return menu($('#openBtn'), m);
   let files = [];
-  try { files = await box.list(); } catch (e) { toast('Couldn’t list your syllabi: ' + e.message); }
-  menu($('#openBtn'), m, [{ head: box.kind === 'drive' ? `In Drive › ${APP_FOLDER}` : 'In this browser' },
+  try { files = await box.list(); } catch (e) { toast('Couldn’t list your courses: ' + e.message); }
+  menu($('#openBtn'), m, [{ head: box.kind === 'drive' ? `Courses in Drive › ${APP_FOLDER}` : 'Courses in this browser' },
     ...files.map((f) => ({ k: 'open:' + f.id, label: f.name, on: f.id === box.id })),
     ...(files.length ? [] : [{ head: 'None yet' }]), '-',
-    { k: 'import', label: 'Import a file…', sub: 'Word (.docx) or .json' }, { k: 'blank', label: 'Blank syllabus' },
-    ...(S ? ['-', { k: 'json', label: 'Download as .json' }, { k: 'delete', label: 'Delete this syllabus…', danger: true }] : [])],
+    { k: 'import', label: 'Import a syllabus…', sub: 'Word (.docx), LaTeX (.tex) or .json' }, { k: 'blank', label: 'Blank syllabus' },
+    ...(D ? ['-', { k: 'json', label: 'Download the course as .json' }, { k: 'delete', label: 'Delete this course…', danger: true }] : [])],
   async (k) => {
     if (k.startsWith('open:')) openId(k.slice(5));
     if (k === 'import') pick();
     if (k === 'blank') adopt(blankSyllabus(), 'A blank syllabus: start with the course and instructor.');
-    if (k === 'json') download();
-    if (k === 'delete') dialog(`<h2 id="dlgH">Delete ${esc(fileName(S).replace(/\.syllabus\.json$/, ''))}?</h2><p>${box.kind === 'drive' ? 'It goes to Drive’s trash, where you can still restore it for 30 days.' : 'It’s removed from this browser and can’t be brought back. Download it as .json first to keep a copy.'}</p>
+    if (k === 'json') download(D, fileName(D).replace(/\.syllabus\.json$/, '.json'));
+    if (k === 'delete') dialog(`<h2 id="dlgH">Delete ${esc(fileName(D).replace(/\.syllabus\.json$/, ''))}?</h2><p>All ${D.offerings.length} of its offerings, with their variants and snapshots. ${box.kind === 'drive' ? 'It goes to Drive’s trash, where you can still restore it for 30 days.' : 'It’s removed from this browser and can’t be brought back. Download it as .json first to keep a copy.'}</p>
       <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, async (x) => {
       if (x !== 'yes') return;
       clearTimeout(saveT); dirty = false;
@@ -280,12 +348,78 @@ $('#openBtn').addEventListener('click', async () => {
     });
   });
 });
-function download() {
+function download(obj, name) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, importNotes: undefined }, null, 1)], { type: 'application/json' }));
-  a.download = fileName(S).replace(/\.syllabus\.json$/, '.json');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }));
+  a.download = name;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+// ---- offerings, variants, snapshots -----------------------------------------------------------
+function refresh(o = {}) { S = viewOf(D); if (!S.sections.some((x) => x.id === cur)) cur = 'header'; if (o.undo !== false) remember(); drawAll(); saveSoon(); }
+function showChecks(title, items) {
+  dialog(`<h2 id="dlgH">${esc(title)}</h2>${items.length ? `<ul class="checks">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>Nothing to look at: weights add up, every week has a date and no reading is TBA.</p>'}
+    <div class="dlgb"><button class="b pri" data-x="ok">OK</button></div>`);
+}
+$('#offBtn').addEventListener('click', () => {
+  const m = $('#offMenu');
+  if (!m.hidden) return menu($('#offBtn'), m);
+  const off = offeringOf(D), v = variantOf(off, D.at.v);
+  menu($('#offBtn'), m, [{ head: 'Offerings' },
+    ...D.offerings.map((o) => ({ k: 'off:' + o.id, label: termOf(o), on: o === off && !snap, sub: o.variants.length ? o.variants.map((x) => x.name).join(' · ') : '' })),
+    '-', { k: 'next', label: 'New offering from this one…', sub: 'Dates moved a year on' }, { k: 'check', label: 'Check this offering' },
+    '-', { head: 'Variants' }, { k: 'addv', label: off.variants.length ? 'Add a variant…' : 'Make variants…', sub: 'Per instructor or section' },
+    ...(v ? [{ k: 'renv', label: `Rename ${v.name}…` }, { k: 'delv', label: `Delete ${v.name}…`, danger: true }] : []),
+    '-', { head: 'Snapshots (as handed out)' },
+    ...off.snapshots.slice().reverse().map((x) => ({ k: 'snap:' + x.id, label: x.name, sub: x.date + (x.variant ? ' · ' + x.variant : ''), on: snap === x })),
+    { k: 'snap', label: 'Take a snapshot…' },
+    ...(D.offerings.length > 1 ? ['-', { k: 'deloff', label: 'Delete this offering…', danger: true }] : [])],
+  async (k) => {
+    if (k.startsWith('off:')) { snap = null; D.at = { o: k.slice(4), v: variantOf(offeringOf(D, k.slice(4)), null)?.id || null }; return refresh({ undo: false }); }
+    if (k === 'next') {
+      snap = null;
+      const { off: n, checks } = newOffering(D); refresh();
+      showChecks(`New offering: ${termOf(n)}`, checks);
+    }
+    if (k === 'check') showChecks(`Check ${termOf(off)}${v ? ` (${v.name})` : ''}`, checksFor(S));
+    if (k === 'addv') {
+      const first = off.variants.length ? null : await askName('Make variants', 'Name of this version', initials(S.offering.instructor?.name) || 'A', 'Next', 'Variants share the syllabus; each can have its own course and instructor details and its own copy of any section. First, name the version you have now.');
+      if (!off.variants.length && !first) return;
+      const name = await askName('Add a variant', 'Name of the new variant', '', 'Add', 'It starts as a copy of the one you’re on, e.g. another instructor’s section.');
+      if (!name) return;
+      addVariant(D, name, first); refresh();
+      toast(`${name} added. Its course and instructor details are its own; other sections are shared until you make one its own.`, 7000);
+    }
+    if (k === 'renv') { const name = await askName('Rename variant', 'Name', v.name, 'Rename'); if (name) { v.name = name; refresh(); } }
+    if (k === 'delv') dialog(`<h2 id="dlgH">Delete ${esc(v.name)}?</h2><p>Its own details and sections go; shared sections stay with the others.${off.variants.length === 2 ? ' With one variant left, the offering has no variants again.' : ''} ⌘Z brings it back.</p>
+      <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, (x) => { if (x === 'yes') { deleteVariant(D, v.id); refresh(); } });
+    if (k === 'snap') {
+      const name = await askName('Take a snapshot', 'Name', 'Handed out', 'Take snapshot', `A frozen copy of ${esc(termOf(off))}${v ? ` (${esc(v.name)})` : ''} as it is now, to look back at after later changes.`);
+      if (name) { takeSnapshot(D, name); remember(); saveSoon(); toast(`Snapshot “${name}” taken.`); }
+    }
+    if (k.startsWith('snap:')) { snap = off.snapshots.find((x) => x.id === k.slice(5)); S = normalize(JSON.parse(JSON.stringify(snap.s))); drawAll(); }
+    if (k === 'deloff') dialog(`<h2 id="dlgH">Delete ${esc(termOf(off))}?</h2><p>This offering, with its variants and snapshots. ⌘Z brings it back.</p>
+      <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, (x) => {
+      if (x !== 'yes') return;
+      D.offerings.splice(D.offerings.indexOf(off), 1); D.at = { o: D.offerings.at(-1).id, v: D.offerings.at(-1).variants[0]?.id || null }; snap = null; refresh();
+    });
+  });
+});
+const initials = (n) => String(n || '').replace(/^(prof\.?|dr\.?)\s+/i, '').split(/\s+/).filter(Boolean).map((w) => w[0].toUpperCase()).join('');
+$('#varTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  if (b.dataset.v === '+') { $('#offBtn').click(); setTimeout(() => $('#offMenu [data-k="addv"]')?.click(), 0); return; }
+  D.at.v = b.dataset.v; refresh({ undo: false });
+});
+$('#snapBar').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-s]'); if (!b || !snap) return;
+  if (b.dataset.s === 'back') { snap = null; S = viewOf(D); drawAll(); }
+  if (b.dataset.s === 'json') download(snap.s, `${D.course.code || 'syllabus'} ${termOf(offeringOf(D))} – ${snap.name}.json`.replace(/[\\/:*?"<>|]/g, '-'));
+  if (b.dataset.s === 'del') dialog(`<h2 id="dlgH">Delete the snapshot “${esc(snap.name)}”?</h2><p>⌘Z brings it back.</p><div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, (x) => {
+    if (x !== 'yes') return;
+    const off = offeringOf(D); off.snapshots = off.snapshots.filter((y) => y !== snap); snap = null; refresh();
+  });
+});
 
 // ---- Google ----------------------------------------------------------------------------------
 function needBar(msg) {
@@ -300,15 +434,15 @@ function acct() {
   $('#acctBtn').title = on ? `Signed in${auth.email ? ' as ' + auth.email : ''}: syllabi are kept in Drive › ${APP_FOLDER}` : 'Sign in with Google to keep your syllabi in Drive';
 }
 async function useDrive(first) {
-  const local = S && box?.kind === 'local' ? S : null;
+  const local = D && box?.kind === 'local' ? D : null;
   if (dirty) await saveNow();
   box = makeDriveStorage(drive, memo); memo.set('drive', true); acct();
   savedText('Opening…');
   try {
     const files = await box.list();
     if (first && local && !files.some((f) => f.name === fileName(local).replace(/\.syllabus\.json$/, ''))) {
-      S = normalize(local); const r = await box.create(S); where = r.where; resetUndo(); drawAll();
-      savedText('Saved in Drive', 'ok'); toast(`Copied ${fileName(S).replace(/\.syllabus\.json$/, '')} to your Drive, in “${APP_FOLDER}”.`, 6000);
+      D = local; S = viewOf(D); snap = null; const r = await box.create(D); where = r.where; resetUndo(); drawAll();
+      savedText('Saved in Drive', 'ok'); toast(`Copied ${fileName(D).replace(/\.syllabus\.json$/, '')} to your Drive, in “${APP_FOLDER}”.`, 6000);
       return;
     }
     await openId();
@@ -365,4 +499,4 @@ async function start() {
   }
 }
 start();
-window.SYLLABUS = { get: () => S, drawAll, saveNow };   // for the tests
+window.SYLLABUS = { get: () => S, doc: () => D, drawAll, saveNow };   // for the tests
