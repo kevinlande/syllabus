@@ -1,0 +1,178 @@
+// The syllabus as printed pages, in the revised two-column format:
+//   page 1: title and term, a ruled strip (instructor, meetings, website), the text sections,
+//           then the assignments beside the course policies;
+//   then:   the schedule as a table (Wk | Date | Topic | Readings | Due), its heading row repeated
+//           on each page it runs onto;
+//   then:   the grading scale and the assignment details, flowing from page to page.
+// Pages are filled here, in the browser, by measuring: what's on screen is what prints.
+// Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
+
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, totalWeight } from './model.js?v=2026-12-16.01';
+
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+export function render(s, host) {
+  host.innerHTML = '';
+  const pages = [];
+  let cur = null;
+  const newPage = () => {
+    const sheet = h('section', 'sheet fr'), body = h('div', 'sbody'), foot = h('footer', 'sfoot');
+    sheet.append(body, foot); host.append(sheet);
+    cur = { sheet, body }; pages.push(cur);
+    return cur;
+  };
+  const fits = () => cur.body.scrollHeight <= cur.body.clientHeight + 1;
+  // Put el on the page; when it doesn't fit, a new page (taking along headings it must stay with).
+  const place = (el) => {
+    cur.body.append(el);
+    if (fits() || cur.body.children.length === 1) return el;
+    const keep = [];
+    for (let k = el.previousElementSibling; k && k.dataset.keep && keep.length < cur.body.children.length - 2; k = k.previousElementSibling) keep.unshift(k);
+    el.remove(); for (const k of keep) k.remove();
+    newPage();
+    for (const k of keep) cur.body.append(k);
+    cur.body.append(el);
+    return el;
+  };
+  const sid = (x) => x.id;
+
+  // ---- page 1 ---------------------------------------------------------------------------
+  newPage();
+  const front = h('div', 'front');
+  const order = s.sections.filter((x) => !x.hidden);
+  const schedAt = order.findIndex((x) => x.kind === 'schedule');
+  const before = schedAt >= 0 ? order.slice(0, schedAt) : order.filter((x) => !['scale', 'details'].includes(x.kind));
+  const after = order.filter((x) => !before.includes(x));
+  const cols = { assignments: null, policies: null };
+  for (const x of before) {
+    if (x.kind === 'header') front.append(hot(x, header(s)));
+    else if (x.kind === 'text') front.append(hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${md(x.text)}</p>`));
+    else if (x.kind === 'list') front.append(hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${x.items.map((t, i) => `(${i + 1}) ${md(t)}`).join(' ')}</p>`));
+    else if (x.kind === 'assignments' || x.kind === 'policies') {
+      if (!cols.assignments && !cols.policies) { const g = h('div', 'grid'); g.append(h('div', 'gl'), h('div', 'gr')); front.append(g); cols.grid = g; }
+      const side = x.kind === 'assignments' ? cols.grid.firstChild : cols.grid.lastChild;
+      side.append(hot(x, x.kind === 'assignments' ? assignments(s, x) : policies(x)));
+      cols[x.kind] = x;
+    }
+  }
+  if (cols.grid && (!cols.assignments || !cols.policies)) cols.grid.classList.add('one');
+  cur.body.append(front);
+  const over = Math.max(0, cur.body.scrollHeight - cur.body.clientHeight);
+  if (over) cur.sheet.classList.add('over');
+
+  // ---- the rest --------------------------------------------------------------------------
+  for (const x of after) {
+    if (x.kind === 'schedule') { newPage(); schedule(s, x, { place, newPage: () => newPage(), get cur() { return cur; } }); }
+    else if (x.kind === 'scale') { if (!pages.at(-1).sheet.classList.contains('det')) { newPage(); cur.sheet.classList.add('det'); } place(hot(x, scale(x))); }
+    else if (x.kind === 'details') {
+      if (!cur.sheet.classList.contains('det')) { newPage(); cur.sheet.classList.add('det'); }
+      const head = h('h2', 'hot', `${esc(x.title)}`); head.dataset.sec = sid(x); head.dataset.keep = '1'; place(head);
+      x.blocks.forEach((b, i) => { const e = block(b, x); e.dataset.i = i; place(e); });
+    } else if (x.kind === 'text' || x.kind === 'list' || x.kind === 'policies' || x.kind === 'assignments') {
+      const e = x.kind === 'text' ? hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${md(x.text)}</p>`) : x.kind === 'list' ? hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${x.items.map((t, i) => `(${i + 1}) ${md(t)}`).join(' ')}</p>`) : hot(x, x.kind === 'policies' ? policies(x) : assignments(s, x));
+      place(e);
+    }
+  }
+
+  // footers
+  const n = pages.length, d = s.dated ? parseIso(s.dated) : null;
+  pages.forEach((p, i) => {
+    p.sheet.querySelector('.sfoot').innerHTML = `<span>${esc([s.course.code, s.offering.term].filter(Boolean).join(' · '))}${d ? ` · syllabus of ${monthDay(s.dated)}, ${d.getFullYear()}` : ''} (subject to change)</span><span>${i + 1} of ${n}</span>`;
+  });
+  return { pages: n, over };
+}
+
+// A section's part of the page, marked so a click can find the section.
+function hot(x, html) { const e = h('div', 'hot', html); e.dataset.sec = x.id; return e; }
+
+function header(s) {
+  const o = s.offering, c = s.course, ins = o.instructor || {}, m = o.meetings || {};
+  const site = o.website ? (/eclass\./i.test(o.website) ? `eClass: ${esc(c.code)}` : esc(o.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))) : '';
+  return `<div class="top"><h1>${esc(c.code)}${c.code ? ' | ' : ''}${esc(c.title)}</h1><span class="term">${esc([o.term, c.institution].filter(Boolean).join(' · '))}</span></div>
+    <div class="strip">
+      <div><span class="k">Instructor</span>${esc(ins.name)}${ins.email ? ` · <a href="mailto:${esc(ins.email)}">${esc(ins.email)}</a>` : ''}${ins.office ? `<br>${esc(ins.office)}` : ''}</div>
+      <div><span class="k">Meetings</span>${esc(m.time)}${m.room ? `<br>${esc(m.room)}` : ''}</div>
+      ${site ? `<div><span class="k">Course website</span><a href="${esc(o.website)}">${site}</a></div>` : ''}
+    </div>`;
+}
+
+const dueCell = (it) => (it.dates?.length ? it.dates.map((d, i) => (i === 0 ? `${weekday(d)} ` : '') + monthDay(d)).join(' &amp; ').replace(/^(\w+ (\w+) \d+) &amp; \2 (\d+)$/, '$1 &amp; $3') : esc(it.due || ''));
+function assignments(s, x) {
+  const w = (v) => (typeof v === 'number' ? `${v}%` : esc(v || ''));
+  const tot = totalWeight(x);
+  return `<h2>${esc(x.title)}${x.note ? ` <small>${md(x.note)}</small>` : ''}</h2><table class="at">${x.groups.map((g) =>
+    (g.name ? `<tr class="g"><td colspan="2">${esc(g.name)}</td><td class="w">${w(g.weight)}</td></tr>` : '') +
+    g.items.map((it) => `<tr><td class="${it.follow ? 'in2' : it.sub ? 'in' : ''}">${md(it.name)}${it.seq ? '*' : ''}</td><td class="d">${dueCell(it)}</td><td class="w">${w(it.weight)}</td></tr>`).join('')).join('')}
+    ${tot !== 100 ? `<tr class="warn"><td colspan="3">Weights add up to ${tot}%</td></tr>` : ''}</table>`;
+}
+
+function policies(x) {
+  return `<h2>${esc(x.title)}</h2><div class="pol">${x.items.map((p) => `<p>${p.title ? `<span class="rh">${esc(p.title.replace(/ policy$/i, ''))}.</span> ` : ''}${md(p.text.replace(/^- /, '').replace(/\n- /g, ' • ').replace(/\n/g, ' '))}</p>`).join('')}</div>`;
+}
+
+function scale(x) {
+  const r = x.rows || [];
+  return `<h2>${esc(x.title)}</h2>${x.text ? `<p class="c">${md(x.text)}</p>` : ''}<table class="scale"><tr>${r.map((c) => `<td><b>${esc(c[0])}</b></td>`).join('')}</tr><tr>${r.map((c) => `<td>${esc(c[1])}</td>`).join('')}</tr><tr>${r.map((c) => `<td><small>${esc(c[2])}</small></td>`).join('')}</tr></table>`;
+}
+
+function block(b, x) {
+  let e;
+  if (b.t === 'h2') e = h('h3', 'dh2', md(b.text));
+  else if (b.t === 'h3c') e = h('div', 'dh3c', md(b.text));
+  else if (b.t === 'h3') e = h('h4', 'dh3', md(b.text));
+  else if (b.t === 'h4') e = h('div', 'dh4', md(b.text));
+  else if (b.t === 'li') { e = h('div', 'li', `<span class="lab">${b.label ? esc(b.label) : '▪'}</span><span>${md(b.text)}</span>`); e.style.setProperty('--lv', Math.min(b.level || 0, 3)); }
+  else if (b.t === 'tip') e = h('div', 'tip', md(b.text));
+  else e = h('p', '', md(b.text));
+  if (/^h/.test(b.t)) e.dataset.keep = '1';
+  e.dataset.sec = x.id; e.classList.add('hot');
+  return e;
+}
+
+// ---- the schedule table ----------------------------------------------------------------------
+function schedule(s, x, flow) {
+  const opt = s.options.schedule, wk = opt.weeks !== 'off', ncol = wk ? 5 : 4;
+  const dues = duesFor(s);
+  const head = h('h2', 'hot', `${esc(x.title)}${x.lede ? ` <small>${esc(x.lede)}</small>` : ''}`);
+  head.dataset.sec = x.id; head.dataset.keep = '1';
+  flow.place(head);
+  let tbody = null;
+  const table = () => {
+    const t = h('table', 'sch hot', `<thead><tr>${wk ? '<th class="wn">Wk</th>' : ''}<th class="dt">Date</th><th class="tp">Topic</th><th>Readings</th><th class="dc">Due</th></tr></thead>`);
+    t.dataset.sec = x.id; tbody = h('tbody'); t.append(tbody); flow.cur.body.append(t); return t;
+  };
+  table();
+  let n = 0, termName = '';
+  const row = (tr, isHead) => {
+    tbody.append(tr);
+    if (flow.cur.body.scrollHeight <= flow.cur.body.clientHeight + 1) return;
+    // onto a new page, with the table's heading, the term carried over, and a term row that would be left alone
+    const lone = tbody.lastElementChild.previousElementSibling;
+    const carry = !isHead && lone?.classList.contains('tmr') ? lone : null;
+    tr.remove(); if (carry) carry.remove();
+    if (!tbody.children.length) tbody.parentElement.remove();
+    flow.newPage(); table();
+    if (carry) tbody.append(carry);
+    else if (!isHead && termName) tbody.append(h('tr', 'tmr', `<td colspan="${ncol}">${esc(termName)} <span>(continued)</span></td>`));
+    tbody.append(tr);
+  };
+  x.terms.forEach((term, ti) => {
+    if (opt.weeks === 'term') n = 0;
+    termName = term.name;
+    if (term.name) row(h('tr', 'tmr', `<td colspan="${ncol}">${esc(term.name)}</td>`), true);
+    term.weeks.forEach((w, wi) => {
+      // due dates from the assignments: under the last meeting on or before them
+      const next = term.weeks[wi + 1]?.date || x.terms[ti + 1]?.weeks[0]?.date || '9999';
+      const mine = w.date ? dues.filter((d) => d.date >= w.date && d.date < next) : [];
+      const due = mine.map((d) => `${md(d.name.replace(/\s*\(.*\)$/, ''))}<br><span>${weekday(d.date)} ${monthDay(d.date)}</span>`).join('<br>');
+      const tag = (tr) => { tr.dataset.w = ti + '.' + wi; return tr; };
+      if (w.kind === 'off') { row(tag(h('tr', 'offr', `${wk ? '<td></td>' : ''}<td class="dt">${w.date ? monthDay(w.date) : ''}</td><td colspan="2">${esc(w.topic)}</td><td class="dc">${due}</td>`))); return; }
+      const first = n + 1; n += w.also ? 2 : 1;
+      const num = wk ? `<td class="wn">${first}${w.also ? '–' + n : ''}</td>` : '';
+      const topic = w.kind === 'talk' ? `<b>Talk:</b> ${esc(w.speaker)}${w.aff ? ` (${esc(w.aff)})` : ''}${w.talk ? `<br><i>${esc(w.talk)}</i>` : ''}`
+        : w.kind === 'prep' ? `<b>Preparation for ${esc(w.speaker)}</b>` : `<b>${md(w.topic)}</b>`;
+      const rd = (w.readings || []).map((r) => `<div class="r">${r.rec ? '<i>Rec.</i> ' : ''}${md(readingText(r, opt.print))}</div>`).join('') || (w.tba ? '<i>Reading TBA</i>' : '');
+      row(tag(h('tr', '', `${num}<td class="dt">${w.date ? dateLabel(w.date, w.also) : '<i>date?</i>'}</td><td class="tp">${topic}${w.note ? `<br>${md(w.note)}` : ''}</td><td>${rd}</td><td class="dc">${due}</td>`)));
+    });
+  });
+}
