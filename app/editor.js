@@ -5,9 +5,9 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, parseDates, readingText, plain, splitAt } from './model.js?v=2026-12-16.04';
-import { readingOf, YORK_SCALE } from './import.js?v=2026-12-16.04';
-import { richEditor } from './rich.js?v=2026-12-16.04';
+import { esc, parseDates, readingText, plain, splitAt } from './model.js?v=2026-12-16.05';
+import { readingOf, YORK_SCALE } from './import.js?v=2026-12-16.05';
+import { richEditor } from './rich.js?v=2026-12-16.05';
 
 const KINDS = { class: 'Class', prep: 'Preparation', talk: 'Talk', inclass: 'In class (presentations…)', off: 'No class' };
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
@@ -191,7 +191,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     : `<div class="vnote">Shared by every variant: edits here change them all. <button class="b sm" data-act="own">Make it ${esc(vctx.name)}’s own</button></div>`;
   host.innerHTML = `<div class="ehead"><h2>${esc(x.kind === 'header' ? 'Course and instructor' : x.title)}</h2>
     <button class="b sm" data-act="hide">${x.hidden ? 'Show on the page' : 'Hide on the page'}</button>
-    ${x.kind === 'assignment' ? `<span class="xgrp" role="group" aria-label="Export this assignment"><button class="b sm" data-act="export" data-as="pdf" title="This assignment alone, ready to save as a PDF">PDF</button><button class="b sm" data-act="export" data-as="html" title="This assignment alone, as a web page (.html) for eClass or a course site">HTML</button></span>` : ''}
+    ${x.kind === 'assignment' ? `<span class="xgrp" role="group" aria-label="Export this assignment"><button class="b sm" data-act="export" data-as="pdf" title="This assignment alone, ready to save as a PDF">PDF</button><button class="b sm" data-act="export" data-as="html" title="This assignment alone, as a web page (.html) for a course site">HTML</button><button class="b sm" data-act="export" data-as="moodle" aria-haspopup="menu" title="This assignment, ready to paste into Moodle (eClass)">Moodle <span aria-hidden="true">▾</span></button></span>` : ''}
     ${x.kind === 'header' ? '' : '<button class="b sm danger" data-act="delsec">Delete section</button>'}</div>
     ${vnote}${titleF}<div class="ef">${body}</div>`;
   host.dataset.sec = secId;

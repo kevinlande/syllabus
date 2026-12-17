@@ -3,17 +3,18 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-16.04';
-import { render } from './render.js?v=2026-12-16.04';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-16.04';
-import { drawEditor, sectionCount } from './editor.js?v=2026-12-16.04';
-import { importTex } from './importtex.js?v=2026-12-16.04';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-16.04';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-16.04';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-16.04';
-import { downloadHtml, printPdf } from './export.js?v=2026-12-16.04';
-import { loadLinden, lindenCount, searchLinden, matchEntry } from './linden.js?v=2026-12-16.04';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-16.04';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-16.05';
+import { render } from './render.js?v=2026-12-16.05';
+import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-16.05';
+import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-16.05';
+import { importTex } from './importtex.js?v=2026-12-16.05';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-16.05';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-16.05';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-16.05';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-16.05';
+import { copyForMoodle, copyMoodleCode, moodleFile } from './moodle.js?v=2026-12-16.05';
+import { loadLinden, lindenCount, searchLinden, matchEntry } from './linden.js?v=2026-12-16.05';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-16.05';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -140,6 +141,20 @@ sandboxDrops($('#edPane'));
 $('#edPane').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act="export"]'); if (!b || !S) return;
   const x = S.sections.find((y) => y.id === cur && y.kind === 'assignment'); if (!x) return;
+  if (b.dataset.as === 'moodle') return popup(b, [
+    { label: 'Copy for Moodle', run: async () => toast(await copyForMoodle(x)
+      ? `Copied. In Moodle, click in the editor where it goes (for example, an Assignment’s Description) and paste. The title isn’t included: Moodle shows the activity’s name.`
+      : 'Couldn’t copy here. Try Download for Moodle instead.', 9000) },
+    { label: 'Copy HTML code (for Moodle’s source view)', run: async () => toast(await copyMoodleCode(x)
+      ? 'Copied the HTML code. In Moodle’s editor, open the source code view (the <> button, or Tools › Source code), paste, then save.'
+      : 'Couldn’t copy here. Try Download for Moodle instead.', 9000) },
+    { label: 'Download for Moodle (.html)', run: () => {
+      const a = document.createElement('a'), name = exportName(S, x);
+      a.href = URL.createObjectURL(new Blob([moodleFile(x, name)], { type: 'text/html' })); a.download = name + ' (Moodle).html';
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast('Saved in your Downloads. Open it in a browser and copy, or upload it in Moodle as a File.', 7000);
+    } },
+  ]);
   if (b.dataset.as === 'html') { downloadHtml(S, x); toast(`Saved “${x.title}” as a web page (.html) in your Downloads.`); }
   else { printPdf(S, x); toast('In the print dialog, choose “Save as PDF”.', 6000); }
 });

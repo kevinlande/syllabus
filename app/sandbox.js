@@ -6,10 +6,10 @@
 //   drawSandbox(host, ctx)   ctx = { S, sched (the schedule section), changed(o), toast(msg),
 //                                    linden: { count(), load(), search(q), match(r) } }
 
-import { esc, readingOfEntry } from './model.js?v=2026-12-16.04';
-import { readingOf } from './import.js?v=2026-12-16.04';
-import { getAt, popup, ICON, noteHTML, lindenLink, readingLine, editorDrag, setOpenNote } from './editor.js?v=2026-12-16.04';
-import { rid } from './course.js?v=2026-12-16.04';
+import { esc, readingOfEntry } from './model.js?v=2026-12-16.05';
+import { readingOf } from './import.js?v=2026-12-16.05';
+import { getAt, popup, ICON, noteHTML, lindenLink, readingLine, editorDrag, setOpenNote } from './editor.js?v=2026-12-16.05';
+import { rid } from './course.js?v=2026-12-16.05';
 
 let filter = 'unused', query = '', openNote = null, poolDrag = null, ctxNow = null, lindenMsg = '';
 const ALL = 'In the schedule';
