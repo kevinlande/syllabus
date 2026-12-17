@@ -3,14 +3,17 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-16.02';
-import { render } from './render.js?v=2026-12-16.02';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-16.02';
-import { drawEditor, sectionCount } from './editor.js?v=2026-12-16.02';
-import { importTex } from './importtex.js?v=2026-12-16.02';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-16.02';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-16.02';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-16.02';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-16.03';
+import { render } from './render.js?v=2026-12-16.03';
+import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-16.03';
+import { drawEditor, sectionCount } from './editor.js?v=2026-12-16.03';
+import { importTex } from './importtex.js?v=2026-12-16.03';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-16.03';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-16.03';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-16.03';
+import { downloadHtml, printPdf } from './export.js?v=2026-12-16.03';
+import { loadLinden, lindenCount, searchLinden, matchEntry } from './linden.js?v=2026-12-16.03';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-16.03';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -44,15 +47,102 @@ const resetUndo = () => { past = []; future = []; lastJson = JSON.stringify(D); 
 // After every edit: undo, the pages (soon), and saving (a little later).
 function changed(o = {}) {
   if (snap) return;
+  if (o.toast) toast(o.toast);
+  if (o.look) { const sc = $('#edPane').scrollTop; drawEditorPane(); $('#edPane').scrollTop = sc; focusIn(o.focus, o.caret); return; }   // (a note opened or closed)
   absorb(D, S);
   if (o.fresh) S = viewOf(D);   // (the doc changed under the view: variants, offerings)
   remember(o.key);
   if (o.removed) cur = 'header';
-  if (!o.soft) { const sc = $('#edPane').scrollTop; drawEditorPane(); $('#edPane').scrollTop = sc; if (o.focus) { const el = $('#edPane').querySelector(o.focus); (el?.matches('button,input,textarea,select') ? el : el?.querySelector('input,textarea,select'))?.focus(); } }
+  if (o.go) { cur = o.go; memo.set('section', cur); }
+  if (!o.soft) { const sc = $('#edPane').scrollTop; drawEditorPane(); $("#edPane").scrollTop = o.go ? 0 : sc; focusIn(o.focus, o.caret); }
+  if (!o.quiet && !(o.soft && o.key && /\.note$/.test(o.key))) drawSandboxPane();
   sidebar();
   clearTimeout(changed.t); changed.t = setTimeout(drawPages, o.soft ? 350 : 0);
   saveSoon();
 }
+
+function focusIn(sel, caret) {
+  if (!sel) return;
+  const el = $('#edPane').querySelector(sel);
+  const f = el?.matches('button,input,textarea,select,a') ? el : el?.querySelector('input,textarea,select');
+  if (!f) return;
+  f.focus({ preventScroll: true });
+  if (caret != null && f.setSelectionRange) try { f.setSelectionRange(caret, caret); } catch { /* not a text field */ }
+  const r = f.getBoundingClientRect(), p = $('#edPane').getBoundingClientRect();
+  if (r.top < p.top + 40 || r.bottom > p.bottom - 40) f.scrollIntoView({ block: 'center' });
+}
+
+// ---- the readings sandbox ----------------------------------------------------------------------
+let lindenTried = false;
+const sbOpen = () => memo.get('sandbox', true);
+const schedOf = () => S?.sections.find((x) => x.id === cur && x.kind === 'schedule') || null;
+function lindenLoad() {
+  const url = new URLSearchParams(location.search).get('linden');
+  if (url && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^\/[\w./-]+$/.test(url)) return loadLinden({ url });
+  if (box?.kind !== 'drive') return Promise.reject(new Error('Sign in with Google (top right) to search your Linden library.'));
+  return loadLinden({ drive });
+}
+function drawSandboxPane() {
+  const sched = schedOf(), show = !!(S && !snap && sched && sbOpen() && S.pool && view !== 'page');
+  document.body.classList.toggle('has-sb', show);
+  $('#sbPane').hidden = !show;
+  const b = $('#sbBtn'); b.disabled = !S || !!snap; b.setAttribute('aria-pressed', String(!!(sched && sbOpen())));
+  b.textContent = 'Readings sandbox' + (sandboxCount(S) ? ` (${sandboxCount(S)})` : '');
+  if (!show) return;
+  const ctx = { S, sched, changed, toast, close: () => { memo.set('sandbox', false); drawSandboxPane(); },
+    linden: { count: lindenCount, search: searchLinden, match: matchEntry, load: lindenLoad } };
+  drawSandbox($('#sbPane'), ctx);
+  // Linden's library, once, in the background (signed in, or a test library on this computer).
+  if (!lindenTried && !lindenCount() && (box?.kind === 'drive' || new URLSearchParams(location.search).has('linden'))) {
+    lindenTried = true; lindenLoad().then(() => { if (!$('#sbPane').hidden) drawSandbox($('#sbPane'), ctx); }).catch(() => { /* offered again in the sandbox */ });
+  }
+}
+$('#sbBtn').addEventListener('click', () => {
+  if (!S) return;
+  const sched = S.sections.find((x) => x.kind === 'schedule');
+  if (!sched) { toast('Add a schedule section first.'); return; }
+  if (cur !== sched.id) { memo.set('sandbox', true); choose(sched.id); if (view === 'page') setView('both'); return; }
+  memo.set('sandbox', !sbOpen()); drawSandboxPane();
+});
+sandboxDrops($('#edPane'));
+
+// The editor's width: its right edge dragged (or the handle focused and ← →), kept for next time.
+{
+  const sp = $('#edSplit'), MIN = 340;
+  const max = () => Math.max(MIN, innerWidth - $('.side').offsetWidth - ($('#sbPane').hidden ? 0 : $('#sbPane').offsetWidth) - 320);
+  const set = (w, save = true) => {
+    if (w == null) { document.body.style.removeProperty('--edw'); if (save) memo.set('edw', null); }
+    else { w = Math.round(Math.min(max(), Math.max(MIN, w))); document.body.style.setProperty('--edw', w + 'px'); if (save) memo.set('edw', w); }
+    const now = $('#edPane').offsetWidth;
+    sp.setAttribute('aria-valuenow', now); sp.setAttribute('aria-valuemin', MIN); sp.setAttribute('aria-valuemax', max()); sp.setAttribute('aria-valuetext', `${now} pixels`);
+    clearTimeout(set.t); set.t = setTimeout(fitZoom, 60);
+  };
+  if (memo.get('edw', null)) set(memo.get('edw'), false);
+  sp.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); sp.setPointerCapture(e.pointerId); document.body.classList.add('sizing');
+    const left = $('#edPane').getBoundingClientRect().left;
+    const move = (ev) => set(ev.clientX - left);
+    const up = () => { document.body.classList.remove('sizing'); sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', up); sp.removeEventListener('pointercancel', up); };
+    sp.addEventListener('pointermove', move); sp.addEventListener('pointerup', up); sp.addEventListener('pointercancel', up);
+  });
+  sp.addEventListener('dblclick', () => set(null));
+  sp.addEventListener('keydown', (e) => {
+    const w = $('#edPane').offsetWidth, step = e.shiftKey ? 80 : 20;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); set(w - step); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); set(w + step); }
+    else if (e.key === 'Home') { e.preventDefault(); set(MIN); }
+    else if (e.key === 'End') { e.preventDefault(); set(max()); }
+    else if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); set(null); }
+  });
+  addEventListener('resize', () => { if (memo.get('edw', null)) set(memo.get('edw'), false); });
+}
+// One assignment on its own, as PDF or HTML (the buttons at the top of its form).
+$('#edPane').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act="export"]'); if (!b || !S) return;
+  const x = S.sections.find((y) => y.id === cur && y.kind === 'assignment'); if (!x) return;
+  if (b.dataset.as === 'html') { downloadHtml(S, x); toast(`Saved “${x.title}” as a web page (.html) in your Downloads.`); }
+  else { printPdf(S, x); toast('In the print dialog, choose “Save as PDF”.', 6000); }
+});
 
 // ---- saving ----------------------------------------------------------------------------------
 let saveT = null, saving = null, dirty = false;
@@ -111,6 +201,7 @@ function setView(v) {
   document.body.classList.remove('v-edit', 'v-both', 'v-page'); document.body.classList.add('v-' + v);
   for (const b of document.querySelectorAll('#viewSeg button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
   fitZoom();
+  if (S) drawSandboxPane();
 }
 function drawAll() {
   const has = !!S;
@@ -120,7 +211,7 @@ function drawAll() {
   crumbs();
   document.title = has ? `${S.course.code || S.course.title || "Untitled"} — Syllabus` : "Syllabus";
   $('#emptyWhere').textContent = box?.kind === 'drive' ? `Kept in your Google Drive, in “${APP_FOLDER}”.` : 'Kept in this browser. Sign in with Google to keep your syllabi in Drive.';
-  sidebar(); drawEditorPane(); drawPages();
+  sidebar(); drawEditorPane(); drawSandboxPane(); drawPages();
 }
 function drawEditorPane() {
   if (!S) { $('#edPane').innerHTML = ''; return; }
@@ -183,7 +274,7 @@ function sidebar() {
 }
 function choose(id, then) {
   cur = id; memo.set('section', id);
-  sidebar(); drawEditorPane(); markCurrent();
+  sidebar(); drawEditorPane(); drawSandboxPane(); markCurrent();
   $('#edPane').scrollTop = 0;
   then?.();
 }
@@ -221,8 +312,11 @@ $('#pages').addEventListener('click', (e) => {
     if (view === 'page') return;
     let row = null;
     if (w) { const [ti, wi] = w.dataset.w.split('.'); row = $('#edPane').querySelector(`[data-l="terms.${ti}.weeks"][data-i="${wi}"]`); }
-    else if (b && b.dataset.sec === hit.dataset.sec) row = $('#edPane').querySelector(`[data-l="blocks"][data-i="${b.dataset.i}"]`);
-    if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1400); row.querySelector('textarea,input')?.focus({ preventScroll: true }); }
+    else if (b && b.dataset.sec === hit.dataset.sec) row = $('#edPane').querySelector(`[data-l="blocks"][data-i="${b.dataset.i}"], .rte [data-bi="${b.dataset.i}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1400);
+    if (row.closest('.rte')) { const ed = row.closest('.rte'); ed.focus({ preventScroll: true }); const r = document.createRange(); r.selectNodeContents(row); r.collapse(true); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+    else row.querySelector('textarea,input')?.focus({ preventScroll: true });
   });
 });
 
@@ -234,7 +328,8 @@ const NEW = {
   assignments: ['Assignments', () => ({ kind: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })],
   schedule: ['Schedule', () => ({ kind: 'schedule', title: 'Tentative schedule', lede: '', terms: [{ name: 'Fall Term', weeks: [] }] })],
   scale: ['Grading scale', () => ({ kind: 'scale', title: 'Grading scale', text: '', rows: YORK_SCALE.map((r) => [...r]) })],
-  details: ['Assignment details', () => ({ kind: 'details', title: 'Assignment details', blocks: [] })],
+  assignment: ['Assignment', () => ({ kind: 'assignment', title: 'New assignment', blocks: [{ t: 'p', text: '' }] })],
+  details: ['Text with headings', () => ({ kind: 'details', title: 'More information', blocks: [{ t: 'p', text: '' }] })],
 };
 function menu(btn, m, items, onPick) {
   if (!m.hidden) { m.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
@@ -262,7 +357,7 @@ function blankSyllabus() {
   return normalize({ v: 1, dated: new Date().toISOString().slice(0, 10), course: { code: '', title: '', institution: 'York University' },
     offering: { term: `Fall ${y}`, startYear: y, fullYear: false, website: '', instructor: { name: '', email: '', office: '' }, meetings: { time: '', room: '' } },
     sections: [{ id: 'header', kind: 'header', title: 'Header' }, { id: 'description', kind: 'text', title: 'Course description', text: '' },
-      { id: 'objectives', kind: 'list', title: 'Learning objectives', items: [''] }, NEW.assignments[1](), NEW.policies[1](), NEW.schedule[1](), NEW.scale[1](), NEW.details[1]()]
+      { id: 'objectives', kind: 'list', title: 'Learning objectives', items: [''] }, NEW.assignments[1](), NEW.policies[1](), NEW.schedule[1](), NEW.scale[1](), { ...NEW.assignment[1](), id: 'a-paper', title: 'Paper' }]
       .map((x) => ({ id: x.id || x.kind, ...x })),
     options: { schedule: { weeks: 'term', print: DEFAULT_PRINT.map((p) => ({ ...p })) } } });
 }
@@ -471,7 +566,7 @@ window.addEventListener('keydown', (e) => {
   if (mod && e.key === 'p' && S) { e.preventDefault(); window.print(); }
   if (mod && e.key.toLowerCase() === 'z' && S) {
     // In a field, the field's own undo first (Shift-⌘Z: redo); outside one, Syllabus's.
-    if (e.target.closest('input,textarea') && !e.altKey) return;
+    if (e.target.closest?.('input,textarea') && !e.altKey) return;
     e.preventDefault(); undo(e.shiftKey);
   }
   if (mod && e.key === 's') { e.preventDefault(); saveNow(); }

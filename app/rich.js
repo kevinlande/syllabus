@@ -1,0 +1,395 @@
+// A rich text editor for the long sections (each assignment, "Text with headings"): headings,
+// bold, italic, links, bullet and numbered lists (1. (1) (a) a. (i)), and tips, as in a word
+// processor. Borrowed from Linden's notes editor (contenteditable and execCommand, Markdown marks
+// typed at the start of a line, Tab to indent a list item).
+//
+// The section keeps its blocks ([{t, text (Markdown), level, label}], model.js), as the page and
+// the exports read them: blocksToHtml() makes the editor's HTML from them, htmlToBlocks() reads
+// them back after every change.
+//   richEditor(el, x, { onChange, split })   x: the section; split(i): heading i made its own assignment
+
+import { md, esc } from './model.js?v=2026-12-16.03';
+
+// ---- blocks → HTML -------------------------------------------------------------------------
+const ROMAN = (n) => [['x', 10], ['ix', 9], ['v', 5], ['iv', 4], ['i', 1]].reduce((s, [r, v]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
+const fromRoman = (r) => { let n = 0, i = 0; const v = { i: 1, v: 5, x: 10 }; for (; i < r.length; i++) n += v[r[i]] < (v[r[i + 1]] || 0) ? -v[r[i]] : v[r[i]]; return n; };
+// A list label as a numbering style and where it starts: "(3)" → { fmt: '(1)', n: 3 }.
+export function fmtOf(label) {
+  const l = String(label || '').trim(); let m;
+  if (!l || /^[•▪◦·*-]$/.test(l)) return null;
+  if ((m = /^\(([ivx]+)\)$/.exec(l))) return { fmt: '(i)', n: fromRoman(m[1]) };
+  if ((m = /^(ii+|iv|vi*|ix|x)[.)]$/.exec(l))) return { fmt: 'i.', n: fromRoman(m[1]) };   // ("i." alone: the letter i)
+  if ((m = /^\((\d+)\)$/.exec(l))) return { fmt: '(1)', n: +m[1] };
+  if ((m = /^(\d+)\.$/.exec(l))) return { fmt: '1.', n: +m[1] };
+  if ((m = /^(\d+)\)$/.exec(l))) return { fmt: '1)', n: +m[1] };
+  if ((m = /^\(([a-z])\)$/.exec(l))) return { fmt: '(a)', n: m[1].charCodeAt(0) - 96 };
+  if ((m = /^([a-z])[.)]$/.exec(l))) return { fmt: 'a.', n: m[1].charCodeAt(0) - 96 };
+  if ((m = /^\(([A-Z])\)$/.exec(l))) return { fmt: '(A)', n: m[1].charCodeAt(0) - 64 };
+  if ((m = /^([A-Z])\.$/.exec(l))) return { fmt: 'A.', n: m[1].charCodeAt(0) - 64 };
+  return { fmt: '1.', n: 1 };
+}
+export function labelOf(fmt, n) {
+  const a = String.fromCharCode(96 + Math.min(n, 26)), A = a.toUpperCase();
+  return { '(1)': `(${n})`, '1.': `${n}.`, '1)': `${n})`, '(a)': `(${a})`, 'a.': `${a}.`, '(A)': `(${A})`, 'A.': `${A}.`, '(i)': `(${ROMAN(n)})`, 'i.': `${ROMAN(n)}.` }[fmt] || `${n}.`;
+}
+export const FORMATS = ['1.', '(1)', '1)', 'a.', '(a)', 'A.', '(A)', 'i.', '(i)'];
+
+// Alignment: a block's align is center, right or justify (flush left: none).
+export const ALIGNS = ['left', 'center', 'right', 'justify'];
+const st = (b) => (b.align && b.align !== 'left' ? ` style="text-align: ${b.align}"` : '');
+function alignOf(n) {
+  const a = String(n.style?.textAlign || n.getAttribute?.('align') || '').toLowerCase();
+  return a === 'center' || a === 'centre' ? 'center' : a === 'right' || a === 'end' ? 'right' : a === 'justify' ? 'justify' : '';
+}
+const withAlign = (b, n) => { const a = alignOf(n); if (a) b.align = a; return b; };
+
+export function blocksToHtml(blocks) {
+  let out = '', i = 0;
+  while (i < blocks.length) {
+    const b = blocks[i];
+    if (b.t === 'li') { const [h, next] = list(blocks, i, 0); out += h; i = next; continue; }
+    const t = md(b.text || '') || '<br>', a = st(b);
+    out += b.t === 'h2' ? `<h2${a}>${t}</h2>` : b.t === 'h3' ? `<h3${a}>${t}</h3>` : b.t === 'h3c' ? `<h3 class="c"${a}>${t}</h3>` : b.t === 'h4' ? `<h4${a}>${t}</h4>` : b.t === 'tip' ? `<blockquote${a}>${t}</blockquote>` : `<p${a}>${t}</p>`;
+    i++;
+  }
+  return out || '<p><br></p>';
+}
+// A list at `level` from blocks[i], with any deeper items nested in the item before them.
+function list(blocks, i, level) {
+  const first = fmtOf(blocks[i].label), tag = first ? 'ol' : 'ul';
+  let h = first ? `<ol data-fmt="${first.fmt}"${first.n > 1 ? ` start="${first.n}" style="counter-reset: n ${first.n - 1}"` : ''}>` : '<ul>';
+  let open = false;
+  while (i < blocks.length && blocks[i].t === 'li') {
+    const b = blocks[i], lv = Math.min(b.level || 0, 3);
+    if (lv < level) break;
+    if (lv > level) {
+      if (!open) { h += '<li><br>'; open = true; }
+      const [inner, next] = list(blocks, i, level + 1); h += inner; i = next; continue;
+    }
+    if (!!fmtOf(b.label) !== (tag === 'ol') || (first && fmtOf(b.label)?.fmt !== first.fmt && open)) break;   // a different kind: a new list
+    if (open) h += '</li>';
+    h += `<li${st(b)}>${md(b.text || '') || '<br>'}`; open = true; i++;
+  }
+  if (open) h += '</li>';
+  return [h + `</${tag}>`, i];
+}
+
+// ---- HTML → blocks -------------------------------------------------------------------------
+const escMd = (s) => s.replace(/\\/g, '\\\\').replace(/\*/g, '\\*');   // (as md() reads them back)
+function inline(n) {
+  let s = '';
+  for (const c of n.childNodes) {
+    if (c.nodeType === 3) { s += escMd(c.data.replace(/ /g, ' ')); continue; }
+    if (c.nodeType !== 1 || /^(UL|OL|SCRIPT|STYLE)$/.test(c.nodeName)) continue;
+    if (c.nodeName === 'BR') { s += ' '; continue; }
+    const st = c.style || {}, inner = inline(c);
+    const bold = /^(B|STRONG)$/.test(c.nodeName) || /^(bold|[6-9]00)$/.test(st.fontWeight || '');
+    const ital = /^(I|EM)$/.test(c.nodeName) || st.fontStyle === 'italic';
+    let t = inner;
+    if (c.nodeName === 'A' && c.getAttribute('href') && inner.trim()) t = `[${inner}](${c.getAttribute('href')})`;
+    if (ital && t.trim()) t = wrap(t, '*');
+    if (bold && t.trim()) t = wrap(t, '**');
+    s += t;
+  }
+  return s;
+}
+// "**" around the words, the spaces at either end left outside.
+const wrap = (t, m) => { const a = /^\s*/.exec(t)[0], z = /\s*$/.exec(t)[0]; return a + m + t.trim() + m + z; };
+const tidy = (s) => s.replace(/\s+/g, ' ').replace(/\*\*\*\*/g, '').trim();   // (two bold runs side by side: one)
+
+export function htmlToBlocks(root) {
+  const out = [];
+  const walk = (parent) => {
+    let run = [];
+    const flush = () => { if (!run.length) return; const d = document.createElement('p'); run.forEach((n) => d.append(n.cloneNode(true))); const t = tidy(inline(d)); if (t) out.push({ t: 'p', text: t }); run = []; };
+    for (const n of [...parent.childNodes]) {
+      const t = n.nodeName;
+      if (n.nodeType === 3 || (n.nodeType === 1 && !/^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|TABLE|SECTION|ARTICLE)$/.test(t))) { run.push(n); continue; }
+      if (n.nodeType !== 1) continue;
+      flush();
+      if (/^H[1-6]$/.test(t)) { const s = tidy(inline(n)); if (s || n === root.firstElementChild) out.push(withAlign({ t: t === 'H1' || t === 'H2' ? 'h2' : t === 'H3' ? (n.classList.contains('c') ? 'h3c' : 'h3') : 'h4', text: s }, n)); }
+      else if (t === 'UL' || t === 'OL') items(n, 0);
+      else if (t === 'BLOCKQUOTE') { if (n.querySelector('p,div,ul,ol')) { const from = out.length; walk(n); for (const b of out.slice(from)) if (b.t === 'p') b.t = 'tip'; } else out.push(withAlign({ t: 'tip', text: tidy(inline(n)) }, n)); }
+      else if (n.querySelector(':scope > p, :scope > div, :scope > ul, :scope > ol, :scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > blockquote, :scope > table')) walk(n);
+      else { const s = tidy(inline(n)); if (s) out.push(withAlign({ t: 'p', text: s }, n)); else if (out.length && n.nextSibling) out.push({ t: 'p', text: '' }); }
+    }
+    flush();
+  };
+  const items = (lst, level) => {
+    const fmt = lst.nodeName === 'OL' ? lst.dataset.fmt || typeFmt(lst) : null;
+    let n = lst.nodeName === 'OL' ? +(lst.getAttribute('start') || 1) : 0;
+    for (const li of [...lst.children]) {
+      if (li.nodeName === 'UL' || li.nodeName === 'OL') { items(li, level + 1); continue; }   // (Chrome's indent: a list in the list)
+      if (li.nodeName !== 'LI') continue;
+      const s = tidy(inline(li));
+      const nested = [...li.children].filter((c) => c.nodeName === 'UL' || c.nodeName === 'OL');
+      if (s || !nested.length) { out.push(withAlign({ t: 'li', level: Math.min(level, 3), label: fmt ? labelOf(fmt, n) : '', text: s }, li)); if (fmt) n++; }
+      for (const k of nested) items(k, level + 1);
+    }
+  };
+  walk(root);
+  while (out.length > 1 && out.at(-1).t === 'p' && !out.at(-1).text) out.pop();
+  return out;
+}
+const typeFmt = (ol) => ({ a: 'a.', A: 'A.', i: 'i.', I: 'i.' }[ol.getAttribute('type')] || '1.');
+
+// The editor's element for block i (in the order htmlToBlocks reads them): marked data-bi.
+function mark(root) {
+  let i = 0;
+  const walk = (p) => { for (const n of p.children) {
+    if (/^(P|DIV|H[1-6]|BLOCKQUOTE)$/.test(n.nodeName) && !n.querySelector('p,div,ul,ol,blockquote')) { if (n.textContent.trim() || n.nodeName[0] === 'H') n.dataset.bi = i++; else delete n.dataset.bi; }
+    else if (n.nodeName === 'UL' || n.nodeName === 'OL') items(n);
+    else walk(n);
+  } };
+  const items = (l) => { for (const li of l.children) { if (li.nodeName === 'LI') { const own = [...li.childNodes].some((c) => c.nodeType === 3 ? c.data.trim() : !/^(UL|OL)$/.test(c.nodeName) && c.textContent.trim()); const kids = [...li.children].filter((c) => /^(UL|OL)$/.test(c.nodeName)); if (own || !kids.length) li.dataset.bi = i++; for (const k of kids) items(k); } else if (/^(UL|OL)$/.test(li.nodeName)) items(li); } };
+  walk(root);
+}
+
+// ---- the editor ----------------------------------------------------------------------------
+const STYLES = { p: 'Paragraph', h2: 'Heading', h3: 'Subheading', h3c: 'Centred heading', h4: 'Small heading', tip: 'Tip (boxed)' };
+const SVG = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  bold: '<b style="font: 700 15px var(--serif)">B</b>', italic: '<i style="font: italic 600 15px var(--serif)">I</i>',
+  link: SVG('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  ul: SVG('<circle cx="5" cy="7" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="17" r="1.2" fill="currentColor"/><path d="M9 7h11M9 12h11M9 17h11"/>'),
+  ol: SVG('<path d="M4 5h1.5v4M4 9h3M4 14.5c0-1 2.5-1 2.5 0S4 16.5 4 18h3M10 7h10M10 12h10M10 17h10" stroke-width="1.6"/>'),
+  out: SVG('<path d="M20 6H10M20 12h-8M20 18H10M7 9l-3 3 3 3"/>'), in: SVG('<path d="M20 6H10M20 12h-8M20 18H10M4 9l3 3-3 3"/>'),
+  left: SVG('<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'), center: SVG('<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'),
+  right: SVG('<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'), justify: SVG('<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>'),
+  clear: SVG('<path d="M6 6h12M12 6l-3 13M5 20l14-14" />'),
+};
+let SEQ = 0;
+function exec(cmd, arg) {
+  try { document.execCommand('styleWithCSS', false, false); document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* older */ }
+  return document.execCommand(cmd, false, arg);
+}
+
+export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
+  const id = 'rte' + ++SEQ;
+  wrap.innerHTML = `<div class="rtbar" role="toolbar" aria-label="Formatting" aria-controls="${id}">
+      <select data-rt="style" aria-label="Paragraph style" title="Paragraph style">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}<option value="li" hidden>List item</option></select>
+      <span class="rtsep"></span>
+      <button type="button" data-rt="bold" aria-pressed="false" title="Bold (⌘B)" aria-label="Bold">${IC.bold}</button>
+      <button type="button" data-rt="italic" aria-pressed="false" title="Italic (⌘I)" aria-label="Italic">${IC.italic}</button>
+      <button type="button" data-rt="link" title="Link (⌘K)" aria-label="Link">${IC.link}</button>
+      <span class="rtsep"></span>
+      <button type="button" data-rt="ul" aria-pressed="false" title="Bulleted list (type “- ”)" aria-label="Bulleted list">${IC.ul}</button>
+      <button type="button" data-rt="ol" aria-pressed="false" title="Numbered list (type “1. ” or “(a) ”)" aria-label="Numbered list">${IC.ol}</button>
+      <select data-rt="fmt" aria-label="Numbering" title="Numbering" hidden>${FORMATS.map((f) => `<option value="${f}">${labelOf(f, 1)} ${labelOf(f, 2)}</option>`).join('')}</select>
+      <button type="button" data-rt="outdent" title="Less indent (Shift-Tab)" aria-label="Less indent">${IC.out}</button>
+      <button type="button" data-rt="indent" title="More indent (Tab)" aria-label="More indent">${IC.in}</button>
+      <span class="rtsep"></span>
+      <span class="rtgrp" role="group" aria-label="Alignment">${[['left', 'Flush left (⌘⇧L)'], ['center', 'Centred (⌘⇧E)'], ['right', 'Flush right (⌘⇧R)'], ['justify', 'Justified (⌘⇧J)']].map(([a, l]) => `<button type="button" data-rt="al-${a}" aria-pressed="false" title="${l}" aria-label="${l.replace(/ \(.*/, '')}">${IC[a]}</button>`).join('')}</span>
+      <span class="rtsep"></span>
+      <button type="button" data-rt="clear" title="Plain text: no bold, italic or link" aria-label="Clear formatting">${IC.clear}</button>
+      ${split ? '<button type="button" class="rtsplit" data-rt="split" hidden title="This heading and what’s under it, as an assignment of its own">New assignment from this heading</button>' : ''}
+    </div>
+    <div class="rte" id="${id}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(label)}" spellcheck="true"></div>`;
+  const bar = wrap.querySelector('.rtbar'), ed = wrap.querySelector('.rte');
+  ed.innerHTML = blocksToHtml(x.blocks);
+  mark(ed);
+
+  // ---- reading the editor back
+  let t = null;
+  // (Typing: one undo step for a run of it; anything else, a step of its own.)
+  const read = (step) => { clearTimeout(t); t = null; if (!ed.isConnected) return; x.blocks = htmlToBlocks(ed); mark(ed); onChange(step === true ? { soft: true } : { soft: true, key: 'rich:' + id }); };
+  const soon = () => { clearTimeout(t); t = setTimeout(read, 250); };
+  ed.addEventListener('input', () => { tidyLists(ed); soon(); state(); });
+  ed.addEventListener('blur', () => { if (t) read(); });
+
+  // ---- where the caret is
+  const blockAt = () => {
+    const s = getSelection(); if (!s.rangeCount || !ed.contains(s.anchorNode)) return null;
+    let n = s.anchorNode; if (n.nodeType === 3) n = n.parentNode;
+    const b = n.closest?.('li,p,div,h1,h2,h3,h4,h5,h6,blockquote');
+    return b && ed.contains(b) && b !== ed ? b : null;
+  };
+  const kindOf = (b) => !b ? 'p' : b.nodeName === 'LI' ? 'li' : b.closest('blockquote') && ed.contains(b.closest('blockquote')) ? 'tip'
+    : b.nodeName === 'H3' ? (b.classList.contains('c') ? 'h3c' : 'h3') : /^H[12]$/.test(b.nodeName) ? 'h2' : /^H[4-6]$/.test(b.nodeName) ? 'h4' : 'p';
+  let saved = null;
+  const keep = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
+  const back = () => { ed.focus({ preventScroll: true }); if (saved) { const s = getSelection(); s.removeAllRanges(); s.addRange(saved); } };
+  function state() {
+    const b = blockAt(); if (!b && document.activeElement !== ed) return;
+    const k = kindOf(b), ol = b?.closest('ol'), inList = b?.nodeName === 'LI';
+    const sel = bar.querySelector('[data-rt="style"]'); sel.value = k;
+    const q = (c) => { try { return document.queryCommandState(c); } catch { return false; } };
+    bar.querySelector('[data-rt="bold"]').setAttribute('aria-pressed', String(q('bold')));
+    bar.querySelector('[data-rt="italic"]').setAttribute('aria-pressed', String(q('italic')));
+    bar.querySelector('[data-rt="ul"]').setAttribute('aria-pressed', String(inList && !ol));
+    bar.querySelector('[data-rt="ol"]').setAttribute('aria-pressed', String(!!(inList && ol)));
+    const f = bar.querySelector('[data-rt="fmt"]'); f.hidden = !(inList && ol); if (ol) f.value = ol.dataset.fmt || '1.';
+    const sp = bar.querySelector('[data-rt="split"]'); if (sp) sp.hidden = !/^h/.test(k);
+    const al = (b && alignOf(b)) || 'left';
+    for (const a of ALIGNS) bar.querySelector(`[data-rt="al-${a}"]`).setAttribute('aria-pressed', String(a === al));
+  }
+  const onSel = () => { if (!ed.isConnected) { document.removeEventListener('selectionchange', onSel); return; } if (ed.contains(getSelection().anchorNode)) { keep(); state(); } };
+  document.addEventListener('selectionchange', onSel);
+
+  // ---- the toolbar
+  bar.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });   // (the selection stays)
+  bar.addEventListener('pointerdown', () => keep(), true);
+  bar.addEventListener('click', (e) => { const b = e.target.closest('button[data-rt]'); if (!b) return; back(); act(b.dataset.rt); });
+  bar.addEventListener('change', (e) => {
+    const s = e.target.closest('select'); if (!s) return; back();
+    if (s.dataset.rt === 'style') setStyle(s.value);
+    else { const ol = blockAt()?.closest('ol'); if (ol) { ol.dataset.fmt = s.value; read(true); } }
+    ed.focus();
+  });
+  function act(a) {
+    if (a === 'bold' || a === 'italic') exec(a);
+    else if (a === 'ul') list('ul');
+    else if (a === 'ol') list('ol');
+    else if (a === 'indent' || a === 'outdent') { const li = blockAt(); if (li?.nodeName === 'LI') shift(li, a === 'indent'); }
+    else if (a === 'link') link();
+    else if (a === 'clear') { exec('removeFormat'); exec('unlink'); }
+    else if (a.startsWith('al-')) setAlign(a.slice(3));
+    else if (a === 'split') { read(); const b = blockAt(); if (b?.dataset.bi != null) split(+b.dataset.bi); return; }
+    read(true); state();
+  }
+  // A list item in a level (into a list in the item above it) or out of one (after the item it
+  // was in; at the top, a paragraph). By hand: the browser's own indent leaves lists in lists.
+  function shift(li, inward) {
+    const s = getSelection(), an = s.anchorNode, ao = s.anchorOffset;
+    const lst = li.parentElement;
+    if (inward) {
+      const prev = li.previousElementSibling; if (prev?.nodeName !== 'LI') return;
+      let sub = [...prev.children].find((c) => c.nodeName === lst.nodeName);
+      if (!sub) { sub = document.createElement(lst.nodeName.toLowerCase()); prev.append(sub); }
+      sub.append(li);
+    } else {
+      const rest = [];
+      for (let n = li.nextElementSibling; n; n = n.nextElementSibling) rest.push(n);
+      if (rest.length) { const tail = document.createElement(lst.nodeName.toLowerCase()); if (lst.dataset.fmt) tail.dataset.fmt = lst.dataset.fmt; tail.append(...rest); li.append(tail); }
+      const outer = lst.parentElement.closest('li');
+      if (outer && ed.contains(outer)) outer.after(li);
+      else {   // (top level: a paragraph, the list split around it)
+        const p = document.createElement('p');
+        for (const c of [...li.childNodes]) if (!/^(UL|OL)$/.test(c.nodeName)) p.append(c);
+        if (!p.childNodes.length) p.innerHTML = '<br>';
+        const after = document.createElement(lst.nodeName.toLowerCase()); if (lst.dataset.fmt) after.dataset.fmt = lst.dataset.fmt;
+        for (const k of [...li.children]) if (/^(UL|OL)$/.test(k.nodeName)) after.append(...k.children);
+        li.remove(); lst.after(p); if (after.children.length) p.after(after);
+      }
+      if (!lst.children.length) lst.remove();
+    }
+    tidyLists(ed);
+    try { if (an && ed.contains(an)) { const r = document.createRange(); r.setStart(an, Math.min(ao, an.nodeType === 3 ? an.length : an.childNodes.length)); r.collapse(true); s.removeAllRanges(); s.addRange(r); } } catch { /* fine */ }
+  }
+  // The paragraphs, headings and list items the selection touches (or the caret is in), aligned.
+  function setAlign(v) {
+    const s = getSelection(); if (!s.rangeCount) return;
+    const r = s.getRangeAt(0), here = blockAt();
+    let bs = r.collapsed ? (here ? [here] : []) : [...ed.querySelectorAll('p,h1,h2,h3,h4,h5,h6,blockquote,li')].filter((b) => r.intersectsNode(b));
+    // (A list item holding the items under it: only if the selection is in its own words.)
+    bs = bs.filter((b) => !(b.nodeName === 'LI' && bs.some((c) => c !== b && b.contains(c)) && !(b.contains(r.startContainer) && !bs.some((c) => c !== b && b.contains(c) && c.contains(r.startContainer)))));
+    for (const b of bs) { b.removeAttribute('align'); b.style.textAlign = v === 'left' ? '' : v; if (!b.getAttribute('style')) b.removeAttribute('style'); }
+  }
+  function list(kind) {
+    const b = blockAt(), inOl = b?.closest('ol'), inUl = b?.closest('ul');
+    if (b && /^H/.test(b.nodeName)) exec('formatBlock', '<p>');
+    if (b?.closest('blockquote')) { exec('outdent'); exec('formatBlock', '<p>'); }
+    exec(kind === 'ol' ? 'insertOrderedList' : 'insertUnorderedList');
+    if (kind === 'ol' && !inOl) { const ol = blockAt()?.closest('ol'); if (ol && !ol.dataset.fmt) ol.dataset.fmt = lastFmt; }
+    if ((kind === 'ul' && inUl && !inOl) || (kind === 'ol' && inOl)) { /* (pressed again: out of the list) */ }
+  }
+  function setStyle(k) {
+    const b = blockAt();
+    if (b?.nodeName === 'LI') exec(b.closest('ol') ? 'insertOrderedList' : 'insertUnorderedList');   // out of the list first
+    if (blockAt()?.closest('blockquote') && k !== 'tip') exec('outdent');
+    const tag = { p: 'p', h2: 'h2', h3: 'h3', h3c: 'h3', h4: 'h4', tip: 'blockquote' }[k] || 'p';
+    if (k === 'tip' && blockAt()?.closest('blockquote')) { /* already */ } else exec('formatBlock', `<${tag}>`);
+    const nb = blockAt(); if (nb && /^H3$/.test(nb.nodeName)) nb.classList.toggle('c', k === 'h3c');
+    read(true); state();
+  }
+  function link() {
+    const s = getSelection(), a = s.anchorNode?.parentElement?.closest('a');
+    const url = prompt(a ? 'Link to (empty: no link):' : 'Link to:', a?.getAttribute('href') || 'https://');
+    if (url === null) return;
+    back();
+    if (!url.trim() || url.trim() === 'https://') { if (a) { const r = document.createRange(); r.selectNodeContents(a); s.removeAllRanges(); s.addRange(r); } exec('unlink'); return; }
+    if (s.isCollapsed && !a) { exec('insertHTML', `<a href="${esc(url.trim())}">${esc(url.trim())}</a>`); return; }
+    if (a) { a.setAttribute('href', url.trim()); return; }
+    exec('createLink', url.trim());
+  }
+
+  // ---- keys: bold, italic, link; Tab in a list; Return out of an empty heading or tip
+  ed.addEventListener('keydown', (e) => {
+    const mod = (e.metaKey || e.ctrlKey) && !e.altKey;
+    if (mod && /^b$/i.test(e.key)) { e.preventDefault(); act('bold'); return; }
+    if (mod && /^i$/i.test(e.key)) { e.preventDefault(); act('italic'); return; }
+    if (mod && /^k$/i.test(e.key)) { e.preventDefault(); keep(); act('link'); return; }
+    if (mod && e.shiftKey && /^[lerj]$/i.test(e.key)) { e.preventDefault(); act('al-' + { l: 'left', e: 'center', r: 'right', j: 'justify' }[e.key.toLowerCase()]); return; }
+    if (mod && /^z$/i.test(e.key)) { if (t) read(); return; }   // (Syllabus's undo, for the page as a whole)
+    if (e.key === 'Tab' && !mod && !e.altKey && blockAt()?.nodeName === 'LI') { e.preventDefault(); act(e.shiftKey ? 'outdent' : 'indent'); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !mod) {
+      const b = blockAt();
+      if (b && !b.textContent.trim() && (/^H/.test(b.nodeName) || b.closest('blockquote'))) { e.preventDefault(); setStyle('p'); return; }
+      if (b && /^H/.test(b.nodeName)) {   // (after a heading: a paragraph, not another heading)
+        const s = getSelection(), r = document.createRange(); r.selectNodeContents(b); r.setStart(s.anchorNode, s.anchorOffset);
+        if (!r.toString().length) { e.preventDefault(); const p = document.createElement('p'); p.innerHTML = '<br>'; b.after(p); const nr = document.createRange(); nr.setStart(p, 0); s.removeAllRanges(); s.addRange(nr); read(true); state(); return; }
+      }
+    }
+    if (e.key === 'Escape') ed.blur();
+  });
+  // A Markdown mark typed at the start of a paragraph, at its space: "# ", "## ", "### ", "- ",
+  // "1. ", "(a) ", "> " make it a heading, list or tip. (At the space, as Linden does: changed
+  // after, the caret loses its place in some browsers.)
+  ed.addEventListener('beforeinput', (e) => {
+    if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') { e.preventDefault(); if (t) read(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, shiftKey: e.inputType === 'historyRedo' })); return; }
+    if (e.inputType !== 'insertText' || e.data !== ' ') return;
+    const b = blockAt(); if (!b || !/^(P|DIV)$/.test(b.nodeName) || b.closest('li,blockquote')) return;
+    const s = getSelection(), r = document.createRange(); r.selectNodeContents(b); r.setEnd(s.anchorNode, s.anchorOffset);
+    const typed = r.toString().replace(/ /g, ' ');
+    let k = null, f = null;
+    if (/^#{1,3}$/.test(typed)) k = ['h2', 'h3', 'h4'][typed.length - 1];
+    else if (/^[-*•]$/.test(typed)) k = 'ul';
+    else if (/^>$/.test(typed)) k = 'tip';
+    else if (fmtOf(typed) && /^(\(?\w{1,3}[.)])$/.test(typed)) { k = 'ol'; f = fmtOf(typed); }
+    if (!k) return;
+    e.preventDefault();
+    r.deleteContents(); if (!b.textContent) b.innerHTML = '<br>';
+    const c = document.createRange(); c.setStart(b, 0); c.collapse(true); s.removeAllRanges(); s.addRange(c);
+    if (k === 'ul') exec('insertUnorderedList');
+    else if (k === 'ol') { exec('insertOrderedList'); const ol = blockAt()?.closest('ol'); if (ol) { ol.dataset.fmt = f.fmt; lastFmt = f.fmt; if (f.n > 1) { ol.setAttribute('start', f.n); ol.style.counterReset = `n ${f.n - 1}`; } } }
+    else setStyle(k);
+    read(true); state();
+  });
+  // Pasted: bold, italic, links, headings and lists kept, other styling dropped.
+  ed.addEventListener('paste', (e) => {
+    e.preventDefault();
+    const html = e.clipboardData.getData('text/html'), text = e.clipboardData.getData('text/plain');
+    let blocks;
+    if (html) { const d = new DOMParser().parseFromString(html, 'text/html'); blocks = htmlToBlocks(d.body); }
+    else blocks = text.split(/\r?\n\s*\r?\n|\r?\n(?=\s*(?:[-*•]|\(?\w{1,3}[.)]) )/).map((p) => p.replace(/\s*\r?\n\s*/g, ' ').trim()).filter(Boolean).map((p) => {
+      let m; if ((m = /^[-*•]\s+(.*)$/.exec(p))) return { t: 'li', label: '', text: escMd(m[1]) };
+      if ((m = /^(\(?\w{1,3}[.)])\s+(.*)$/.exec(p)) && fmtOf(m[1])) return { t: 'li', label: m[1], text: escMd(m[2]) };
+      return { t: 'p', text: escMd(p) };
+    });
+    if (!blocks.length) return;
+    if (blocks.length === 1 && blocks[0].t === 'p') exec('insertHTML', md(blocks[0].text));
+    else exec('insertHTML', blocksToHtml(blocks));
+    tidyLists(ed); read(true);
+  });
+  ed.addEventListener('click', (e) => { const a = e.target.closest('a[href]'); if (a && (e.metaKey || e.ctrlKey)) { e.preventDefault(); window.open(a.href, '_blank', 'noopener'); } });
+  return { el: ed, read };
+}
+let lastFmt = '1.';
+
+// After the browser's own list commands: a list nested straight in a list moved into the item
+// before it (Chrome's indent), so levels read the same everywhere; empty lists gone.
+function tidyLists(ed) {
+  for (const l of ed.querySelectorAll('ul > ul, ul > ol, ol > ul, ol > ol')) {
+    const prev = l.previousElementSibling;
+    if (prev?.nodeName === 'LI') prev.append(l);
+  }
+  for (const l of ed.querySelectorAll('ul:empty, ol:empty')) l.remove();
+  // A numbered list in a numbered list, new: the next style down (1. → a. → i.).
+  for (const ol of ed.querySelectorAll('ol ol:not([data-fmt])')) {
+    const up = ol.parentElement.closest('ol')?.dataset.fmt || '1.';
+    ol.dataset.fmt = { '1.': 'a.', '1)': 'a.', '(1)': '(a)', 'a.': 'i.', '(a)': '(i)', 'A.': '1.', '(A)': '(1)', 'i.': 'A.', '(i)': '(A)' }[up] || 'a.';
+  }
+}
+
+// The editor's element for block i (a click on the page finds it).
+export function blockEl(root, i) { return root.querySelector(`.rte [data-bi="${i}"]`); }

@@ -7,11 +7,17 @@
 //               instructor: { name, email, office }, meetings: { time, room } },
 //   sections: [ { id, kind, title, hidden, ... } ]   in page order; kinds:
 //     header | text {text} | list {items} | assignments {note, groups:[{name, weight, items:[
-//       {name, due (as written), dates:[iso], weight (number|'req'|''), seq, sub}]}]}
+//       {name, due (as written), dates:[iso], weight (number|'req'|''), seq (its due date goes in the
+//       schedule), star (printed with a *), sub}]}]}
+//     | assignment {blocks} (one assignment's instructions: its title is the section's; printed
+//       after the schedule under options.assignHeading, and exported on its own as PDF or HTML)
 //     | policies {items:[{title, text}]} | schedule {lede, terms:[{name, weeks:[{date, also, kind
 //       ('class'|'prep'|'talk'|'inclass'|'off'), topic, speaker, aff, talk, tba, readings:[{a, t, y,
-//       rec, raw}]}]}]} | scale {text} | details {blocks:[{t:'h2'|'h3'|'h3c'|'h4'|'p'|'li'|'tip',
+//       rec, raw, more, key (Linden's cite key), note (the instructor's, never printed), hidden
+//       (kept in the week, not printed)}]}]}]} | scale {text} | details {blocks:[{t:'h2'|'h3'|'h3c'|'h4'|'p'|'li'|'tip',
 //       text, level, label}]}
+//   pool:     the course's readings sandbox (shared with the course file, course.js): readings
+//             as above, each with an id and a shelf, none printed
 //   options:  { schedule: { weeks: 'off'|'term'|'year', print: [{f, v, after}] } }
 // }
 // Text is Markdown (bold, italic, links), as Vita keeps it.
@@ -78,6 +84,16 @@ export function readingText(r, print = DEFAULT_PRINT) {
   return parts.map((p, i) => p.val + (i < parts.length - 1 ? (/[?!.]”?$/.test(plain(p.val)) ? p.after.replace(/^\./, '') : p.after) : '')).join('') + (r.more ? ' ' + r.more : '');
 }
 
+// A Linden entry ({k, a: [[last, first]], f: {title, year, …}}) as a reading.
+export const shortAuthors = (a = []) => (a.length > 2 ? a[0][0] + ' et al.' : a.map((n) => n[0]).join(' & '));
+const unbrace = (s) => String(s || '').replace(/[{}]/g, '').replace(/\\(?:emph|textit)\b/g, '').replace(/\s+/g, ' ').trim();
+export function readingOfEntry(e) {
+  const r = { a: shortAuthors(e.a?.length ? e.a : e.e), t: unbrace(e.f?.title), y: unbrace(e.f?.year || e.f?.date?.slice(0, 4)) || 'n.d.', key: e.k, rec: false };
+  if (!r.a) r.a = unbrace(e.f?.editor || e.f?.publisher || e.f?.institution) || 'Anon.';
+  if (e.f?.doi) r.doi = e.f.doi;
+  return r;
+}
+
 // ---- sections ----------------------------------------------------------------------------
 export const section = (s, kind) => s.sections.find((x) => x.kind === kind);
 export const shown = (s, kind) => { const x = section(s, kind); return x && !x.hidden ? x : null; };
@@ -88,11 +104,44 @@ export function totalWeight(sec) {
   return sec.groups.reduce((t, g) => t + (typeof g.weight === 'number' ? g.weight : g.items.reduce((a, it) => a + (typeof it.weight === 'number' ? it.weight : 0), 0)), 0);
 }
 
-// Due dates in the research-paper sequence (seq) and graded work fall under the week before them.
+// Due dates of the assignments marked for the schedule (seq) fall under the week before them.
 export function duesFor(s) {
   const a = section(s, 'assignments');
   if (!a) return [];
   return a.groups.flatMap((g) => g.items).filter((it) => it.seq && it.dates?.length === 1).map((it) => ({ name: it.name, date: it.dates[0] }));
+}
+
+// One section per assignment: an "Assignment details" section (stage 1-3 imports) split at each
+// top-level heading, which becomes the new section's title. Anything before the first heading
+// stays as it was.
+const slug = (t) => plain(t).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'assignment';
+export function splitDetails(s) {
+  const used = new Set(s.sections.map((x) => x.id)), out = [];
+  const uid = (base) => { let id = base, i = 1; while (used.has(id)) id = base + '-' + ++i; used.add(id); return id; };
+  for (const x of s.sections) {
+    const first = x.kind === 'details' ? x.blocks.findIndex((b) => b.t === 'h2') : -1;
+    if (first < 0) { out.push(x); continue; }
+    if (first > 0) out.push({ ...x, blocks: x.blocks.slice(0, first) });
+    else used.delete(x.id);
+    for (const b of x.blocks.slice(first)) {
+      if (b.t === 'h2') out.push({ id: uid('a-' + slug(b.text)), kind: 'assignment', title: plain(b.text).trim(), hidden: !!x.hidden, blocks: [] });
+      else out.at(-1).blocks.push(b);
+    }
+    s.options ??= {}; s.options.assignHeading ??= x.title || 'Assignment details';
+  }
+  s.sections = out;
+  return s;
+}
+// A new assignment from a heading inside another: it, and what follows it up to the next heading
+// as high, out into a section of its own just after.
+export function splitAt(s, x, i) {
+  const rank = { h2: 1, h3: 2, h3c: 2, h4: 3 }, r = rank[x.blocks[i].t] || 9;
+  let j = i + 1; while (j < x.blocks.length && !((rank[x.blocks[j].t] || 9) <= r)) j++;
+  const [head, ...rest] = x.blocks.splice(i, j - i);
+  const used = new Set(s.sections.map((y) => y.id)); let id = 'a-' + slug(head.text), n = 1; while (used.has(id)) id = 'a-' + slug(head.text) + '-' + ++n;
+  const nx = { id, kind: 'assignment', title: plain(head.text).trim(), hidden: false, blocks: rest };
+  s.sections.splice(s.sections.indexOf(x) + 1, 0, nx);
+  return nx;
 }
 
 export function normalize(s) {
@@ -101,6 +150,10 @@ export function normalize(s) {
   s.options.schedule ??= {};
   s.options.schedule.weeks ??= 'term';
   s.options.schedule.print ??= DEFAULT_PRINT.map((p) => ({ ...p }));
-  for (const x of s.sections) x.hidden = !!x.hidden;
+  s.options.assignHeading ??= 'Assignment details';
+  for (const x of s.sections) {
+    x.hidden = !!x.hidden;
+    if (x.kind === 'assignments') for (const g of x.groups) for (const it of g.items) it.star ??= !!it.seq;   // (before: one mark for both)
+  }
   return s;
 }

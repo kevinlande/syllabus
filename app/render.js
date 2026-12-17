@@ -7,7 +7,7 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, totalWeight } from './model.js?v=2026-12-16.02';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, totalWeight } from './model.js?v=2026-12-16.03';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -41,7 +41,7 @@ export function render(s, host) {
   const front = h('div', 'front');
   const order = s.sections.filter((x) => !x.hidden);
   const schedAt = order.findIndex((x) => x.kind === 'schedule');
-  const before = schedAt >= 0 ? order.slice(0, schedAt) : order.filter((x) => !['scale', 'details'].includes(x.kind));
+  const before = schedAt >= 0 ? order.slice(0, schedAt) : order.filter((x) => !['scale', 'details', 'assignment'].includes(x.kind));
   const after = order.filter((x) => !before.includes(x));
   const cols = { assignments: null, policies: null };
   for (const x of before) {
@@ -61,12 +61,19 @@ export function render(s, host) {
   if (over) cur.sheet.classList.add('over');
 
   // ---- the rest --------------------------------------------------------------------------
+  let headed = false;   // (the heading above the assignments, once)
   for (const x of after) {
     if (x.kind === 'schedule') { newPage(); schedule(s, x, { place, newPage: () => newPage(), get cur() { return cur; } }); }
     else if (x.kind === 'scale') { if (!pages.at(-1).sheet.classList.contains('det')) { newPage(); cur.sheet.classList.add('det'); } place(hot(x, scale(x))); }
     else if (x.kind === 'details') {
       if (!cur.sheet.classList.contains('det')) { newPage(); cur.sheet.classList.add('det'); }
       const head = h('h2', 'hot', `${esc(x.title)}`); head.dataset.sec = sid(x); head.dataset.keep = '1'; place(head);
+      x.blocks.forEach((b, i) => { const e = block(b, x); e.dataset.i = i; place(e); });
+    } else if (x.kind === 'assignment') {
+      if (!cur.sheet.classList.contains('det')) { newPage(); cur.sheet.classList.add('det'); }
+      if (!headed && s.options.assignHeading) { const hh = h('h2', 'hot', esc(s.options.assignHeading)); hh.dataset.sec = x.id; hh.dataset.keep = '1'; place(hh); }
+      headed = true;
+      const head = h('h3', 'dh2 hot', md(x.title)); head.dataset.sec = x.id; head.dataset.keep = '1'; place(head);
       x.blocks.forEach((b, i) => { const e = block(b, x); e.dataset.i = i; place(e); });
     } else if (x.kind === 'text' || x.kind === 'list' || x.kind === 'policies' || x.kind === 'assignments') {
       const e = x.kind === 'text' ? hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${md(x.text)}</p>`) : x.kind === 'list' ? hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${x.items.map((t, i) => `(${i + 1}) ${md(t)}`).join(' ')}</p>`) : hot(x, x.kind === 'policies' ? policies(x) : assignments(s, x));
@@ -102,7 +109,7 @@ function assignments(s, x) {
   const tot = totalWeight(x);
   return `<h2>${esc(x.title)}${x.note ? ` <small>${md(x.note)}</small>` : ''}</h2><table class="at">${x.groups.map((g) =>
     (g.name ? `<tr class="g"><td colspan="2">${esc(g.name)}</td><td class="w">${w(g.weight)}</td></tr>` : '') +
-    g.items.map((it) => `<tr><td class="${it.follow ? 'in2' : it.sub ? 'in' : ''}">${md(it.name)}${it.seq ? '*' : ''}</td><td class="d">${dueCell(it)}</td><td class="w">${w(it.weight)}</td></tr>`).join('')).join('')}
+    g.items.map((it) => `<tr><td class="${it.follow ? 'in2' : it.sub ? 'in' : ''}">${md(it.name)}${it.star ? '*' : ''}</td><td class="d">${dueCell(it)}</td><td class="w">${w(it.weight)}</td></tr>`).join('')).join('')}
     ${tot !== 100 ? `<tr class="warn"><td colspan="3">Weights add up to ${tot}%</td></tr>` : ''}</table>`;
 }
 
@@ -124,6 +131,7 @@ function block(b, x) {
   else if (b.t === 'li') { e = h('div', 'li', `<span class="lab">${b.label ? esc(b.label) : '▪'}</span><span>${md(b.text)}</span>`); e.style.setProperty('--lv', Math.min(b.level || 0, 3)); }
   else if (b.t === 'tip') e = h('div', 'tip', md(b.text));
   else e = h('p', '', md(b.text));
+  if (b.align && b.align !== 'left') (b.t === 'li' ? e.lastChild : e).style.textAlign = b.align;
   if (/^h/.test(b.t)) e.dataset.keep = '1';
   e.dataset.sec = x.id; e.classList.add('hot');
   return e;
@@ -171,7 +179,7 @@ function schedule(s, x, flow) {
       const num = wk ? `<td class="wn">${first}${w.also ? '–' + n : ''}</td>` : '';
       const topic = w.kind === 'talk' ? `<b>Talk:</b> ${esc(w.speaker)}${w.aff ? ` (${esc(w.aff)})` : ''}${w.talk ? `<br><i>${esc(w.talk)}</i>` : ''}`
         : w.kind === 'prep' ? `<b>Preparation for ${esc(w.speaker)}</b>` : `<b>${md(w.topic)}</b>`;
-      const rd = (w.readings || []).map((r) => `<div class="r">${r.rec ? '<i>Rec.</i> ' : ''}${md(readingText(r, opt.print))}</div>`).join('') || (w.tba ? '<i>Reading TBA</i>' : '');
+      const rd = (w.readings || []).filter((r) => !r.hidden).map((r) => `<div class="r">${r.rec ? '<i>Rec.</i> ' : ''}${md(readingText(r, opt.print))}</div>`).join('') || (w.tba ? '<i>Reading TBA</i>' : '');
       row(tag(h('tr', '', `${num}<td class="dt">${w.date ? dateLabel(w.date, w.also) : '<i>date?</i>'}</td><td class="tp">${topic}${w.note ? `<br>${md(w.note)}` : ''}</td><td>${rd}</td><td class="dc">${due}</td>`)));
     });
   });

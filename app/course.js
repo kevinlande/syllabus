@@ -5,15 +5,16 @@
 //         offerings: [{ id, s: { dated, offering, sections, options, importNotes },
 //                       variants: [{ id, name, own: { $details?: offering, [sectionId]: section } }],
 //                       snapshots: [{ id, name, date, variant, s }] }],
+//         pool: [reading]   the readings sandbox, for every offering (model.js),
 //         at: { o: offeringId, v: variantId } }
 // The syllabus the page and editor work on (model.js) is a view of one offering in one variant:
 // view() puts it together, sharing objects with the doc where it can, and absorb() puts edits
 // back. A variant's own sections (and its own course and instructor details) replace the
 // shared ones; adding, deleting or moving sections changes them for every variant.
 
-import { normalize, monthDay, parseDates } from './model.js?v=2026-12-16.02';
+import { normalize, monthDay, parseDates, splitDetails } from './model.js?v=2026-12-16.03';
 
-const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
+export const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 // A syllabus from stage 1-2 (one offering) as a course file.
@@ -22,11 +23,17 @@ export function docFrom(s) {
   s = normalize(clone(s));
   const { course, v, importNotes, ...rest } = s;
   const off = { id: rid('o'), s: { ...rest, ...(importNotes?.length ? { importNotes } : {}) }, variants: [], snapshots: [] };
-  return { v: 2, course: course || { code: '', title: '', institution: '' }, offerings: [off], at: { o: off.id, v: null } };
+  splitDetails(off.s);
+  return { v: 2, course: course || { code: '', title: '', institution: '' }, offerings: [off], pool: [], split: 1, at: { o: off.id, v: null } };
 }
 function fixDoc(d) {
   for (const o of d.offerings) { o.variants ??= []; o.snapshots ??= []; o.id ??= rid('o'); }
   d.at ??= { o: d.offerings[0]?.id, v: null };
+  d.pool ??= [];
+  // (Stage 1-3 files: one "Assignment details" section split into one per assignment, once;
+  // not where a variant has its own copy of it.)
+  if (!d.split) { for (const o of d.offerings) if (!o.variants.some((v) => Object.values(v.own).some((x) => x?.kind === 'details'))) splitDetails(o.s); d.split = 1; }
+  for (const r of d.pool) r.id ??= rid('r');
   return d;
 }
 export const offeringOf = (d, id = d.at.o) => d.offerings.find((o) => o.id === id) || d.offerings[0];
@@ -36,12 +43,13 @@ export const termOf = (off) => off.s.offering?.term || 'Untitled offering';
 export function view(d) {
   const off = offeringOf(d), v = variantOf(off, d.at.v);
   return normalize({ v: 1, course: d.course, dated: off.s.dated, offering: v?.own.$details || off.s.offering,
-    sections: off.s.sections.map((x) => v?.own[x.id] || x), options: off.s.options, importNotes: off.s.importNotes });
+    sections: off.s.sections.map((x) => v?.own[x.id] || x), options: off.s.options, importNotes: off.s.importNotes, pool: d.pool });
 }
 
 export function absorb(d, S) {
   const off = offeringOf(d), v = variantOf(off, d.at.v);
   d.course = S.course; off.s.dated = S.dated; off.s.options = S.options;
+  if (S.pool) d.pool = S.pool;
   if (v?.own.$details) v.own.$details = S.offering; else off.s.offering = S.offering;
   const shared = new Map(off.s.sections.map((x) => [x.id, x]));
   off.s.sections = S.sections.map((x) => (v?.own[x.id] ? shared.get(x.id) || clone(x) : x));
@@ -165,7 +173,7 @@ export function sortOfferings(d) {
 export function takeSnapshot(d, name) {
   const off = offeringOf(d), v = variantOf(off, d.at.v);
   const snap = { id: rid('s'), name, date: new Date().toISOString().slice(0, 10), variant: v?.name || '', s: clone(view(d)) };
-  delete snap.s.importNotes;
+  delete snap.s.importNotes; delete snap.s.pool;
   off.snapshots.push(snap);
   return snap;
 }
