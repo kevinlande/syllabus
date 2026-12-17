@@ -5,9 +5,9 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, parseDates, readingText, plain, splitAt } from './model.js?v=2026-12-16.03';
-import { readingOf, YORK_SCALE } from './import.js?v=2026-12-16.03';
-import { richEditor } from './rich.js?v=2026-12-16.03';
+import { esc, parseDates, readingText, plain, splitAt } from './model.js?v=2026-12-16.04';
+import { readingOf, YORK_SCALE } from './import.js?v=2026-12-16.04';
+import { richEditor } from './rich.js?v=2026-12-16.04';
 
 const KINDS = { class: 'Class', prep: 'Preparation', talk: 'Talk', inclass: 'In class (presentations…)', off: 'No class' };
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };

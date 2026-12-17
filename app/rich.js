@@ -8,7 +8,7 @@
 // them back after every change.
 //   richEditor(el, x, { onChange, split })   x: the section; split(i): heading i made its own assignment
 
-import { md, esc } from './model.js?v=2026-12-16.03';
+import { md, esc } from './model.js?v=2026-12-16.04';
 
 // ---- blocks → HTML -------------------------------------------------------------------------
 const ROMAN = (n) => [['x', 10], ['ix', 9], ['v', 5], ['iv', 4], ['i', 1]].reduce((s, [r, v]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
@@ -44,6 +44,7 @@ function alignOf(n) {
 const withAlign = (b, n) => { const a = alignOf(n); if (a) b.align = a; return b; };
 
 export function blocksToHtml(blocks) {
+  blocks = tidyItems(blocks);
   let out = '', i = 0;
   while (i < blocks.length) {
     const b = blocks[i];
@@ -53,6 +54,22 @@ export function blocksToHtml(blocks) {
     i++;
   }
   return out || '<p><br></p>';
+}
+// List items as the editor shows them: a level at most one deeper than the item before (an
+// import can leave items at level 6 under level 0, which drew empty bullets above them), and
+// a label typed at the start of an unlabelled item's text ("(a) All of these…") taken as its label.
+function tidyItems(blocks) {
+  let prev = -1, seen = [];   // (seen: this list's items so far, for "(b) comes after (a)")
+  return blocks.map((b) => {
+    if (b.t !== 'li') { prev = -1; seen = []; return b; }
+    const c = { ...b };
+    const m = !c.label && /^(\(?(?:\d{1,3}|[a-zA-Z]|[ivxIVX]{1,4})[.)])\s+(?=\S)/.exec(c.text || '');
+    if (m && fmtOf(m[1])) { c.label = m[1]; c.text = c.text.slice(m[0].length); }
+    const f = fmtOf(c.label), before = f && f.n > 1 && [...seen].reverse().find((o) => o.f?.fmt === f.fmt && o.f.n === f.n - 1);
+    c.level = before ? before.level : Math.min(b.level || 0, 3, prev + 1);   // (the next in a numbering: beside the one before)
+    seen.push({ f, level: c.level }); prev = c.level;
+    return c;
+  });
 }
 // A list at `level` from blocks[i], with any deeper items nested in the item before them.
 function list(blocks, i, level) {

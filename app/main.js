@@ -3,17 +3,17 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-16.03';
-import { render } from './render.js?v=2026-12-16.03';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-16.03';
-import { drawEditor, sectionCount } from './editor.js?v=2026-12-16.03';
-import { importTex } from './importtex.js?v=2026-12-16.03';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-16.03';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-16.03';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-16.03';
-import { downloadHtml, printPdf } from './export.js?v=2026-12-16.03';
-import { loadLinden, lindenCount, searchLinden, matchEntry } from './linden.js?v=2026-12-16.03';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-16.03';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-16.04';
+import { render } from './render.js?v=2026-12-16.04';
+import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-16.04';
+import { drawEditor, sectionCount } from './editor.js?v=2026-12-16.04';
+import { importTex } from './importtex.js?v=2026-12-16.04';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-16.04';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-16.04';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-16.04';
+import { downloadHtml, printPdf } from './export.js?v=2026-12-16.04';
+import { loadLinden, lindenCount, searchLinden, matchEntry } from './linden.js?v=2026-12-16.04';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-16.04';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};

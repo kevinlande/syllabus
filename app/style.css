@@ -376,11 +376,13 @@ textarea.blk::placeholder { color: var(--faint); font-style: italic; }
 .rte h3.c { text-align: center; letter-spacing: .12em; text-transform: uppercase; font-size: 13.5px; color: var(--accent); }
 .rte h4 { font: 600 14px/1.4 var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--muted); margin: 10px 0 2px; }
 .rte blockquote { margin: 10px 0; padding: 8px 12px; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 6px; }
-.rte ul, .rte ol { margin: 0 0 8px; padding-left: 2.2em; }
+.rte ul, .rte ol { margin: 0 0 8px; padding-left: 2.4em; }
+.rte ol { padding-left: 2.8em; }
+.rte li > ul, .rte li > ol { margin: 4px 0 4px; }
 .rte li { margin: 0 0 4px; }
 .rte ol { list-style: none; counter-reset: n; }
 .rte ol > li { counter-increment: n; position: relative; }
-.rte ol > li::before { position: absolute; right: calc(100% + .45em); color: var(--muted); content: counter(n) "."; }
+.rte ol > li::before { position: absolute; right: calc(100% + .5em); top: 0; white-space: nowrap; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; content: counter(n) "."; }
 .rte ol[data-fmt="(1)"] > li::before { content: "(" counter(n) ")"; }
 .rte ol[data-fmt="1)"] > li::before { content: counter(n) ")"; }
 .rte ol[data-fmt="a."] > li::before { content: counter(n, lower-alpha) "."; }
