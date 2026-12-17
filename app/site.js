@@ -12,8 +12,8 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, totalWeight } from './model.js?v=2026-12-17.01';
-import { blocksToHtml } from './rich.js?v=2026-12-17.01';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, totalWeight } from './model.js?v=2026-12-17.02';
+import { blocksToHtml } from './rich.js?v=2026-12-17.02';
 
 export const YORK_PROXY = 'https://ezproxy.library.yorku.ca/login?url=';
 
@@ -24,7 +24,17 @@ export function siteOptions(S) {
   o.links = { doi: true, lib: true, ...(o.links || {}) };
   o.title ??= ''; o.note ??= ''; o.noteDate ??= '';
   o.email ??= true; o.listed ??= false; o.proxy ??= YORK_PROXY;
+  o.where ??= 'github';
+  o.gh = { repo: '', folder: '', domain: '', newest: true, published: null, ...(o.gh || {}) };
   return o;
+}
+// The website's folder in the repository unless one is given: cogs4901/2026-27, phil1000/fall-2026.
+export function defaultFolder(S) {
+  const code = plain(S.course.code || S.course.title || 'course').toLowerCase().replace(/[^a-z0-9]+/g, '') || 'course';
+  const off = S.offering, y = +off.startYear;
+  const when = y && off.fullYear !== false && /full|year|fw|20\d\d-\d/i.test(off.term || '') ? `${y}-${String((y + 1) % 100).padStart(2, '0')}`
+    : plain(off.term || (y ? String(y) : 'site')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return code + '/' + (when || 'site');
 }
 
 const unbrace = (s) => String(s || '').replace(/[{}]/g, '').replace(/\\(?:emph|textit|textbf)\b/g, '').replace(/\\&/g, '&').replace(/\s+/g, ' ').trim();

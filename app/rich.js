@@ -8,7 +8,7 @@
 // them back after every change.
 //   richEditor(el, x, { onChange, split })   x: the section; split(i): heading i made its own assignment
 
-import { md, esc } from './model.js?v=2026-12-17.01';
+import { md, esc } from './model.js?v=2026-12-17.02';
 
 // ---- blocks → HTML -------------------------------------------------------------------------
 const ROMAN = (n) => [['x', 10], ['ix', 9], ['v', 5], ['iv', 4], ['i', 1]].reduce((s, [r, v]) => { while (n >= v) { s += r; n -= v; } return s; }, '');

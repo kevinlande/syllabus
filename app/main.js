@@ -3,19 +3,19 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-17.01';
-import { render } from './render.js?v=2026-12-17.01';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-17.01';
-import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-17.01';
-import { importTex } from './importtex.js?v=2026-12-17.01';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-17.01';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-17.01';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-17.01';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-17.01';
-import { copyForMoodle, copyMoodleCode, moodleFile } from './moodle.js?v=2026-12-17.01';
-import { drawWebsite } from './sitepanel.js?v=2026-12-17.01';
-import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-17.01';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-17.01';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-17.02';
+import { render } from './render.js?v=2026-12-17.02';
+import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-17.02';
+import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-17.02';
+import { importTex } from './importtex.js?v=2026-12-17.02';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-17.02';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-17.02';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-17.02';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-17.02';
+import { copyForMoodle, copyMoodleCode, moodleFile } from './moodle.js?v=2026-12-17.02';
+import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-17.02';
+import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-17.02';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-17.02';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -59,6 +59,7 @@ function changed(o = {}) {
   if (!o.soft) { const sc = $('#edPane').scrollTop; drawEditorPane(); $("#edPane").scrollTop = o.go ? 0 : sc; focusIn(o.focus, o.caret); }
   if (!o.quiet && !(o.soft && o.key && /\.note$/.test(o.key))) drawSandboxPane();
   if (webOpen && !(o.key && o.key.startsWith('site.'))) drawWebPane();
+  webDot();
   sidebar();
   clearTimeout(changed.t); changed.t = setTimeout(drawPages, o.soft ? 350 : 0);
   saveSoon();
@@ -83,11 +84,21 @@ function drawWebPane() {
   $('#webPane').hidden = !show;
   $('#webBtn').disabled = !S; $('#webBtn').setAttribute('aria-pressed', String(show));
   if (!show) { $('#webPane').innerHTML = ''; return; }
-  drawWebsite($('#webPane'), { S, changed, toast, close: () => setWeb(false), lookup: (k) => entryOf(k) });
+  drawWebsite($('#webPane'), { S, changed, toast, close: () => setWeb(false), lookup: (k) => entryOf(k), onStatus: webDot });
   // (Linden's library gives the readings their journals and DOIs: loaded once, then drawn again)
   if (!lindenTried && !lindenCount() && (box?.kind === 'drive' || new URLSearchParams(location.search).has('linden'))) {
     lindenTried = true; lindenLoad().then(() => { if (webOpen) drawWebPane(); }).catch(() => { /* the readings print as typed */ });
   }
+}
+// The Website button's dot: the published website is behind the syllabus.
+function webDot() {
+  clearTimeout(webDot.t);
+  webDot.t = setTimeout(() => {
+    const b = $('#webBtn'), behind = !!(S && !snap && websiteBehind(S, (k) => entryOf(k)));
+    b.classList.toggle('dotted', behind);
+    b.title = behind ? 'The website has changes not yet published' : 'A course website made from this syllabus';
+    b.setAttribute('aria-label', behind ? 'Website (changes not yet published)' : 'Website');
+  }, 800);
 }
 function setWeb(v) { webOpen = v; drawWebPane(); if (!v) { if (drawPages.later) { drawPages.later = false; drawPages(); } else fitZoom(); $('#webBtn').focus(); } }
 $('#webBtn').addEventListener('click', () => { if (S) setWeb(!webOpen); });
@@ -246,7 +257,7 @@ function drawAll() {
   crumbs();
   document.title = has ? `${S.course.code || S.course.title || "Untitled"} — Syllabus` : "Syllabus";
   $('#emptyWhere').textContent = box?.kind === 'drive' ? `Kept in your Google Drive, in “${APP_FOLDER}”.` : 'Kept in this browser. Sign in with Google to keep your syllabi in Drive.';
-  sidebar(); drawEditorPane(); drawSandboxPane(); drawPages(); drawWebPane();
+  sidebar(); drawEditorPane(); drawSandboxPane(); drawPages(); drawWebPane(); webDot();
 }
 function drawEditorPane() {
   if (!S) { $('#edPane').innerHTML = ''; return; }

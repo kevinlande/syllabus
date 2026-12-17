@@ -3,12 +3,19 @@
 //
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, readOnly }
 
-import { esc, plain } from './model.js?v=2026-12-17.01';
-import { buildSite, siteOptions, SITE_CSS, SITE_JS, YORK_PROXY } from './site.js?v=2026-12-17.01';
-import { zip } from './zip.js?v=2026-12-17.01';
+import { esc, plain } from './model.js?v=2026-12-17.02';
+import { buildSite, siteOptions, defaultFolder, SITE_CSS, SITE_JS, YORK_PROXY } from './site.js?v=2026-12-17.02';
+import { zip } from './zip.js?v=2026-12-17.02';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-17.02';
+import { store as memo } from './google.js?v=2026-12-17.02';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)
+let busy = '', msg = null;   // (publishing: what's going on, and the last word on it: { text, kind: 'ok'|'err', act })
+const ghOf = (S) => { const o = siteOptions(S); return { ...o.gh, folder: o.gh.folder || defaultFolder(S) }; };
+// Is the published website behind the syllabus? (null: not published to GitHub)
+export function websiteBehind(S, lookup) { const o = siteOptions(S); if (!o.gh.published) return null; return siteHash(buildSite(S, { lookup }).files) !== o.gh.published.hash; }
+const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 
 const chk = (key, label, on, hint, dis) => `<label class="wchk"><input type="checkbox" data-w="${key}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''}><span>${label}${hint ? `<small>${hint}</small>` : ''}</span></label>`;
 
@@ -18,11 +25,26 @@ export function drawWebsite(host, ctx) {
   const code = S.course.code || S.course.title || 'Course';
   host.innerHTML = `<div class="wopts">
     <div class="whead"><h2>Website</h2><button type="button" class="b sm" data-wact="close">Back to the syllabus</button></div>
-    <p class="wlead">A course website made from this syllabus: a few pages any web host can serve as they are. It changes only when you download it again.</p>
-    <div class="wstat">
-      <button type="button" class="b pri" data-wact="zip">Download the website (.zip)</button>
-      <p class="whint">Unzip it and upload the folder to your web host. Publishing straight to GitHub Pages comes next.</p>
-    </div>
+    <p class="wlead">A course website made from this syllabus. It changes only when you publish it (or download it) again.</p>
+    <div class="wstat" id="wStat"></div>
+    <fieldset class="wgrp"><legend>Where</legend>
+      <div class="seg wwhere" role="group" aria-label="Where the website goes"><button type="button" data-where="github" aria-pressed="${o.where === 'github'}">GitHub Pages</button><button type="button" data-where="zip" aria-pressed="${o.where !== 'github'}">Download only</button></div>
+      <div id="wGh" ${o.where === 'github' ? '' : 'hidden'}>
+        <label class="wfld">Repository <span class="faint">(owner/name)</span><input data-w="gh.repo" value="${esc(o.gh.repo)}" placeholder="you/teaching" autocomplete="off" spellcheck="false"></label>
+        <label class="wfld">Folder<input data-w="gh.folder" value="${esc(o.gh.folder)}" placeholder="${esc(defaultFolder(S))}" autocomplete="off" spellcheck="false"></label>
+        ${chk('gh.newest', `Also at <b>${esc(ghOf(S).folder.split('/').slice(0, -1).join('/') || '…')}/</b>`, o.gh.newest, 'Goes to the newest year. Past years stay up at their own folders.')}
+        <label class="wfld">Your own address <span class="faint">(optional)</span><input data-w="gh.domain" value="${esc(o.gh.domain)}" placeholder="teaching.example.com" autocomplete="off" spellcheck="false"></label>
+        <p class="whint" id="wDns" ${o.gh.domain.trim() ? '' : 'hidden'}>Set up once at your domain’s DNS (for kevinlande.com, in DreamHost’s panel):<code class="wdns" id="wDnsRec"></code>GitHub adds HTTPS once the address answers, which can take an hour.</p>
+        <label class="wfld">GitHub token<input type="password" id="wTok" value="${esc(memo.get('ghToken', ''))}" placeholder="github_pat_…" autocomplete="off" spellcheck="false"></label>
+        <p class="whint">Kept in this browser only: never in the syllabus, on Drive or on the website. <button type="button" class="linkish" data-wact="forget" ${memo.get('ghToken', '') ? '' : 'hidden'}>Forget it</button></p>
+        <details class="whelp"><summary>How to make a token</summary>
+          <ol><li>On GitHub, open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings › Developer settings › Fine-grained tokens › Generate new token</a>.</li>
+          <li>Name it “Syllabus”. Choose an expiry (a year is fine).</li>
+          <li>Repository access: <b>Only select repositories</b>, the repository above. (To let Syllabus create the repository, choose <b>All repositories</b> for now.)</li>
+          <li>Permissions › Repository: <b>Contents</b> and <b>Pages</b>: Read and write. To create the repository here, also <b>Administration</b>: Read and write.</li>
+          <li>Generate it, copy it, and paste it above.</li></ol></details>
+      </div>
+    </fieldset>
     <fieldset class="wgrp"><legend>Pages</legend>
       ${chk('', 'Home', true, 'The next class, the course details and description', true)}
       ${chk('pages.schedule', 'Schedule', o.pages.schedule)}
@@ -59,13 +81,78 @@ export function drawWebsite(host, ctx) {
     </div></div>
   </div>`;
 
+  // ---- the status: where it is, and what to do
+  const stat = host.querySelector('#wStat');
+  const drawStat = () => {
+    const gh = ghOf(S), url = siteUrl(gh), pub = gh.published;
+    const dns = host.querySelector('#wDnsRec');
+    if (dns) { const d = gh.domain.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''), owner = (gh.repo.split('/')[0] || 'you').toLowerCase(); dns.textContent = `${d.split('.').length > 2 ? d.split('.')[0] : '@ (or www)'}  CNAME  ${owner}.github.io`; }
+    if (o.where !== 'github') {
+      stat.innerHTML = `<button type="button" class="b pri" data-wact="zip">Download the website (.zip)</button><p class="whint">Unzip it and upload the folder to your web host, as it is.</p>`;
+      return;
+    }
+    const behind = pub ? websiteBehind(S, ctx.lookup) : null;
+    const state = busy ? `<span class="wspin" aria-hidden="true"></span>${esc(busy)}` : !pub ? 'Not published yet' : behind ? 'Live, with changes not yet published' : 'Live and up to date';
+    stat.className = 'wstat ' + (busy ? 'busy' : !pub ? '' : behind ? 'stale' : 'live');
+    stat.innerHTML = `<div class="wst" role="status"><i aria-hidden="true"></i><span>${state}</span></div>
+      <p class="waddr">${pub ? `At <a href="${esc(pub.url || url)}" target="_blank" rel="noopener">${esc((pub.url || url).replace(/^https:\/\//, ''))}</a>${pub.at ? ` · published ${esc(when(pub.at))}` : ''}` : url ? `Will be at <b>${esc(url.replace(/^https:\/\//, ''))}</b>` : 'Give the repository below.'}</p>
+      ${msg ? `<p class="wmsg ${msg.kind}" ${msg.kind === 'err' ? 'role="alert"' : ''}>${esc(msg.text)}${msg.act ? ` <button type="button" class="b sm" data-wact="${msg.act[0]}">${esc(msg.act[1])}</button>` : ''}</p>` : ''}
+      <div class="wrow">
+        <button type="button" class="b pri" data-wact="publish" ${busy ? 'disabled' : ''} ${pub && !behind ? 'disabled title="Nothing to publish: the website is up to date"' : ''}>${pub ? 'Publish changes' : 'Publish'}</button>
+        ${pub ? `<a class="b" href="${esc(pub.url || url)}" target="_blank" rel="noopener">Open the site ↗</a>` : ''}
+        <button type="button" class="b" data-wact="zip">Download .zip</button>
+        ${pub ? `<button type="button" class="b danger" data-wact="down" ${busy ? 'disabled' : ''}>Take down…</button>` : ''}
+      </div>`;
+  };
+  const token = () => (host.querySelector('#wTok')?.value || '').trim();
+  const run = async (label, f) => {
+    busy = label; msg = null; drawStat();
+    try { await f(); } catch (e) { msg = { kind: 'err', text: e.message || String(e), act: e.act }; }
+    busy = ''; drawStat(); ctx.onStatus?.();
+  };
+  const publish = () => run('Publishing…', async () => {
+    const gh = ghOf(S);
+    if (!repoOk(gh.repo)) { host.querySelector('[data-w="gh.repo"]').focus(); throw new Error('Give the repository as owner/name, for example you/teaching.'); }
+    if (!token()) { host.querySelector('#wTok').focus(); throw new Error('Paste a GitHub token first (see “How to make a token”).'); }
+    busy = 'Checking the repository…'; drawStat();
+    const r = await checkRepo(token(), gh.repo);
+    if (!r.exists) { const e = new Error(`There’s no repository ${gh.repo} that this token can see.`); e.act = ['create', `Create ${gh.repo}`]; throw e; }
+    if (r.private) throw new Error(`${gh.repo} is private. GitHub Pages serves private repositories only on paid plans: make it public in its Settings on GitHub, or choose another.`);
+    if (!r.pages || (gh.domain.trim() && r.pages.cname !== gh.domain.trim())) { busy = r.pages ? 'Setting its address…' : 'Turning on GitHub Pages…'; drawStat(); await setupPages(token(), gh.repo, r.branch, gh.domain, undefined); }
+    busy = 'Publishing…'; drawStat();
+    const { files } = buildSite(S, { lookup: ctx.lookup });
+    const res = await publishSite({ token: token(), gh, files, title: [S.course.code, S.offering.term].filter(Boolean).join(' ') || 'Course website' });
+    o.gh.published = res.published;
+    ctx.changed({ soft: true, quiet: true, key: 'site.published' });
+    msg = { kind: 'ok', text: res.same ? 'Nothing had changed on GitHub.' : `Published. GitHub usually has it live within a minute${r.pages ? '' : ' (the first time, a few minutes)'}.` };
+  });
+  const create = () => run('Creating the repository…', async () => {
+    const gh = ghOf(S);
+    await createRepo(token(), gh.repo);
+    await new Promise((r) => setTimeout(r, 1500));
+    msg = { kind: 'ok', text: `Created ${gh.repo}.` };
+    busy = ''; await publish();
+  });
+  const down = () => {
+    const gh = ghOf(S);
+    if (!confirm(`Take the website down? Its ${gh.published.files.length} files are removed from ${gh.repo}/${gh.folder}. Other folders, other years and the rest of the repository stay.`)) return;
+    run('Taking it down…', async () => {
+      await takeDown({ token: token(), gh });
+      o.gh.published = null;
+      ctx.changed({ soft: true, quiet: true, key: 'site.published' });
+      msg = { kind: 'ok', text: 'Taken down. GitHub stops serving it within a minute or two.' };
+    });
+  };
+  drawStat();
+
   const frame = host.querySelector('#wFrame');
   let built = null;
   const show = (path, hash) => {
     built = buildSite(S, { lookup: ctx.lookup });
     if (!built.files[path] || !path.endsWith('.html')) path = 'index.html';
     at = path;
-    host.querySelector('#wUrl').innerHTML = `<b>${esc(code.toLowerCase().replace(/\s+/g, ''))}</b>/${esc(path === 'index.html' ? '' : path)}`;
+    const base = (o.where === 'github' && siteUrl(ghOf(S))) || code.toLowerCase().replace(/\s+/g, '') + '/';
+    host.querySelector('#wUrl').innerHTML = `<b>${esc(base.replace(/^https:\/\//, ''))}</b>${esc(path === 'index.html' ? '' : path)}`;
     // (the page with its style sheet and script inside it; the script told the preview's date)
     const js = SITE_JS.replace("new URLSearchParams(location.search).get('today')", JSON.stringify(asOf));
     frame.srcdoc = built.files[path]
@@ -101,15 +188,29 @@ export function drawWebsite(host, ctx) {
     if (el.dataset.w === 'note' && val.trim() && !o.noteDate) { o.noteDate = todayIso(); host.querySelector('[data-w="noteDate"]').value = o.noteDate; }
     if (el.dataset.w === 'links.lib') host.querySelector('[data-w="proxy"]').closest('label').hidden = !val;
     ctx.changed({ soft: true, quiet: true, key: 'site.' + el.dataset.w });
+    if (el.dataset.w === 'gh.domain') host.querySelector('#wDns').hidden = !val.trim();
+    if (el.dataset.w === 'gh.folder') { const up = host.querySelector('[data-w="gh.newest"]')?.closest('label')?.querySelector('b'); if (up) up.textContent = (ghOf(S).folder.split('/').slice(0, -1).join('/') || '…') + '/'; }
+    if (/^gh\./.test(el.dataset.w)) { msg = null; drawStat(); } else { clearTimeout(drawStat.t); drawStat.t = setTimeout(drawStat, 400); }
     refresh();
   });
+  host.querySelector('#wTok')?.addEventListener('input', (e) => { const v = e.target.value.trim(); memo.set('ghToken', v || null); host.querySelector('[data-wact="forget"]').hidden = !v; });
   host.onclick = (e) => {
     const d = e.target.closest('[data-dev]');
     if (d) { device = d.dataset.dev; host.querySelector('.wbrowser').classList.toggle('phone', device === 'phone'); for (const b of host.querySelectorAll('[data-dev]')) b.setAttribute('aria-pressed', String(b === d)); return; }
     const a = e.target.closest('[data-wact]'); if (!a) return;
     if (a.dataset.wact === 'close') ctx.close();
     if (a.dataset.wact === 'zip') { downloadZip(S, ctx); }
+    if (a.dataset.wact === 'publish') publish();
+    if (a.dataset.wact === 'create') create();
+    if (a.dataset.wact === 'down') down();
+    if (a.dataset.wact === 'forget') { memo.set('ghToken', null); host.querySelector('#wTok').value = ''; a.hidden = true; ctx.toast('Forgot the token in this browser. (It still works on GitHub until you delete it there.)', 6000); }
   };
+  host.querySelector('.wwhere').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-where]'); if (!b) return;
+    o.where = b.dataset.where; ctx.changed({ soft: true, quiet: true, key: 'site.where' });
+    for (const x of host.querySelectorAll('[data-where]')) x.setAttribute('aria-pressed', String(x === b));
+    host.querySelector('#wGh').hidden = o.where !== 'github'; msg = null; drawStat();
+  });
   host.querySelector('[data-asof]').addEventListener('change', (e) => { if (e.target.value) { asOf = e.target.value; show(at); } });
 }
 
