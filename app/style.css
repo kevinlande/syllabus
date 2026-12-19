@@ -36,7 +36,7 @@ button, input { font: inherit; color: inherit; }
 
 .bar { display: flex; align-items: center; gap: 8px; height: 50px; padding: env(safe-area-inset-top) 12px 0 0; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
 .brand { width: var(--sidew); align-self: stretch; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--side); border-right: 1px solid var(--line); font: 600 18px var(--serif); margin-right: 4px; }
-.brand svg { color: var(--accent); }
+.brand .logo { display: block; flex: none; }
 .crumb { display: flex; align-items: center; font-size: 13.5px; white-space: nowrap; overflow: hidden; }
 
 .ws { flex: 1; display: flex; min-height: 0; }

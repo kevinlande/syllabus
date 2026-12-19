@@ -7,8 +7,8 @@
 // for the tip box, which sets both its background and its text colour. Moodle uses h2 for
 // the page or activity title, so headings start at h3. (The rules are checked in test/run.mjs.)
 
-import { md, esc, plain } from './model.js?v=2026-12-17.02';
-import { fmtOf, tidyItems } from './rich.js?v=2026-12-17.02';
+import { md, esc, plain } from './model.js?v=2026-12-19.01';
+import { fmtOf, tidyItems } from './rich.js?v=2026-12-19.01';
 
 export const MOODLE_TAGS = ['h3', 'h4', 'h5', 'p', 'strong', 'em', 'a', 'ol', 'ul', 'li', 'div', 'span', 'br'];
 // The CSS properties used here, all ones Moodle's filter keeps.

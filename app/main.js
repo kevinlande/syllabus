@@ -3,19 +3,19 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-17.02';
-import { render } from './render.js?v=2026-12-17.02';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-17.02';
-import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-17.02';
-import { importTex } from './importtex.js?v=2026-12-17.02';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-17.02';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-17.02';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-17.02';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-17.02';
-import { copyForMoodle, copyMoodleCode, moodleFile } from './moodle.js?v=2026-12-17.02';
-import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-17.02';
-import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-17.02';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-17.02';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-19.01';
+import { render } from './render.js?v=2026-12-19.01';
+import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-19.01';
+import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-19.01';
+import { importTex } from './importtex.js?v=2026-12-19.01';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-19.01';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-19.01';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-19.01';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-19.01';
+import { copyForMoodle, copyMoodleCode, moodleFile } from './moodle.js?v=2026-12-19.01';
+import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-19.01';
+import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-19.01';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-19.01';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
