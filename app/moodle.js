@@ -7,16 +7,21 @@
 // for the tip box, which sets both its background and its text colour. Moodle uses h2 for
 // the page or activity title, so headings start at h3. (The rules are checked in test/run.mjs.)
 
-import { md, esc, plain } from './model.js?v=2026-12-19.01';
-import { fmtOf, tidyItems } from './rich.js?v=2026-12-19.01';
+import { md, esc, plain } from './model.js?v=2026-12-19.02';
+import { fmtOf, tidyItems } from './rich.js?v=2026-12-19.02';
+import { tableHtml, tableText } from './table.js?v=2026-12-19.02';
 
-export const MOODLE_TAGS = ['h3', 'h4', 'h5', 'p', 'strong', 'em', 'a', 'ol', 'ul', 'li', 'div', 'span', 'br'];
+export const MOODLE_TAGS = ['h3', 'h4', 'h5', 'p', 'strong', 'em', 'a', 'ol', 'ul', 'li', 'div', 'span', 'br', 'table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td'];
 // The CSS properties used here, all ones Moodle's filter keeps.
 export const MOODLE_CSS = ['text-align', 'list-style-type', 'text-indent', 'padding', 'padding-left', 'margin', 'margin-top', 'margin-bottom',
-  'background-color', 'border-left', 'border-radius', 'color', 'text-transform', 'letter-spacing'];
+  'background-color', 'border-left', 'border-radius', 'color', 'text-transform', 'letter-spacing',
+  'border-collapse', 'width', 'border-bottom', 'vertical-align', 'font-weight', 'caption-side'];
 
 // Numbering styles a browser draws itself; the others ("(a)", "1)") are written in as text.
 const NATIVE = { '1.': ['1', 'decimal'], 'a.': ['a', 'lower-alpha'], 'A.': ['A', 'upper-alpha'], 'i.': ['i', 'lower-roman'] };
+// Tables: rules and padding inline; the header row underlined in the ochre (a rule, never text).
+const TABLE = { table: 'border-collapse: collapse; width: 100%; margin: 12px 0;', caption: 'caption-side: top; text-align: left; font-weight: bold; padding: 0 0 6px;',
+  th: 'text-align: left; vertical-align: top; padding: 6px 9px; border-bottom: 2px solid #85621a; font-weight: bold;', td: 'text-align: left; vertical-align: top; padding: 6px 9px; border-bottom: 1px solid #cccccc;' };
 const TIP = 'background-color: #f7f0de; color: #222222; border-left: 4px solid #85621a; padding: 10px 14px; margin: 12px 0; border-radius: 4px;';
 
 // md()'s tags as Moodle's own (b → strong, i → em).
@@ -29,6 +34,7 @@ export function moodleHtml(x) {
   while (i < B.length) {
     const b = B[i];
     if (b.t === 'li') { const [h, next] = list(B, i, 0); out.push(h); i = next; continue; }
+    if (b.t === 'table') { out.push(tableHtml(b, { inline, style: TABLE })); i++; continue; }
     const t = inline(b.text);
     if (b.t === 'p' && !plain(b.text).trim()) { i++; continue; }
     out.push(b.t === 'h2' ? `<h3${al(b)}>${t}</h3>`
@@ -70,6 +76,7 @@ function list(B, i, level) {
 // The same as plain text (for places that take no formatting).
 export function moodleText(x) {
   return tidyItems(x.blocks || []).map((b) => {
+    if (b.t === 'table') return '\n' + tableText(b) + '\n';
     const t = plain(b.text).trim();
     if (b.t === 'li') return '    '.repeat(b.level || 0) + (b.label ? b.label + ' ' : '• ') + t;
     if (/^h/.test(b.t)) return '\n' + (b.t === 'h2' ? t.toUpperCase() : t);

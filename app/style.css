@@ -121,6 +121,14 @@ body.dropping .pagewrap { box-shadow: inset 0 0 0 3px var(--accent); }
 .fr .li { display: flex; gap: 6px; margin: 0 0 2px calc(14px + var(--lv, 0) * 18px); }
 .fr .li .lab { flex: none; min-width: 18px; text-align: right; } .fr .li > span:last-child { flex: 1; }
 .fr .tip { border-left: 3px solid var(--pc); background: #f4f7fb; padding: 4px 8px; margin: 4px 0 8px; font-size: 11.8px; }
+/* tables in the long sections (table.js): thin rules, the header row underlined */
+.fr table.dt { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 11.6px; line-height: 1.28; }
+.fr table.dt caption { caption-side: top; text-align: left; font-weight: bold; color: var(--pc); padding: 0 0 2px; font-size: 11.6px; }
+.fr table.dt th, .fr table.dt td { padding: 2px 5px; border-bottom: 1px solid #ccc; vertical-align: top; text-align: left; }
+.fr table.dt th { font-weight: bold; border-bottom: 1.5px solid var(--pc); }
+.fr table.dt thead tr:not(:last-child) th { border-bottom: 1px solid #ccc; }
+.fr table.dt td[rowspan], .fr table.dt th[rowspan] { vertical-align: middle; }
+.fr table.dt .cont { font-weight: normal; font-style: italic; color: #555; }
 
 /* ---- stage 2: three panes, the editor, menus ---- */
 .b.sm { height: 28px; padding: 0 10px; font-size: 12.5px; }
@@ -465,3 +473,29 @@ body.web .edpane, body.web .split, body.web .sbpane, body.web .pagewrap { displa
 .whelp summary { cursor: pointer; color: var(--accent); }
 .whelp ol { padding-left: 1.3em; margin: 6px 0; } .whelp li { margin-bottom: 4px; }
 #webBtn.dotted::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 6px; }
+
+/* tables in the editor (rich.js), the size picker and the table's bar */
+.rtwrap { position: relative; }
+.rte table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 14px; line-height: 1.4; }
+.rte th, .rte td { border: 1px solid var(--line2); padding: 5px 8px; vertical-align: top; text-align: left; min-width: 2.5em; }
+.rte th { background: var(--panel); font-weight: 600; border-bottom: 2px solid var(--accent); }
+.rte td.sel, .rte th.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.rte caption { caption-side: top; text-align: left; font-weight: 600; padding: 2px 2px 5px; color: var(--accent); }
+.rte caption.ph::before { content: "Caption"; color: var(--faint); font-weight: 400; pointer-events: none; }
+.rte caption.ph { position: relative; } .rte caption.ph::before { position: absolute; left: 2px; }
+.rtbar button:disabled, .rttbar button:disabled { opacity: .38; cursor: default; background: none; }
+.rtbar select:disabled { opacity: .5; }
+.rttbar { position: sticky; top: 28px; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 8px; background: var(--accent-soft); border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.rttbar button { border: 0; background: none; height: 26px; padding: 0 7px; border-radius: 6px; color: var(--text); cursor: pointer; font: inherit; }
+.rttbar button:hover, .rttbar button:focus-visible { background: var(--bg); }
+.rttbar button[aria-pressed="true"] { background: var(--bg); color: var(--accent); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); }
+.rttbar .rttl { color: var(--muted); margin: 0 2px 0 4px; display: inline-flex; align-items: center; gap: 4px; }
+.rttbar select { height: 26px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; padding: 0 4px; }
+.rtpick { position: absolute; z-index: 20; background: var(--bg); border: 1px solid var(--line2); border-radius: 12px; padding: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
+.rtgrid { display: grid; grid-template-columns: repeat(8, 18px); gap: 3px; cursor: pointer; }
+.rtgrid span { height: 18px; border: 1px solid var(--line2); border-radius: 3px; background: var(--panel); }
+.rtgrid span.on { background: var(--accent-soft); border-color: var(--accent); }
+.rtpsz { margin: 6px 0 8px; font-size: 12.5px; color: var(--muted); text-align: center; }
+.rtpin { display: flex; align-items: end; gap: 8px; font-size: 12px; color: var(--muted); }
+.rtpin label { display: flex; flex-direction: column; gap: 2px; }
+.rtpin input { width: 52px; height: 28px; border: 1px solid var(--line2); border-radius: 6px; padding: 0 6px; background: var(--bg); color: var(--text); font-size: 13px; }

@@ -7,7 +7,8 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, totalWeight } from './model.js?v=2026-12-19.01';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, totalWeight } from './model.js?v=2026-12-19.02';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-19.02';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -35,6 +36,37 @@ export function render(s, host) {
     return el;
   };
   const sid = (x) => x.id;
+  // A table: whole if it fits; if not, broken between rows (rows a merged cell joins stay
+  // together), its header rows again at the top of each page, and its caption marked (continued).
+  const placeTable = (b0, x, i) => {
+    const b = normTable(b0);
+    const part = (from, to, more) => {
+      const e = h('div', 'tblw hot', tableHtml(more && b.caption?.trim() ? { ...b, caption: b.caption + ' *(continued)*' } : b, { cls: 'dt', rows: [from, to] }));
+      e.dataset.sec = x.id; e.dataset.i = i; return e;
+    };
+    const body = rowGroups(b).filter((g) => g[0] >= b.head);
+    if (!body.length) { place(part(b.head, b.cells.length - 1)); return; }
+    let start = 0, n = 0;
+    while (start < body.length) {
+      let best = -1;
+      for (let k = start; k < body.length; k++) {
+        const e = part(body[start][0], body[k][1], n > 0); cur.body.append(e);
+        const ok = fits(); e.remove();
+        if (!ok) break; best = k;
+      }
+      if (best < 0) {
+        if (cur.body.children.length) {   // (not a row fits here: a new page, with the headings it must stay with)
+          const keep = []; for (let k = cur.body.lastElementChild; k && k.dataset.keep && keep.length < cur.body.children.length - 1; k = k.previousElementSibling) keep.unshift(k);
+          for (const k of keep) k.remove(); newPage(); for (const k of keep) cur.body.append(k);
+          continue;
+        }
+        best = start;   // (taller than a page: as it is)
+      }
+      cur.body.append(part(body[start][0], body[best][1], n > 0)); n++;
+      start = best + 1;
+      if (start < body.length) newPage();
+    }
+  };
 
   // ---- page 1 ---------------------------------------------------------------------------
   newPage();
@@ -68,13 +100,13 @@ export function render(s, host) {
     else if (x.kind === 'details') {
       if (!cur.sheet.classList.contains('det')) { newPage(); cur.sheet.classList.add('det'); }
       const head = h('h2', 'hot', `${esc(x.title)}`); head.dataset.sec = sid(x); head.dataset.keep = '1'; place(head);
-      x.blocks.forEach((b, i) => { const e = block(b, x); e.dataset.i = i; place(e); });
+      x.blocks.forEach((b, i) => { if (b.t === 'table') { placeTable(b, x, i); return; } const e = block(b, x); e.dataset.i = i; place(e); });
     } else if (x.kind === 'assignment') {
       if (!cur.sheet.classList.contains('det')) { newPage(); cur.sheet.classList.add('det'); }
       if (!headed && s.options.assignHeading) { const hh = h('h2', 'hot', esc(s.options.assignHeading)); hh.dataset.sec = x.id; hh.dataset.keep = '1'; place(hh); }
       headed = true;
       const head = h('h3', 'dh2 hot', md(x.title)); head.dataset.sec = x.id; head.dataset.keep = '1'; place(head);
-      x.blocks.forEach((b, i) => { const e = block(b, x); e.dataset.i = i; place(e); });
+      x.blocks.forEach((b, i) => { if (b.t === 'table') { placeTable(b, x, i); return; } const e = block(b, x); e.dataset.i = i; place(e); });
     } else if (x.kind === 'text' || x.kind === 'list' || x.kind === 'policies' || x.kind === 'assignments') {
       const e = x.kind === 'text' ? hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${md(x.text)}</p>`) : x.kind === 'list' ? hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${x.items.map((t, i) => `(${i + 1}) ${md(t)}`).join(' ')}</p>`) : hot(x, x.kind === 'policies' ? policies(x) : assignments(s, x));
       place(e);
@@ -130,6 +162,7 @@ function block(b, x) {
   else if (b.t === 'h4') e = h('div', 'dh4', md(b.text));
   else if (b.t === 'li') { e = h('div', 'li', `<span class="lab">${b.label ? esc(b.label) : '▪'}</span><span>${md(b.text)}</span>`); e.style.setProperty('--lv', Math.min(b.level || 0, 3)); }
   else if (b.t === 'tip') e = h('div', 'tip', md(b.text));
+  else if (b.t === 'table') e = h('div', 'tblw', tableHtml(b, { cls: 'dt' }));
   else e = h('p', '', md(b.text));
   if (b.align && b.align !== 'left') (b.t === 'li' ? e.lastChild : e).style.textAlign = b.align;
   if (/^h/.test(b.t)) e.dataset.keep = '1';

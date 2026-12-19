@@ -8,7 +8,8 @@
 // them back after every change.
 //   richEditor(el, x, { onChange, split })   x: the section; split(i): heading i made its own assignment
 
-import { md, esc } from './model.js?v=2026-12-19.01';
+import { md, esc } from './model.js?v=2026-12-19.02';
+import { tableHtml, normTable, newTable, owners, rectOf, insertRow, insertCol, deleteRow, deleteCol, mergeCells, splitCell, tableFromTsv } from './table.js?v=2026-12-19.02';
 
 // ---- blocks → HTML -------------------------------------------------------------------------
 const ROMAN = (n) => [['x', 10], ['ix', 9], ['v', 5], ['iv', 4], ['i', 1]].reduce((s, [r, v]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
@@ -43,16 +44,19 @@ function alignOf(n) {
 }
 const withAlign = (b, n) => { const a = alignOf(n); if (a) b.align = a; return b; };
 
-export function blocksToHtml(blocks) {
+// o.edit: for the editor (cells marked with their places, a paragraph after a table to type in).
+export function blocksToHtml(blocks, o = {}) {
   blocks = tidyItems(blocks);
   let out = '', i = 0;
   while (i < blocks.length) {
     const b = blocks[i];
     if (b.t === 'li') { const [h, next] = list(blocks, i, 0); out += h; i = next; continue; }
+    if (b.t === 'table') { out += o.edit ? tableHtml(b, { edit: true }) : `<div class="tbw">${tableHtml(b, { cls: 'tb' })}</div>`; if (o.edit && blocks[i + 1]?.t === 'table') out += '<p><br></p>'; i++; continue; }
     const t = md(b.text || '') || '<br>', a = st(b);
     out += b.t === 'h2' ? `<h2${a}>${t}</h2>` : b.t === 'h3' ? `<h3${a}>${t}</h3>` : b.t === 'h3c' ? `<h3 class="c"${a}>${t}</h3>` : b.t === 'h4' ? `<h4${a}>${t}</h4>` : b.t === 'tip' ? `<blockquote${a}>${t}</blockquote>` : `<p${a}>${t}</p>`;
     i++;
   }
+  if (o.edit && blocks.at(-1)?.t === 'table') out += '<p><br></p>';
   return out || '<p><br></p>';
 }
 // List items as the editor shows them: a level at most one deeper than the item before (an
@@ -93,13 +97,13 @@ function list(blocks, i, level) {
 
 // ---- HTML → blocks -------------------------------------------------------------------------
 const escMd = (s) => s.replace(/\\/g, '\\\\').replace(/\*/g, '\\*');   // (as md() reads them back)
-function inline(n) {
+function inline(n, br = ' ') {
   let s = '';
   for (const c of n.childNodes) {
     if (c.nodeType === 3) { s += escMd(c.data.replace(/ /g, ' ')); continue; }
     if (c.nodeType !== 1 || /^(UL|OL|SCRIPT|STYLE)$/.test(c.nodeName)) continue;
-    if (c.nodeName === 'BR') { s += ' '; continue; }
-    const st = c.style || {}, inner = inline(c);
+    if (c.nodeName === 'BR') { s += br; continue; }
+    const st = c.style || {}, inner = inline(c, br);
     const bold = /^(B|STRONG)$/.test(c.nodeName) || /^(bold|[6-9]00)$/.test(st.fontWeight || '');
     const ital = /^(I|EM)$/.test(c.nodeName) || st.fontStyle === 'italic';
     let t = inner;
@@ -114,6 +118,40 @@ function inline(n) {
 const wrap = (t, m) => { const a = /^\s*/.exec(t)[0], z = /\s*$/.exec(t)[0]; return a + m + t.trim() + m + z; };
 const tidy = (s) => s.replace(/\s+/g, ' ').replace(/\*\*\*\*/g, '').trim();   // (two bold runs side by side: one)
 
+// A table element (the editor's, or pasted from Word, Google Docs, Moodle or a web page) as a
+// block: merged cells from colspan and rowspan, header rows from <thead> or rows all of <th>.
+const BLOCKY = /^(P|DIV|H[1-6]|LI|UL|OL|BLOCKQUOTE)$/;
+function cellText(n) {
+  if (![...n.children].some((c) => BLOCKY.test(c.nodeName))) return inline(n, '\n');
+  const parts = []; let run = document.createElement('span');
+  const flush = () => { const t = inline(run, '\n'); if (t.trim()) parts.push(t); run = document.createElement('span'); };
+  for (const c of [...n.childNodes]) { if (c.nodeType === 1 && BLOCKY.test(c.nodeName)) { flush(); const t = cellText(c); if (t.trim()) parts.push(t); } else run.append(c.cloneNode(true)); }
+  flush();
+  return parts.join('\n');
+}
+const tidyCell = (s) => s.replace(/[ \t\r]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').replace(/\*\*\*\*/g, '').trim();
+export function tableFrom(el) {
+  const rows = [...el.rows], grid = [], taken = [];
+  rows.forEach((tr, r) => {
+    grid[r] ??= []; taken[r] ??= [];
+    let c = 0;
+    for (const td of tr.cells) {
+      while (taken[r][c]) c++;
+      const cs = Math.max(1, Math.min(+td.getAttribute('colspan') || 1, 50)), rs = Math.max(1, Math.min(+td.getAttribute('rowspan') || 1, rows.length - r));
+      const x = { text: tidyCell(cellText(td)) }; const a = alignOf(td); if (a) x.align = a;
+      if (cs > 1) x.cs = cs; if (rs > 1) x.rs = rs;
+      grid[r][c] = x;
+      for (let i = 0; i < rs; i++) for (let j = 0; j < cs; j++) { (taken[r + i] ??= [])[c + j] = true; if (i || j) (grid[r + i] ??= [])[c + j] = null; }
+      c += cs;
+    }
+  });
+  let head = el.tHead ? el.tHead.rows.length : 0;
+  if (!head) while (head < Math.min(rows.length - 1, 3) && rows[head].cells.length && [...rows[head].cells].every((c) => c.nodeName === 'TH')) head++;
+  const b = { t: 'table', head, cells: grid.map((r) => [...r]) };
+  if (el.caption) b.caption = tidyCell(cellText(el.caption));
+  return normTable(b);
+}
+
 export function htmlToBlocks(root) {
   const out = [];
   const walk = (parent) => {
@@ -121,13 +159,15 @@ export function htmlToBlocks(root) {
     const flush = () => { if (!run.length) return; const d = document.createElement('p'); run.forEach((n) => d.append(n.cloneNode(true))); const t = tidy(inline(d)); if (t) out.push({ t: 'p', text: t }); run = []; };
     for (const n of [...parent.childNodes]) {
       const t = n.nodeName;
+      if (n.nodeType === 1 && !/^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|TABLE|SECTION|ARTICLE)$/.test(t) && n.querySelector('table,p,div,ul,ol,h1,h2,h3,h4,blockquote')) { flush(); walk(n); continue; }   // (Google Docs wraps all in a <b>)
       if (n.nodeType === 3 || (n.nodeType === 1 && !/^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|TABLE|SECTION|ARTICLE)$/.test(t))) { run.push(n); continue; }
       if (n.nodeType !== 1) continue;
       flush();
-      if (/^H[1-6]$/.test(t)) { const s = tidy(inline(n)); if (s || n === root.firstElementChild) out.push(withAlign({ t: t === 'H1' || t === 'H2' ? 'h2' : t === 'H3' ? (n.classList.contains('c') ? 'h3c' : 'h3') : 'h4', text: s }, n)); }
+      if (t === 'TABLE') { if (n.rows.length) out.push(tableFrom(n)); }
+      else if (/^H[1-6]$/.test(t)) { const s = tidy(inline(n)); if (s || n === root.firstElementChild) out.push(withAlign({ t: t === 'H1' || t === 'H2' ? 'h2' : t === 'H3' ? (n.classList.contains('c') ? 'h3c' : 'h3') : 'h4', text: s }, n)); }
       else if (t === 'UL' || t === 'OL') items(n, 0);
       else if (t === 'BLOCKQUOTE') { if (n.querySelector('p,div,ul,ol')) { const from = out.length; walk(n); for (const b of out.slice(from)) if (b.t === 'p') b.t = 'tip'; } else out.push(withAlign({ t: 'tip', text: tidy(inline(n)) }, n)); }
-      else if (n.querySelector(':scope > p, :scope > div, :scope > ul, :scope > ol, :scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > blockquote, :scope > table')) walk(n);
+      else if (n.querySelector(':scope > p, :scope > div, :scope > ul, :scope > ol, :scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > blockquote, :scope > table') || (n.querySelector('table') && !/^(P|H[1-6])$/.test(t))) walk(n);
       else { const s = tidy(inline(n)); if (s) out.push(withAlign({ t: 'p', text: s }, n)); else if (out.length && n.nextSibling) out.push({ t: 'p', text: '' }); }
     }
     flush();
@@ -154,6 +194,7 @@ const typeFmt = (ol) => ({ a: 'a.', A: 'A.', i: 'i.', I: 'i.' }[ol.getAttribute(
 function mark(root) {
   let i = 0;
   const walk = (p) => { for (const n of p.children) {
+    if (n.nodeName === 'TABLE') { n.dataset.bi = i++; if (n.caption) n.caption.classList.toggle('ph', !n.caption.textContent.trim()); continue; }
     if (/^(P|DIV|H[1-6]|BLOCKQUOTE)$/.test(n.nodeName) && !n.querySelector('p,div,ul,ol,blockquote')) { if (n.textContent.trim() || n.nodeName[0] === 'H') n.dataset.bi = i++; else delete n.dataset.bi; }
     else if (n.nodeName === 'UL' || n.nodeName === 'OL') items(n);
     else walk(n);
@@ -164,6 +205,7 @@ function mark(root) {
 
 // ---- the editor ----------------------------------------------------------------------------
 const STYLES = { p: 'Paragraph', h2: 'Heading', h3: 'Subheading', h3c: 'Centred heading', h4: 'Small heading', tip: 'Tip (boxed)' };
+const TB = (k, l, title) => `<button type="button" data-tb="${k}" title="${title || l}">${l}</button>`;
 const SVG = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 const IC = {
   bold: '<b style="font: 700 15px var(--serif)">B</b>', italic: '<i style="font: italic 600 15px var(--serif)">I</i>',
@@ -174,6 +216,7 @@ const IC = {
   left: SVG('<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'), center: SVG('<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'),
   right: SVG('<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'), justify: SVG('<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>'),
   clear: SVG('<path d="M6 6h12M12 6l-3 13M5 20l14-14" />'),
+  table: SVG('<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10M15 9.5v10"/>', 16),
 };
 let SEQ = 0;
 function exec(cmd, arg) {
@@ -184,7 +227,7 @@ function exec(cmd, arg) {
 export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
   const id = 'rte' + ++SEQ;
   wrap.innerHTML = `<div class="rtbar" role="toolbar" aria-label="Formatting" aria-controls="${id}">
-      <select data-rt="style" aria-label="Paragraph style" title="Paragraph style">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}<option value="li" hidden>List item</option></select>
+      <select data-rt="style" aria-label="Paragraph style" title="Paragraph style">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}<option value="li" hidden>List item</option><option value="table" hidden>Table</option></select>
       <span class="rtsep"></span>
       <button type="button" data-rt="bold" aria-pressed="false" title="Bold (⌘B)" aria-label="Bold">${IC.bold}</button>
       <button type="button" data-rt="italic" aria-pressed="false" title="Italic (⌘I)" aria-label="Italic">${IC.italic}</button>
@@ -198,12 +241,25 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
       <span class="rtsep"></span>
       <span class="rtgrp" role="group" aria-label="Alignment">${[['left', 'Flush left (⌘⇧L)'], ['center', 'Centred (⌘⇧E)'], ['right', 'Flush right (⌘⇧R)'], ['justify', 'Justified (⌘⇧J)']].map(([a, l]) => `<button type="button" data-rt="al-${a}" aria-pressed="false" title="${l}" aria-label="${l.replace(/ \(.*/, '')}">${IC[a]}</button>`).join('')}</span>
       <span class="rtsep"></span>
+      <button type="button" data-rt="table" aria-haspopup="dialog" aria-expanded="false" title="Table" aria-label="Table">${IC.table}</button>
       <button type="button" data-rt="clear" title="Plain text: no bold, italic or link" aria-label="Clear formatting">${IC.clear}</button>
       ${split ? '<button type="button" class="rtsplit" data-rt="split" hidden title="This heading and what’s under it, as an assignment of its own">New assignment from this heading</button>' : ''}
     </div>
+    <div class="rtpick" role="dialog" aria-label="Insert a table" hidden>
+      <div class="rtgrid" aria-hidden="true">${Array.from({ length: 80 }, (_, i) => `<span data-gr="${Math.floor(i / 8) + 1}" data-gc="${(i % 8) + 1}"></span>`).join('')}</div>
+      <p class="rtpsz" aria-hidden="true">3 columns × 4 rows</p>
+      <div class="rtpin"><label>Columns <input type="number" min="1" max="12" value="3" data-pk="c"></label><label>Rows <input type="number" min="1" max="60" value="4" data-pk="r"></label><button type="button" class="b sm pri" data-pk="go">Insert</button></div>
+    </div>
+    <div class="rttbar" role="toolbar" aria-label="Table" hidden>
+      <span class="rttl">Insert</span>${TB('row-above', 'Row above')}${TB('row-below', 'Row below', 'Row below (Tab in the last cell adds one too)')}${TB('col-left', 'Column left')}${TB('col-right', 'Column right')}
+      <span class="rtsep"></span><span class="rttl">Delete</span>${TB('del-row', 'Row', 'Delete this row')}${TB('del-col', 'Column', 'Delete this column')}${TB('del', 'Table', 'Delete the table')}
+      <span class="rtsep"></span>${TB('merge', 'Merge cells', 'Merge the selected cells (drag across them, or Shift-click)')}${TB('split', 'Split cell', 'Split this merged cell')}
+      <span class="rtsep"></span><label class="rttl">Header rows <select data-tb="head"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+      <button type="button" data-tb="cap" aria-pressed="false" title="A caption above the table">Caption</button>
+    </div>
     <div class="rte" id="${id}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(label)}" spellcheck="true"></div>`;
-  const bar = wrap.querySelector('.rtbar'), ed = wrap.querySelector('.rte');
-  ed.innerHTML = blocksToHtml(x.blocks);
+  const bar = wrap.querySelector('.rtbar'), ed = wrap.querySelector('.rte'), tbar = wrap.querySelector('.rttbar'), pick = wrap.querySelector('.rtpick');
+  ed.innerHTML = blocksToHtml(x.blocks, { edit: true });
   mark(ed);
 
   // ---- reading the editor back
@@ -218,10 +274,10 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
   const blockAt = () => {
     const s = getSelection(); if (!s.rangeCount || !ed.contains(s.anchorNode)) return null;
     let n = s.anchorNode; if (n.nodeType === 3) n = n.parentNode;
-    const b = n.closest?.('li,p,div,h1,h2,h3,h4,h5,h6,blockquote');
+    const b = n.closest?.('td,th,caption,li,p,div,h1,h2,h3,h4,h5,h6,blockquote');
     return b && ed.contains(b) && b !== ed ? b : null;
   };
-  const kindOf = (b) => !b ? 'p' : b.nodeName === 'LI' ? 'li' : b.closest('blockquote') && ed.contains(b.closest('blockquote')) ? 'tip'
+  const kindOf = (b) => !b ? 'p' : /^(TD|TH|CAPTION)$/.test(b.nodeName) ? 'table' : b.nodeName === 'LI' ? 'li' : b.closest('blockquote') && ed.contains(b.closest('blockquote')) ? 'tip'
     : b.nodeName === 'H3' ? (b.classList.contains('c') ? 'h3c' : 'h3') : /^H[12]$/.test(b.nodeName) ? 'h2' : /^H[4-6]$/.test(b.nodeName) ? 'h4' : 'p';
   let saved = null;
   const keep = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
@@ -239,7 +295,123 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
     const sp = bar.querySelector('[data-rt="split"]'); if (sp) sp.hidden = !/^h/.test(k);
     const al = (b && alignOf(b)) || 'left';
     for (const a of ALIGNS) bar.querySelector(`[data-rt="al-${a}"]`).setAttribute('aria-pressed', String(a === al));
+    // in a table: no paragraph styles or lists; the table's own bar
+    const tEl = b?.closest('table'), inT = !!(tEl && ed.contains(tEl));
+    sel.disabled = inT;
+    for (const k of ['ul', 'ol', 'indent', 'outdent']) bar.querySelector(`[data-rt="${k}"]`).disabled = inT;
+    tbar.hidden = !inT;
+    for (const c of ed.querySelectorAll('td.sel, th.sel')) if (!inT || !tEl.contains(c)) c.classList.remove('sel');
+    if (!inT) return;
+    const tb = tableFrom(tEl), td = cellAt(), rc = selRect(tEl, tb), x = td && tb.cells[+td.dataset.r]?.[+td.dataset.c];
+    const many = rc && (rc[0] !== rc[2] || rc[1] !== rc[3]);
+    for (const c of tEl.querySelectorAll('td,th')) { const r = +c.dataset.r, k = +c.dataset.c; c.classList.toggle('sel', !!(many && r >= rc[0] && r <= rc[2] && k >= rc[1] && k <= rc[3])); }
+    const q2 = (k) => tbar.querySelector(`[data-tb="${k}"]`);
+    q2('merge').disabled = !many;
+    q2('split').disabled = !(x && (x.cs > 1 || x.rs > 1));
+    q2('del-row').disabled = tb.cells.length < 2 || !td;
+    q2('del-col').disabled = tb.cells[0].length < 2 || !td;
+    for (const k of ['row-above', 'row-below', 'col-left', 'col-right']) q2(k).disabled = !td;
+    const hs = q2('head'); hs.value = String(tb.head); for (const o of hs.options) o.disabled = +o.value > tb.cells.length - 1 && +o.value > 0;
+    q2('cap').setAttribute('aria-pressed', String(tb.caption != null));
   }
+  // ---- tables
+  const cellAt = () => { const b = blockAt(); return b && /^(TD|TH)$/.test(b.nodeName) ? b : null; };
+  const tableAt = () => { const b = blockAt(), t = b?.closest('table'); return t && ed.contains(t) ? t : null; };
+  // The cells the selection covers, as a rectangle [r0, c0, r1, c1] (merged cells taken in whole).
+  function selRect(tEl, tb) {
+    const s = getSelection(); if (!s.rangeCount) return null;
+    const rg = s.getRangeAt(0), cell = (n) => { const e = n?.nodeType === 3 ? n.parentNode : n; const c = e?.closest?.('td,th'); return c && tEl.contains(c) && c.dataset.r != null ? c : null; };
+    // (from the cell it starts in to the one it ends in; failing those, every cell it touches)
+    const ends = [cell(rg.startContainer), cell(rg.endContainer)].filter(Boolean);
+    const ps = (ends.length === 2 ? ends : [...tEl.querySelectorAll('td,th')].filter((c) => rg.intersectsNode(c) && c.dataset.r != null)).map((c) => [+c.dataset.r, +c.dataset.c]);
+    if (!ps.length) return null;
+    return rectOf(tb, Math.min(...ps.map((p) => p[0])), Math.min(...ps.map((p) => p[1])), Math.max(...ps.map((p) => p[0])), Math.max(...ps.map((p) => p[1])));
+  }
+  const place = (n, atEnd) => { const r = document.createRange(); r.selectNodeContents(n); r.collapse(!atEnd); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  // The cell at r, c (or the merged cell covering it).
+  function cellEl(tEl, r, c) {
+    const own = owners(tableFrom(tEl).cells)[r]?.[c];
+    return own ? tEl.querySelector(`[data-r="${own[0]}"][data-c="${own[1]}"]`) : null;
+  }
+  // The table drawn again from its data, the caret in cell r, c ('cap': the caption).
+  function redraw(tEl, b, at) {
+    const h = document.createElement('div'); h.innerHTML = tableHtml(b, { edit: true });
+    const nt = h.firstElementChild; tEl.replaceWith(nt);
+    if (!nt.nextElementSibling) { const p = document.createElement('p'); p.innerHTML = '<br>'; nt.after(p); }
+    ed.focus({ preventScroll: true });
+    const target = at === 'cap' ? nt.caption : at ? cellEl(nt, at[0], at[1]) : null;
+    if (target) place(target);
+    read(true); state();
+    return nt;
+  }
+  function insertTable(rows, cols) {
+    back();
+    let top = blockAt();
+    while (top && top.parentElement !== ed) top = top.parentElement;
+    const h = document.createElement('div'); h.innerHTML = tableHtml(newTable(rows, cols, rows > 1 ? 1 : 0), { edit: true });
+    const tEl = h.firstElementChild;
+    if (top && top.nodeName === 'P' && !top.textContent.trim()) top.replaceWith(tEl); else if (top) top.after(tEl); else ed.append(tEl);
+    redraw(tEl, tableFrom(tEl), [0, 0]);
+  }
+  function tableAct(a) {
+    const tEl = tableAt(); if (!tEl) return;
+    if (a === 'del') {
+      const next = tEl.nextElementSibling || tEl.previousElementSibling;
+      tEl.remove(); if (next) place(next, true); read(true); state(); return;
+    }
+    const b = tableFrom(tEl), td = cellAt();
+    if (a === 'cap') { if (b.caption == null) b.caption = ''; else delete b.caption; redraw(tEl, b, b.caption != null ? 'cap' : [0, 0]); return; }
+    if (a === 'head') { b.head = +tbar.querySelector('[data-tb="head"]').value; redraw(tEl, b, td ? [+td.dataset.r, +td.dataset.c] : [0, 0]); return; }
+    if (!td) return;
+    const r = +td.dataset.r, c = +td.dataset.c, x = b.cells[r][c] || {}, rs = x.rs || 1, cs = x.cs || 1;
+    let nb = b, at = [r, c];
+    if (a === 'row-above') nb = insertRow(b, r);
+    else if (a === 'row-below') { nb = insertRow(b, r + rs); at = [r + rs, c]; }
+    else if (a === 'col-left') nb = insertCol(b, c);
+    else if (a === 'col-right') { nb = insertCol(b, c + cs); at = [r, c + cs]; }
+    else if (a === 'del-row') { nb = deleteRow(b, r); at = [Math.min(r, nb.cells.length - 1), c]; }
+    else if (a === 'del-col') { nb = deleteCol(b, c); at = [r, Math.min(c, nb.cells[0].length - 1)]; }
+    else if (a === 'merge') { const rc = selRect(tEl, b); if (!rc) return; const m = mergeCells(b, ...rc); nb = m.b; at = m.at; }
+    else if (a === 'split') nb = splitCell(b, r, c);
+    redraw(tEl, nb, at);
+  }
+  // Tab: the next cell (from the last, a new row); Shift-Tab: the one before.
+  function moveCell(back1) {
+    const tEl = tableAt(), here = blockAt(); if (!tEl) return;
+    const cells = [...tEl.querySelectorAll('td,th')], i = here.nodeName === 'CAPTION' ? -1 : cells.indexOf(here);
+    const next = cells[i + (back1 ? -1 : 1)];
+    if (next) { place(next, true); state(); return; }
+    if (back1) { if (tEl.caption && here.nodeName !== 'CAPTION') place(tEl.caption, true); return; }
+    read(); const b = tableFrom(tEl); redraw(tEl, insertRow(b, b.cells.length), [b.cells.length, 0]);
+  }
+  tbar.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+  tbar.addEventListener('pointerdown', () => keep(), true);
+  tbar.addEventListener('click', (e) => { const b = e.target.closest('button[data-tb]'); if (!b || b.disabled) return; back(); if (t) read(); tableAct(b.dataset.tb); });
+  tbar.addEventListener('change', (e) => { if (e.target.dataset.tb === 'head') { back(); if (t) read(); tableAct('head'); } });
+  // The size picker: a grid to point at, or the numbers typed.
+  const pickBtn = bar.querySelector('[data-rt="table"]');
+  const showPick = (on) => {
+    pick.hidden = !on; pickBtn.setAttribute('aria-expanded', String(on));
+    if (on) { pick.style.left = Math.max(0, pickBtn.offsetLeft - 8) + 'px'; pick.style.top = (bar.offsetTop + bar.offsetHeight + 4) + 'px'; lit(3, 4); pick.querySelector('[data-pk="c"]').focus(); }
+  };
+  const lit = (r, c) => {
+    for (const sp of pick.querySelectorAll('[data-gr]')) sp.classList.toggle('on', +sp.dataset.gr <= r && +sp.dataset.gc <= c);
+    pick.querySelector('.rtpsz').textContent = `${c} column${c > 1 ? 's' : ''} × ${r} row${r > 1 ? 's' : ''}`;
+  };
+  pick.addEventListener('mouseover', (e) => { const sp = e.target.closest('[data-gr]'); if (sp) lit(+sp.dataset.gr, +sp.dataset.gc); });
+  pick.addEventListener('mousedown', (e) => { if (e.target.closest('[data-gr]')) e.preventDefault(); });
+  pick.addEventListener('click', (e) => {
+    const sp = e.target.closest('[data-gr]');
+    if (sp) { showPick(false); insertTable(+sp.dataset.gr, +sp.dataset.gc); return; }
+    if (e.target.closest('[data-pk="go"]')) { const c = Math.max(1, Math.min(12, +pick.querySelector('[data-pk="c"]').value || 3)), r = Math.max(1, Math.min(60, +pick.querySelector('[data-pk="r"]').value || 4)); showPick(false); insertTable(r, c); }
+  });
+  pick.addEventListener('input', () => lit(Math.min(10, +pick.querySelector('[data-pk="r"]').value || 1), Math.min(8, +pick.querySelector('[data-pk="c"]').value || 1)));
+  pick.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); showPick(false); pickBtn.focus(); }
+    if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); pick.querySelector('[data-pk="go"]').click(); }
+  });
+  const offPick = (e) => { if (!wrap.isConnected) { document.removeEventListener('pointerdown', offPick, true); return; } if (!pick.hidden && !pick.contains(e.target) && !pickBtn.contains(e.target)) showPick(false); };
+  document.addEventListener('pointerdown', offPick, true);
   const onSel = () => { if (!ed.isConnected) { document.removeEventListener('selectionchange', onSel); return; } if (ed.contains(getSelection().anchorNode)) { keep(); state(); } };
   document.addEventListener('selectionchange', onSel);
 
@@ -261,6 +433,7 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
     else if (a === 'link') link();
     else if (a === 'clear') { exec('removeFormat'); exec('unlink'); }
     else if (a.startsWith('al-')) setAlign(a.slice(3));
+    else if (a === 'table') { keep(); showPick(pick.hidden); return; }
     else if (a === 'split') { read(); const b = blockAt(); if (b?.dataset.bi != null) split(+b.dataset.bi); return; }
     read(true); state();
   }
@@ -297,7 +470,7 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
   function setAlign(v) {
     const s = getSelection(); if (!s.rangeCount) return;
     const r = s.getRangeAt(0), here = blockAt();
-    let bs = r.collapsed ? (here ? [here] : []) : [...ed.querySelectorAll('p,h1,h2,h3,h4,h5,h6,blockquote,li')].filter((b) => r.intersectsNode(b));
+    let bs = r.collapsed ? (here && here.nodeName !== 'CAPTION' ? [here] : []) : [...ed.querySelectorAll('p,h1,h2,h3,h4,h5,h6,blockquote,li,td,th')].filter((b) => r.intersectsNode(b));
     // (A list item holding the items under it: only if the selection is in its own words.)
     bs = bs.filter((b) => !(b.nodeName === 'LI' && bs.some((c) => c !== b && b.contains(c)) && !(b.contains(r.startContainer) && !bs.some((c) => c !== b && b.contains(c) && c.contains(r.startContainer)))));
     for (const b of bs) { b.removeAttribute('align'); b.style.textAlign = v === 'left' ? '' : v; if (!b.getAttribute('style')) b.removeAttribute('style'); }
@@ -338,6 +511,17 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
     if (mod && /^k$/i.test(e.key)) { e.preventDefault(); keep(); act('link'); return; }
     if (mod && e.shiftKey && /^[lerj]$/i.test(e.key)) { e.preventDefault(); act('al-' + { l: 'left', e: 'center', r: 'right', j: 'justify' }[e.key.toLowerCase()]); return; }
     if (mod && /^z$/i.test(e.key)) { if (t) read(); return; }   // (Syllabus's undo, for the page as a whole)
+    const inCell = cellAt() || (blockAt()?.nodeName === 'CAPTION' ? blockAt() : null);
+    if (inCell) {   // (in a table: Tab between cells, Return a line break, the cells' edges held)
+      if (e.key === 'Tab' && !mod && !e.altKey) { e.preventDefault(); moveCell(e.shiftKey); return; }
+      if (e.key === 'Enter' && !mod) { e.preventDefault(); if (inCell.nodeName === 'CAPTION') { const c = inCell.parentElement.querySelector('td,th'); if (c) place(c); } else exec('insertLineBreak'); return; }
+      const sl = getSelection();
+      if ((e.key === 'Backspace' || e.key === 'Delete') && !mod && sl.isCollapsed) {
+        const rg = document.createRange(); rg.selectNodeContents(inCell);
+        if (e.key === 'Backspace') rg.setEnd(sl.anchorNode, sl.anchorOffset); else rg.setStart(sl.anchorNode, sl.anchorOffset);
+        if (!rg.toString().length && !rg.cloneContents().querySelector('br')) { e.preventDefault(); return; }
+      }
+    }
     if (e.key === 'Tab' && !mod && !e.altKey && blockAt()?.nodeName === 'LI') { e.preventDefault(); act(e.shiftKey ? 'outdent' : 'indent'); return; }
     if (e.key === 'Enter' && !e.shiftKey && !mod) {
       const b = blockAt();
@@ -378,12 +562,25 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
     const html = e.clipboardData.getData('text/html'), text = e.clipboardData.getData('text/plain');
     let blocks;
     if (html) { const d = new DOMParser().parseFromString(html, 'text/html'); blocks = htmlToBlocks(d.body); }
+    else if (tableFromTsv(text)) blocks = [tableFromTsv(text)];   // (from a spreadsheet)
     else blocks = text.split(/\r?\n\s*\r?\n|\r?\n(?=\s*(?:[-*•]|\(?\w{1,3}[.)]) )/).map((p) => p.replace(/\s*\r?\n\s*/g, ' ').trim()).filter(Boolean).map((p) => {
       let m; if ((m = /^[-*•]\s+(.*)$/.exec(p))) return { t: 'li', label: '', text: escMd(m[1]) };
       if ((m = /^(\(?\w{1,3}[.)])\s+(.*)$/.exec(p)) && fmtOf(m[1])) return { t: 'li', label: m[1], text: escMd(m[2]) };
       return { t: 'p', text: escMd(p) };
     });
     if (!blocks.length) return;
+    if (cellAt() || blockAt()?.nodeName === 'CAPTION') {   // (in a cell: the words, one line each)
+      const lines = blocks.flatMap((b) => b.t === 'table' ? b.cells.map((r) => r.filter(Boolean).map((c) => c.text.replace(/\n/g, ' ')).join(' ')) : (b.text || '').split('\n'));
+      exec('insertHTML', lines.filter((l) => l.trim()).map((l) => md(l)).join('<br>')); read(true); return;
+    }
+    if (blocks.some((b) => b.t === 'table')) {   // (a table: after the paragraph the caret's in)
+      let top = blockAt(); while (top && top.parentElement !== ed) top = top.parentElement;
+      const h = document.createElement('div'); h.innerHTML = blocksToHtml(blocks, { edit: true });
+      const els = [...h.children];
+      if (top && top.nodeName === 'P' && !top.textContent.trim()) top.replaceWith(...els); else if (top) top.after(...els); else ed.append(...els);
+      const last = els.at(-1); if (last) place(last, true);
+      tidyLists(ed); read(true); state(); return;
+    }
     if (blocks.length === 1 && blocks[0].t === 'p') exec('insertHTML', md(blocks[0].text));
     else exec('insertHTML', blocksToHtml(blocks));
     tidyLists(ed); read(true);

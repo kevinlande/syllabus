@@ -1,7 +1,8 @@
 // One assignment on its own: a web page (.html, for eClass or a course site) or, through the
 // browser's print dialog, a PDF. The course and term above its title, the instructor and date below.
 
-import { md, esc, plain, monthDay, parseIso } from './model.js?v=2026-12-19.01';
+import { md, esc, plain, monthDay, parseIso } from './model.js?v=2026-12-19.02';
+import { tableHtml } from './table.js?v=2026-12-19.02';
 
 function blocks(x) {
   return x.blocks.map((b) => html(b).replace(/^<(\w+)( class="\w+")?/, (m) => (b.align && b.align !== 'left' && b.t !== 'li' ? `${m} style="text-align: ${b.align}"` : m))
@@ -15,6 +16,7 @@ function html(b) {
     if (b.t === 'h4') return `<h4>${md(b.text)}</h4>`;
     if (b.t === 'li') return `<div class="li" style="--lv:${Math.min(b.level || 0, 3)}"><span class="lab">${b.label ? esc(b.label) : '•'}</span><span>${md(b.text)}</span></div>`;
     if (b.t === 'tip') return `<div class="tip">${md(b.text)}</div>`;
+    if (b.t === 'table') return `<div class="tbw">${tableHtml(b, { cls: 'tb' })}</div>`;
     return b.text?.trim() ? `<p>${md(b.text)}</p>` : '';
   }
 }
@@ -35,9 +37,14 @@ const CSS = `
   .li .lab { flex: none; min-width: 1.6em; text-align: right; color: #555; }
   .tip { background: #f7f0de; border-left: 4px solid var(--ac); padding: 10px 14px; margin: 12px 0; border-radius: 4px; }
   a { color: var(--ac); }
+  .tbw { overflow-x: auto; margin: 10px 0 16px; }
+  table.tb { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .tb caption { caption-side: top; text-align: left; font-weight: 700; padding: 0 0 6px; }
+  .tb th, .tb td { border-bottom: 1px solid #cccccc; padding: 6px 9px; vertical-align: top; text-align: left; }
+  .tb thead th { border-bottom: 2px solid var(--ac); }
   .foot { margin-top: 36px; padding-top: 10px; border-top: 1px solid #ddd; font: 13px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; color: #666; }
   @page { size: letter; margin: 0.75in; }
-  @media print { body { font-size: 11.5pt; } main { max-width: none; padding: 0; } h1 { font-size: 20pt; } h2 { font-size: 14pt; break-after: avoid; } h3, h4 { break-after: avoid; } .tip, .li { break-inside: avoid; } }
+  @media print { body { font-size: 11.5pt; } main { max-width: none; padding: 0; } h1 { font-size: 20pt; } h2 { font-size: 14pt; break-after: avoid; } h3, h4 { break-after: avoid; } .tip, .li, .tb tr { break-inside: avoid; } .tbw { overflow: visible; } .tb thead { display: table-header-group; } }
 `;
 
 // The file's name: "PHIL 1000 – Paper".

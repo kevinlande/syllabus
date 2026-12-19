@@ -3,11 +3,11 @@
 //
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, readOnly }
 
-import { esc, plain } from './model.js?v=2026-12-19.01';
-import { buildSite, siteOptions, defaultFolder, SITE_CSS, SITE_JS, YORK_PROXY } from './site.js?v=2026-12-19.01';
-import { zip } from './zip.js?v=2026-12-19.01';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-19.01';
-import { store as memo } from './google.js?v=2026-12-19.01';
+import { esc, plain } from './model.js?v=2026-12-19.02';
+import { buildSite, siteOptions, defaultFolder, SITE_CSS, SITE_JS, YORK_PROXY } from './site.js?v=2026-12-19.02';
+import { zip } from './zip.js?v=2026-12-19.02';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-19.02';
+import { store as memo } from './google.js?v=2026-12-19.02';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)

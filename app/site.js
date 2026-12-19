@@ -12,8 +12,8 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, totalWeight } from './model.js?v=2026-12-19.01';
-import { blocksToHtml } from './rich.js?v=2026-12-19.01';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, totalWeight } from './model.js?v=2026-12-19.02';
+import { blocksToHtml } from './rich.js?v=2026-12-19.02';
 
 export const YORK_PROXY = 'https://ezproxy.library.yorku.ca/login?url=';
 
@@ -282,6 +282,11 @@ table { border-collapse: collapse; width: 100%; }
 tr.s-past td { opacity: .6; }
 tr.s-now td { background: var(--c-soft); }
 tr.s-now .s-num::after { content: " · next"; font-weight: 500; }
+.tbw { overflow-x: auto; margin: 8px 0 18px; }
+.tb { font-size: 15px; min-width: 100%; }
+.tb caption { caption-side: top; text-align: left; font-weight: 650; padding: 0 0 6px; }
+.tb th, .tb td { border-bottom: 1px solid var(--rule); padding: 7px 10px; vertical-align: top; text-align: left; }
+.tb thead th { font: 650 13.5px var(--ui); border-bottom: 2px solid var(--c); }
 .s-due-c { font: 14.5px/1.45 var(--ui); }
 .s-rec { font: 650 10.5px/1 var(--ui); letter-spacing: .05em; text-transform: uppercase; color: var(--mut); border: 1px solid var(--rule); border-radius: 4px; padding: 2px 4px; vertical-align: 2px; white-space: nowrap; }
 .s-refs { list-style: none; padding: 0; margin: 0 0 8px; }
@@ -339,7 +344,7 @@ tr.s-now .s-num::after { content: " · next"; font-weight: 500; }
   .s-nav, .s-skip, .s-print, .s-order, .s-week { display: none !important; }
   .s-head { border-bottom-width: 2px; padding-top: 0; }
   a { color: inherit; } tr.s-past td { opacity: 1; } tr.s-now td { background: none; }
-  .s-sched tr, .s-refs li, blockquote { break-inside: avoid; } h2, h3 { break-after: avoid; }
+  .s-sched tr, .tb tr, .s-refs li, blockquote { break-inside: avoid; } h2, h3 { break-after: avoid; }
 }
 `;
 
