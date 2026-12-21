@@ -7,15 +7,17 @@
 // for the tip box, which sets both its background and its text colour. Moodle uses h2 for
 // the page or activity title, so headings start at h3. (The rules are checked in test/run.mjs.)
 
-import { md, esc, plain } from './model.js?v=2026-12-19.02';
-import { fmtOf, tidyItems } from './rich.js?v=2026-12-19.02';
-import { tableHtml, tableText } from './table.js?v=2026-12-19.02';
+import { md, esc, plain } from './model.js?v=2026-12-21.01';
+import { fmtOf, tidyItems } from './rich.js?v=2026-12-21.01';
+import { tableHtml, tableText } from './table.js?v=2026-12-21.01';
+import { TALL, normFig, wraps, altOf, figureText } from './figure.js?v=2026-12-21.01';
+import { imageOf, imagesIn, extOf, b64Of, bytesOf } from './images.js?v=2026-12-21.01';
 
-export const MOODLE_TAGS = ['h3', 'h4', 'h5', 'p', 'strong', 'em', 'a', 'ol', 'ul', 'li', 'div', 'span', 'br', 'table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td'];
+export const MOODLE_TAGS = ['h3', 'h4', 'h5', 'p', 'strong', 'em', 'a', 'ol', 'ul', 'li', 'div', 'span', 'br', 'table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td', 'img'];
 // The CSS properties used here, all ones Moodle's filter keeps.
 export const MOODLE_CSS = ['text-align', 'list-style-type', 'text-indent', 'padding', 'padding-left', 'margin', 'margin-top', 'margin-bottom',
   'background-color', 'border-left', 'border-radius', 'color', 'text-transform', 'letter-spacing',
-  'border-collapse', 'width', 'border-bottom', 'vertical-align', 'font-weight', 'caption-side'];
+  'border-collapse', 'width', 'border-bottom', 'vertical-align', 'font-weight', 'caption-side', 'float', 'clear', 'height', 'max-width', 'font-size'];
 
 // Numbering styles a browser draws itself; the others ("(a)", "1)") are written in as text.
 const NATIVE = { '1.': ['1', 'decimal'], 'a.': ['a', 'lower-alpha'], 'A.': ['A', 'upper-alpha'], 'i.': ['i', 'lower-roman'] };
@@ -28,12 +30,34 @@ const TIP = 'background-color: #f7f0de; color: #222222; border-left: 4px solid #
 const inline = (s) => md(s || '').replace(/<(\/?)b>/g, '<$1strong>').replace(/<(\/?)i>/g, '<$1em>');
 const al = (b, more = '') => { const css = (b.align && b.align !== 'left' ? `text-align: ${b.align}; ` : '') + more; return css ? ` style="${css.trim()}"` : ''; };
 
-export function moodleHtml(x) {
+// A figure: Moodle's filter may drop <figure>, so a paragraph holding the image, or a floated box
+// for one with the text beside it. o.named: a marked place instead of the image, for a Moodle that
+// drops pasted images (its file is in the .zip that moodleImages() makes).
+function figure(b0, o, k) {
+  const b = normFig(b0), m = imageOf(b.img), cap = b.caption?.trim() ? inline(b.caption) : '';
+  const pic = !m || o.named ? `<strong>[Image${m ? ' ' + k + ', ' + imageName(b, k, m) : ''}: ${esc(altOf(b) || 'decorative')}]</strong>` : null;
+  // (a tall image narrowed, for a Moodle page about 800 px wide: min() might not get through the filter)
+  const width = (m ? Math.min(b.width, Math.max(10, Math.round((TALL * m.w) / m.h / 8))) : b.width) + '%';
+  const img = (w) => pic || `<img src="${m.src}" alt="${esc(altOf(b))}" style="width: ${w}; max-width: 100%; height: auto;">`;
+  if (wraps(b)) {
+    const side = b.wrap.slice(5), mg = side === 'left' ? '4px 20px 10px 0' : '4px 0 10px 20px';
+    return `<div style="float: ${side}; width: ${width}; margin: ${mg};">${img('100%')}${cap ? `<p style="font-size: 0.88em; margin: 6px 0 0;">${cap}</p>` : ''}</div>`;
+  }
+  return `<p style="text-align: ${b.wrap}; margin: 14px 0 ${cap ? '4px' : '16px'};">${img(width)}</p>${cap ? `<p style="text-align: ${b.wrap}; font-size: 0.88em; margin: 0 0 16px;">${cap}</p>` : ''}`;
+}
+const imageName = (b, k, m) => `image-${k}.${extOf(m.src)}`;
+export const hasImages = (x) => imagesIn(x.blocks || []).size > 0;
+// The section's images as files, numbered in order as the marked places name them.
+export const moodleImages = (x) => (x.blocks || []).filter((b) => b.t === 'fig').map((b, i) => ({ b, k: i + 1, m: imageOf(b.img) })).filter((f) => f.m).map(({ b, k, m }) => ({ name: imageName(b, k, m), data: bytesOf(b64Of(m.src)) }));
+
+export function moodleHtml(x, o = {}) {
   const B = tidyItems(x.blocks || []);
-  let out = [], i = 0;
+  let out = [], i = 0, nfig = 0, floating = false;   // (floating: an image with text beside it may still be running)
   while (i < B.length) {
     const b = B[i];
     if (b.t === 'li') { const [h, next] = list(B, i, 0); out.push(h); i = next; continue; }
+    if (b.t === 'fig') { out.push(figure(b, o, ++nfig)); if (wraps(b)) floating = true; i++; continue; }
+    if (b.t === 'table' && floating) { out.push('<br style="clear: both;">'); floating = false; }
     if (b.t === 'table') { out.push(tableHtml(b, { inline, style: TABLE })); i++; continue; }
     const t = inline(b.text);
     if (b.t === 'p' && !plain(b.text).trim()) { i++; continue; }
@@ -45,6 +69,7 @@ export function moodleHtml(x) {
       : `<p${al(b)}>${t}</p>`);
     i++;
   }
+  if (floating) out.push('<br style="clear: both;">');
   return out.join('\n');
 }
 
@@ -77,6 +102,7 @@ function list(B, i, level) {
 export function moodleText(x) {
   return tidyItems(x.blocks || []).map((b) => {
     if (b.t === 'table') return '\n' + tableText(b) + '\n';
+    if (b.t === 'fig') return '\n' + figureText(b) + '\n';
     const t = plain(b.text).trim();
     if (b.t === 'li') return '    '.repeat(b.level || 0) + (b.label ? b.label + ' ' : '• ') + t;
     if (/^h/.test(b.t)) return '\n' + (b.t === 'h2' ? t.toUpperCase() : t);
@@ -85,8 +111,8 @@ export function moodleText(x) {
 }
 
 // On the clipboard as formatted text, with plain text beside it for places that want that.
-export async function copyForMoodle(x) {
-  const html = moodleHtml(x), text = moodleText(x);
+export async function copyForMoodle(x, o) {
+  const html = moodleHtml(x, o), text = moodleText(x);
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
     return true;

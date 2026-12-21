@@ -3,11 +3,12 @@
 //
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, readOnly }
 
-import { esc, plain } from './model.js?v=2026-12-19.02';
-import { buildSite, siteOptions, defaultFolder, SITE_CSS, SITE_JS, YORK_PROXY } from './site.js?v=2026-12-19.02';
-import { zip } from './zip.js?v=2026-12-19.02';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-19.02';
-import { store as memo } from './google.js?v=2026-12-19.02';
+import { esc, plain } from './model.js?v=2026-12-21.01';
+import { buildSite, siteOptions, defaultFolder, SITE_CSS, SITE_JS, YORK_PROXY } from './site.js?v=2026-12-21.01';
+import { zip } from './zip.js?v=2026-12-21.01';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-21.01';
+import { store as memo } from './google.js?v=2026-12-21.01';
+import { imageOf, bytesOf } from './images.js?v=2026-12-21.01';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)
@@ -156,6 +157,7 @@ export function drawWebsite(host, ctx) {
     // (the page with its style sheet and script inside it; the script told the preview's date)
     const js = SITE_JS.replace("new URLSearchParams(location.search).get('today')", JSON.stringify(asOf));
     frame.srcdoc = built.files[path]
+      .replace(/src="[^"]*images\/(i[\w-]+)\.\w+"/g, (a, id) => (imageOf(id) ? `src="${imageOf(id).src}"` : a))
       .replace(/<link rel="stylesheet" href="[^"]*site\.css">/, () => `<style>${SITE_CSS}</style>`)
       .replace(/<script src="[^"]*site\.js" defer><\/script>/, '')
       .replace('</body>', () => `<script>${js}<\/script></body>`);
@@ -221,7 +223,7 @@ export function siteFolder(S) {
 }
 function downloadZip(S, ctx) {
   const { files } = buildSite(S, { lookup: ctx.lookup }), folder = siteFolder(S);
-  const data = zip(Object.entries(files).map(([name, text]) => ({ name: folder + '/' + name, data: text })));
+  const data = zip(Object.entries(files).map(([name, text]) => ({ name: folder + '/' + name, data: typeof text === 'string' ? text : bytesOf(text.b64) })));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/zip' }));
   a.download = `${folder} website.zip`;

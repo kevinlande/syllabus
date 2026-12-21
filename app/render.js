@@ -7,8 +7,9 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, totalWeight } from './model.js?v=2026-12-19.02';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-19.02';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, totalWeight } from './model.js?v=2026-12-21.01';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-21.01';
+import { figureHtml } from './figure.js?v=2026-12-21.01';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -105,7 +106,7 @@ export function render(s, host) {
       if (!cur.sheet.classList.contains('det')) { newPage(); cur.sheet.classList.add('det'); }
       if (!headed && s.options.assignHeading) { const hh = h('h2', 'hot', esc(s.options.assignHeading)); hh.dataset.sec = x.id; hh.dataset.keep = '1'; place(hh); }
       headed = true;
-      const head = h('h3', 'dh2 hot', md(x.title)); head.dataset.sec = x.id; head.dataset.keep = '1'; place(head);
+      const head = h('h3', 'dh2 clr hot', md(x.title)); head.dataset.sec = x.id; head.dataset.keep = '1'; place(head);
       x.blocks.forEach((b, i) => { if (b.t === 'table') { placeTable(b, x, i); return; } const e = block(b, x); e.dataset.i = i; place(e); });
     } else if (x.kind === 'text' || x.kind === 'list' || x.kind === 'policies' || x.kind === 'assignments') {
       const e = x.kind === 'text' ? hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${md(x.text)}</p>`) : x.kind === 'list' ? hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${x.items.map((t, i) => `(${i + 1}) ${md(t)}`).join(' ')}</p>`) : hot(x, x.kind === 'policies' ? policies(x) : assignments(s, x));
@@ -163,6 +164,7 @@ function block(b, x) {
   else if (b.t === 'li') { e = h('div', 'li', `<span class="lab">${b.label ? esc(b.label) : '▪'}</span><span>${md(b.text)}</span>`); e.style.setProperty('--lv', Math.min(b.level || 0, 3)); }
   else if (b.t === 'tip') e = h('div', 'tip', md(b.text));
   else if (b.t === 'table') e = h('div', 'tblw', tableHtml(b, { cls: 'dt' }));
+  else if (b.t === 'fig') e = h('div', '', figureHtml(b)).firstElementChild;
   else e = h('p', '', md(b.text));
   if (b.align && b.align !== 'left') (b.t === 'li' ? e.lastChild : e).style.textAlign = b.align;
   if (/^h/.test(b.t)) e.dataset.keep = '1';

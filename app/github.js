@@ -12,10 +12,11 @@ const API = 'https://api.github.com';
 export const repoOk = (r) => /^[\w.-]+\/[\w.-]+$/.test(String(r || '').trim());
 export const cleanFolder = (f) => String(f || '').trim().replace(/\\/g, '/').split('/').map((p) => p.trim().replace(/[^\w.-]+/g, '-')).filter((p) => p && p !== '.' && p !== '..').join('/');
 
+// A file is text, or an image: { b64 }, its name made from its content (site.js).
 // A short hash of the site's files (to tell when the website is behind the syllabus).
 export function siteHash(files) {
   let h = 0x811c9dc5;
-  for (const k of Object.keys(files).sort()) { const s = k + '\0' + files[k] + '\0'; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } }
+  for (const k of Object.keys(files).sort()) { const s = k + '\0' + (typeof files[k] === 'string' ? files[k] : '') + '\0'; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } }
   return h.toString(36);
 }
 
@@ -86,12 +87,17 @@ export async function commitFiles(token, repo, folder, files, gone, message, fet
   const parent = await gh.get(`/repos/${repo}/git/commits/${ref.object.sha}`, 'read the last commit');
   // (only remove what's there: GitHub refuses to remove a path that isn't)
   const have = new Set();
-  if (gone.length) {
+  const pics = Object.keys(files).filter((p) => typeof files[p] !== 'string');
+  if (gone.length || pics.length) {
     const t = await gh.get(`/repos/${repo}/git/trees/${parent.tree.sha}?recursive=1`, 'list its files');
     for (const x of t.tree) if (x.type === 'blob') have.add(x.path);
   }
+  // (an image already there is the same image, by its name: not sent again)
+  const sent = [];
+  for (const p of pics) if (!have.has(at(p))) sent.push({ path: at(p), mode: '100644', type: 'blob', sha: (await gh.post(`/repos/${repo}/git/blobs`, { content: files[p].b64, encoding: 'base64' }, 'write an image')).sha });
   const tree = [
-    ...Object.entries(files).map(([p, content]) => ({ path: at(p), mode: '100644', type: 'blob', content })),
+    ...Object.entries(files).filter(([, c]) => typeof c === 'string').map(([p, content]) => ({ path: at(p), mode: '100644', type: 'blob', content })),
+    ...sent,
     ...gone.map(at).filter((p) => have.has(p) && !(p.slice(f ? f.length + 1 : 0) in files)).map((path) => ({ path, mode: '100644', type: 'blob', sha: null })),
   ];
   const nt = await gh.post(`/repos/${repo}/git/trees`, { base_tree: parent.tree.sha, tree }, 'write the files');

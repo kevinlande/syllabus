@@ -6,13 +6,15 @@
 //                       variants: [{ id, name, own: { $details?: offering, [sectionId]: section } }],
 //                       snapshots: [{ id, name, date, variant, s }] }],
 //         pool: [reading]   the readings sandbox, for every offering (model.js),
-//         at: { o: offeringId, v: variantId } }
+//         at: { o: offeringId, v: variantId },
+//         images: { id: { src, w, h } } }   in a file only: images.js has them while it's open
 // The syllabus the page and editor work on (model.js) is a view of one offering in one variant:
 // view() puts it together, sharing objects with the doc where it can, and absorb() puts edits
 // back. A variant's own sections (and its own course and instructor details) replace the
 // shared ones; adding, deleting or moving sections changes them for every variant.
 
-import { normalize, monthDay, parseDates, splitDetails } from './model.js?v=2026-12-19.02';
+import { takeImages } from './images.js?v=2026-12-21.01';
+import { normalize, monthDay, parseDates, splitDetails } from './model.js?v=2026-12-21.01';
 
 export const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -27,6 +29,7 @@ export function docFrom(s) {
   return { v: 2, course: course || { code: '', title: '', institution: '' }, offerings: [off], pool: [], split: 1, at: { o: off.id, v: null } };
 }
 function fixDoc(d) {
+  if (d.images) takeImages(d);
   for (const o of d.offerings) { o.variants ??= []; o.snapshots ??= []; o.id ??= rid('o'); }
   d.at ??= { o: d.offerings[0]?.id, v: null };
   d.pool ??= [];

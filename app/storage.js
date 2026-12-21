@@ -9,6 +9,8 @@
 // marked again when next saved); a daily backup in "Syllabi backups" (30 kept).
 // Browser (not signed in): the same in localStorage.
 
+import { withImages, imageOf, imagesIn, takeImages } from './images.js?v=2026-12-21.01';
+
 const MARK = { syllabus: 'course' }, FOLDER_MARK = { syllabus: 'folder' }, BACKUP_MARK = { syllabus: 'backup' };
 export const APP_FOLDER = 'Syllabi';
 const BACKUPS = 'Syllabi backups', KEEP = 30;
@@ -16,7 +18,7 @@ const safe = (t) => String(t).replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ')
 export const fileName = (d) => safe(d.course.code || d.course.title || 'Untitled course') + '.syllabus.json';
 export const nameOf = (f) => String(f.name || '').replace(/\.syllabus\.json$/, '');
 const today = () => new Date().toISOString().slice(0, 10);
-const json = (s) => JSON.stringify({ ...s, importNotes: undefined }, null, 1);
+const json = (s) => JSON.stringify({ ...withImages(s), importNotes: undefined }, null, 1);
 
 export function makeDriveStorage(drive, memo) {
   let folder = null, id = null, seen = null, backedUp = null, name = '', legacy = false;
@@ -75,8 +77,26 @@ export function makeDriveStorage(drive, memo) {
   return { kind: 'drive', list, open, create, save, trash, get id() { return id; } };
 }
 
-// This browser only: { id: { name, modified, s } } in localStorage.
-export function makeLocalStorage(memo) {
+// This browser only: { id: { name, modified, s } } in localStorage, and the images, which would
+// soon fill it (about 5 MB), in IndexedDB. Where that isn't to be had, the images stay in the file.
+const idb = (() => {
+  let db = null;
+  const open = () => db || (db = new Promise((ok, no) => {
+    const r = indexedDB.open('syllabus', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('images');
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  }));
+  const run = async (mode, f) => {
+    const t = (await open()).transaction('images', mode), out = f(t.objectStore('images'));
+    return new Promise((ok, no) => { t.oncomplete = () => ok(out); t.onerror = t.onabort = () => no(t.error); });
+  };
+  return {
+    put: (m) => run('readwrite', (st) => { for (const [k, v] of Object.entries(m)) st.put(v, k); }),
+    get: async (ids) => { const rs = await run('readonly', (st) => ids.map((k) => [k, st.get(k)])); return Object.fromEntries(rs.map(([k, r]) => [k, r.result]).filter((x) => x[1])); },
+    keep: async (ids) => { const r = await run('readonly', (st) => st.getAllKeys()), gone = r.result.filter((k) => !ids.has(k)); if (gone.length) await run('readwrite', (st) => gone.forEach((k) => st.delete(k))); },
+  };
+})();
+export function makeLocalStorage(memo, imgs = idb) {
   const KEY = 'syllabus.files';
   const all = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const put = (o) => localStorage.setItem(KEY, JSON.stringify(o));
@@ -85,24 +105,40 @@ export function makeLocalStorage(memo) {
   const old = localStorage.getItem('syllabus.v1');
   if (old) { const o = all(), s = JSON.parse(old), nid = 'l' + Date.now().toString(36); o[nid] = { name: fileName(s), modified: new Date().toISOString(), s }; put(o); memo.set('localId', nid); localStorage.removeItem('syllabus.v1'); }
   const list = async () => Object.entries(all()).map(([k, v]) => ({ id: k, name: nameOf(v), modified: v.modified })).sort((a, b) => (a.modified < b.modified ? 1 : -1));
+  // The images first (so a file never names one that isn't kept), then the file, which is written at
+  // once when there are no new ones: closing the page can't wait.
+  const kept = new Set();
+  const bare = (s) => { const { images, ...rest } = JSON.parse(json(s)); return rest; };
+  async function write(k, s) {
+    const fresh = [...imagesIn(s)].filter((x) => !kept.has(x) && imageOf(x));
+    let inFile = false;
+    if (fresh.length) try { await imgs.put(Object.fromEntries(fresh.map((x) => [x, imageOf(x)]))); fresh.forEach((x) => kept.add(x)); } catch (e) { console.warn('Images kept in the file:', e); inFile = true; }
+    const o = all(); o[k] = { name: fileName(s), modified: new Date().toISOString(), s: inFile ? JSON.parse(json(s)) : bare(s) };
+    try { put(o); } catch (e) { throw new Error('This browser’s storage is full. Download the course as .json, or sign in with Google to keep it in Drive.', { cause: e }); }
+  }
   async function open(want) {
     const o = all();
     want ??= memo.get('localId');
     if (!o[want]) want = (await list())[0]?.id;
     if (!want) return null;
     id = want; memo.set('localId', id);
-    return { s: o[id].s, id, where: 'this browser' };
+    const s = o[id].s, ids = [...imagesIn(s)].filter((x) => !s.images?.[x]);
+    if (ids.length) try { const got = await imgs.get(ids); Object.keys(got).forEach((x) => kept.add(x)); takeImages({ images: got }); } catch (e) { console.warn('Images not read:', e); }
+    return { s, id, where: 'this browser' };
   }
   async function create(s) {
-    const o = all(); id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    o[id] = { name: fileName(s), modified: new Date().toISOString(), s: JSON.parse(json(s)) }; put(o); memo.set('localId', id);
+    id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    memo.set('localId', id); await write(id, s);
     return { id, where: 'this browser' };
   }
   async function save(s) {
     if (!id) return create(s);
-    const o = all(); o[id] = { name: fileName(s), modified: new Date().toISOString(), s: JSON.parse(json(s)) }; put(o);
+    await write(id, s);
     return { id, where: 'this browser' };
   }
-  async function trash(x) { const o = all(); delete o[x]; put(o); if (x === id) id = null; }
+  async function trash(x) {
+    const o = all(); delete o[x]; put(o); if (x === id) id = null;
+    try { await imgs.keep(imagesIn(o)); kept.clear(); } catch { /* left there: harmless */ }
+  }
   return { kind: 'local', list, open, create, save, trash, get id() { return id; } };
 }

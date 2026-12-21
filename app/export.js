@@ -1,8 +1,9 @@
 // One assignment on its own: a web page (.html, for eClass or a course site) or, through the
 // browser's print dialog, a PDF. The course and term above its title, the instructor and date below.
 
-import { md, esc, plain, monthDay, parseIso } from './model.js?v=2026-12-19.02';
-import { tableHtml } from './table.js?v=2026-12-19.02';
+import { md, esc, plain, monthDay, parseIso } from './model.js?v=2026-12-21.01';
+import { tableHtml } from './table.js?v=2026-12-21.01';
+import { figureHtml, FIG_CSS } from './figure.js?v=2026-12-21.01';
 
 function blocks(x) {
   return x.blocks.map((b) => html(b).replace(/^<(\w+)( class="\w+")?/, (m) => (b.align && b.align !== 'left' && b.t !== 'li' ? `${m} style="text-align: ${b.align}"` : m))
@@ -17,11 +18,12 @@ function html(b) {
     if (b.t === 'li') return `<div class="li" style="--lv:${Math.min(b.level || 0, 3)}"><span class="lab">${b.label ? esc(b.label) : '•'}</span><span>${md(b.text)}</span></div>`;
     if (b.t === 'tip') return `<div class="tip">${md(b.text)}</div>`;
     if (b.t === 'table') return `<div class="tbw">${tableHtml(b, { cls: 'tb' })}</div>`;
+    if (b.t === 'fig') return figureHtml(b);
     return b.text?.trim() ? `<p>${md(b.text)}</p>` : '';
   }
 }
 
-const CSS = `
+const CSS = `${FIG_CSS}
   :root { --ac: #85621a; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #fff; color: #222; font: 16px/1.55 "Iowan Old Style", "Source Serif 4", Georgia, serif; }
@@ -90,7 +92,8 @@ export function printPdf(s, x) {
   f.id = 'asgPrint'; f.title = 'The assignment, for printing'; f.setAttribute('aria-hidden', 'true');
   Object.assign(f.style, { position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0', visibility: 'hidden' });
   f.srcdoc = assignmentPage(s, x);
-  f.onload = () => {
+  f.onload = async () => {
+    await Promise.all([...f.contentDocument.images].map((m) => m.decode().catch(() => { /* prints without it */ })));
     const was = document.title; document.title = exportName(s, x);
     const back = () => { document.title = was; setTimeout(() => f.remove(), 500); };
     f.contentWindow.addEventListener('afterprint', back, { once: true });

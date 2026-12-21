@@ -3,19 +3,21 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-19.02';
-import { render } from './render.js?v=2026-12-19.02';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-19.02';
-import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-19.02';
-import { importTex } from './importtex.js?v=2026-12-19.02';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-19.02';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-19.02';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-19.02';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-19.02';
-import { copyForMoodle, copyMoodleCode, moodleFile } from './moodle.js?v=2026-12-19.02';
-import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-19.02';
-import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-19.02';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-19.02';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.01';
+import { render } from './render.js?v=2026-12-21.01';
+import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-21.01';
+import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-21.01';
+import { importTex } from './importtex.js?v=2026-12-21.01';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-21.01';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.01';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.01';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.01';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.01';
+import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.01';
+import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.01';
+import { withImages } from './images.js?v=2026-12-21.01';
+import { zip } from './zip.js?v=2026-12-21.01';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.01';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -175,6 +177,11 @@ $('#edPane').addEventListener('click', (e) => {
     { label: 'Copy for Moodle', run: async () => toast(await copyForMoodle(x)
       ? `Copied. In Moodle, click in the editor where it goes (for example, an Assignment’s Description) and paste. The title isn’t included: Moodle shows the activity’s name.`
       : 'Couldn’t copy here. Try Download for Moodle instead.', 9000) },
+    ...(hasImages(x) ? [{ label: 'Copy without images, and download them', run: async () => {
+      const ok = await copyForMoodle(x, { named: true }), name = exportName(S, x) + ' images';
+      saveBlob(new Blob([zip(moodleImages(x).map((f) => ({ ...f, name: name + '/' + f.name })))], { type: 'application/zip' }), name + '.zip');
+      toast(ok ? 'Copied, with a marked place for each image, and saved the images in your Downloads. In Moodle, put each one in with the image button.' : 'Saved the images in your Downloads, but couldn’t copy the text here.', 10000);
+    } }] : []),
     { label: 'Copy HTML code (for Moodle’s source view)', run: async () => toast(await copyMoodleCode(x)
       ? 'Copied the HTML code. In Moodle’s editor, open the source code view (the <> button, or Tools › Source code), paste, then save.'
       : 'Couldn’t copy here. Try Download for Moodle instead.', 9000) },
@@ -362,6 +369,7 @@ $('#pages').addEventListener('click', (e) => {
     else if (b && b.dataset.sec === hit.dataset.sec) row = $('#edPane').querySelector(`[data-l="blocks"][data-i="${b.dataset.i}"], .rte [data-bi="${b.dataset.i}"]`);
     if (!row) return;
     row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1400);
+    if (row.nodeName === 'FIGURE') { row.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
     if (row.closest('.rte')) { const ed = row.closest('.rte'); ed.focus({ preventScroll: true }); const r = document.createRange(); r.selectNodeContents(row); r.collapse(true); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
     else row.querySelector('textarea,input')?.focus({ preventScroll: true });
   });
@@ -490,9 +498,13 @@ $('#openBtn').addEventListener('click', async () => {
     });
   });
 });
+function saveBlob(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 function download(obj, name) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(withImages(obj), null, 1)], { type: 'application/json' }));
   a.download = name;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

@@ -9,11 +9,15 @@
 //   policies.html            the course's policies
 //   site.css, site.js        shared by all; every page works without site.js
 //
+//   images/<id>.jpg          the figures' images, each { b64 } instead of text
+//
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, totalWeight } from './model.js?v=2026-12-19.02';
-import { blocksToHtml } from './rich.js?v=2026-12-19.02';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, totalWeight } from './model.js?v=2026-12-21.01';
+import { blocksToHtml } from './rich.js?v=2026-12-21.01';
+import { FIG_CSS } from './figure.js?v=2026-12-21.01';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.01';
 
 export const YORK_PROXY = 'https://ezproxy.library.yorku.ca/login?url=';
 
@@ -95,6 +99,8 @@ export function buildSite(S, { lookup = null } = {}) {
   const updated = S.dated ? `${monthDay(S.dated)}, ${S.dated.slice(0, 4)}` : '';
   const M = sched ? meetings(S, sched) : [];
   const files = {}, pages = [];
+  // (an image's file, named for its content: the same image is one file, and a changed one a new file)
+  const imgAt = (root) => (id) => { const m = imageOf(id), p = `images/${id}.${extOf(m.src)}`; files[p] ??= { b64: b64Of(m.src) }; return root + p; };
 
   // The readings, numbered once (for links from the schedule to the readings page).
   const refs = [], refId = new Map();
@@ -150,7 +156,7 @@ ${on.schedule ? `<p class="s-more"><a href="schedule.html#week-${esc(x.w.date)}"
   const homeText = shownSecs.map((x) => {
     if (x.kind === 'text') return `<h2>${esc(x.title)}</h2>${paras(x.text).map((p) => `<p>${md(p)}</p>`).join('')}`;
     if (x.kind === 'list') return `<h2>${esc(x.title)}</h2><ol>${x.items.filter((t) => plain(t).trim()).map((t) => `<li>${md(t)}</li>`).join('')}</ol>`;
-    if (x.kind === 'details') return `<h2>${esc(x.title)}</h2>${blocksToHtml(x.blocks)}`;
+    if (x.kind === 'details') return `<h2>${esc(x.title)}</h2>${blocksToHtml(x.blocks, { src: imgAt('') })}`;
     return '';
   }).join('\n');
   page('index.html', 'Home', `${o.note.trim() ? `<div class="s-note" role="note">${o.noteDate ? `<p class="s-kick">${esc(monthDay(o.noteDate))}</p>` : ''}${paras(o.note).map((p) => `<p>${md(p)}</p>`).join('')}</div>` : ''}
@@ -203,7 +209,7 @@ ${totalWeight(table) ? `<tr class="s-tot"><td colspan="2">Total</td><td class="s
     for (const x of asgs) {
       page(assignmentFile(x), plain(x.title), `<p class="s-crumb"><a href="index.html">Assignments</a> › ${md(x.title)}</p>
 <h1>${md(x.title)}</h1>
-<div class="s-doc">${blocksToHtml(x.blocks)}</div>
+<div class="s-doc">${blocksToHtml(x.blocks, { src: imgAt('../') })}</div>
 <p class="s-print" hidden><button type="button" data-print>Print this assignment</button></p>`);
     }
   }
@@ -282,6 +288,8 @@ table { border-collapse: collapse; width: 100%; }
 tr.s-past td { opacity: .6; }
 tr.s-now td { background: var(--c-soft); }
 tr.s-now .s-num::after { content: " · next"; font-weight: 500; }
+${FIG_CSS}
+.s-print, .s-main h2 { clear: both; }
 .tbw { overflow-x: auto; margin: 8px 0 18px; }
 .tb { font-size: 15px; min-width: 100%; }
 .tb caption { caption-side: top; text-align: left; font-weight: 650; padding: 0 0 6px; }
