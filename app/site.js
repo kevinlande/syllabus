@@ -14,11 +14,11 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.04';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.04';
-import { blocksToHtml } from './rich.js?v=2026-12-21.04';
-import { FIG_CSS } from './figure.js?v=2026-12-21.04';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.04';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.05';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.05';
+import { blocksToHtml } from './rich.js?v=2026-12-21.05';
+import { FIG_CSS } from './figure.js?v=2026-12-21.05';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.05';
 
 export const YORK_PROXY = 'https://ezproxy.library.yorku.ca/login?url=';
 
@@ -70,13 +70,13 @@ const dueText = (d) => `${md(d.name.replace(/\s*\(.*\)$/, ''))} <span class="s-w
 function fullRef(r, o, lookup) {
   if (!r.a || !r.t) return `<span class="s-cite">${md(r.raw || readingText(r))}</span>`;
   const e = r.key && lookup ? lookup(r.key) : null;
-  const venue = e ? unbrace(e.f?.journaltitle || e.f?.journal || e.f?.booktitle || e.f?.publisher) : '';
+  const venue = e ? unbrace(e.f?.journaltitle || e.f?.journal || e.f?.booktitle || e.f?.publisher) : r.j || '';
   const doi = r.doi || (e && unbrace(e.f?.doi)) || '';
   const t = plain(r.t).replace(/[.?!]$/, '');
   const links = [];
   if (doi && o.links.doi) links.push(`<a href="https://doi.org/${esc(doi)}">Publisher</a>`);
   if (doi && o.links.lib && o.proxy) links.push(`<a href="${esc(o.proxy + encodeURIComponent('https://doi.org/' + doi))}">Library</a>`);
-  return `<span class="s-cite">${esc(r.a)} (${esc(r.y)}). ${esc(t)}${/[?!]$/.test(plain(r.t)) ? plain(r.t).slice(-1) : '.'}${venue ? ` <i>${esc(venue)}</i>.` : ''}${r.more ? ' ' + md(r.more) : ''}</span>`
+  return `<span class="s-cite">${esc(r.a)} (${esc(r.y)}). ${esc(t)}${/[?!]$/.test(plain(r.t)) ? plain(r.t).slice(-1) : '.'}${venue ? ` <i>${esc(venue)}</i>.` : ''}${r.pp ? ` ${esc(r.pp[0].toUpperCase() + r.pp.slice(1))}.` : ''}${r.more ? ' ' + md(r.more.replace(/^[\s,;:.]+/, '')) : ''}</span>`
     + (r.rec ? ' <span class="s-rec">Recommended</span>' : '') + (links.length ? `<span class="s-links">${links.join('')}</span>` : '');
 }
 
@@ -176,7 +176,7 @@ ${facts.length ? `<dl class="s-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>
       term = x.term;
       const date = x.w.date ? dateLabel(x.w.date, x.w.also) : '';
       if (x.w.kind === 'off') { rows += `<tr class="s-off" data-date="${x.w.date || ''}">${wk ? '<td></td>' : ''}<td class="s-date">${date}</td><td colspan="2">${esc(x.w.topic)}</td><td>${x.due.map(dueText).join('<br>')}</td></tr>`; continue; }
-      const rd = x.readings.map((r) => { const t = md(readingText(r, S.options.schedule.print)); return `<span>${on.readings ? `<a href="readings.html#${idOf(r)}">${t}</a>` : t}${r.rec ? ' <span class="s-rec">Rec.</span>' : ''}</span>`; }).join('') || (x.w.tba ? '<i>Reading to be announced</i>' : '');
+      const rd = x.readings.map((r) => { const t = on.readings ? md(readingText(r, S.options.schedule.print)).replace(/<\/?a\b[^>]*>/g, '') : md(readingText(r, S.options.schedule.print)); return `<span>${on.readings ? `<a href="readings.html#${idOf(r)}">${t}</a>` : t}${r.rec ? ' <span class="s-rec">Rec.</span>' : ''}</span>`; }).join('') || (x.w.tba ? '<i>Reading to be announced</i>' : '');
       rows += `<tr id="week-${x.w.date || x.num}" data-date="${x.w.date || ''}" data-until="${x.next}">${wk ? `<td class="s-num">${x.num}</td>` : ''}<td class="s-date">${date}</td><td class="s-topic">${topicOf(x.w)}${x.w.note ? `<br><span class="s-wnote">${md(x.w.note)}</span>` : ''}</td><td class="s-rd">${rd}</td><td class="s-due-c">${x.due.map(dueText).join('<br>')}</td></tr>`;
     }
     page('schedule.html', 'Schedule', `<h1>${esc(sched.title || 'Schedule')}</h1>${sched.lede ? `<p class="s-lede">${esc(sched.lede)}</p>` : ''}

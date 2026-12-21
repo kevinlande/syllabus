@@ -247,13 +247,27 @@ body.snapping .sheet .hot:hover { outline: none; }
 .dlg .fld input { font-size: 14px; }
 .rdh { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 2px; }
 .rds { gap: 4px; margin: 2px 0 2px; }
-.erow.rd { padding: 2px 2px 2px 2px; border-radius: 8px; background: var(--bg); align-items: center; }
-.erow.rd .grip { height: 24px; } .erow.rd .del { width: 24px; height: 24px; }
-.rdf { display: flex; align-items: center; gap: 8px; }
-.rdf input[type=text] { flex: 1; min-width: 0; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; background: none; font: 13px/1.35 var(--ui); }
-.rdf input[type=text]:hover { border-color: var(--line); }
-.rdf input[type=text]:focus { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); background: var(--bg); }
-.rdf .chk { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.erow.rd { padding: 1px 0; border: 0; border-radius: 8px; background: none; align-items: flex-start; }
+.erow.rd .grip { height: 29px; }
+.rdf { display: flex; align-items: flex-start; gap: 4px; }
+.rfw { position: relative; flex: 1; min-width: 0; }
+.rfw textarea { display: block; width: 100%; font: 13.5px/19px var(--ui); color: var(--text); border: 1px solid var(--line2); border-radius: 7px; padding: 4px 8px; min-height: 29px; margin: 0; resize: none; overflow: hidden; background: var(--bg); field-sizing: content; overflow-wrap: anywhere; }
+.rfw textarea:focus { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.recb { flex: none; height: 29px; border: 1px solid transparent; background: none; border-radius: 7px; font-size: 12px; color: var(--muted); cursor: pointer; padding: 0 6px; } .recb:hover { border-color: var(--line2); } .recb[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.rst { font-size: 12px; color: var(--muted); padding: 1px 8px 2px; } .rst:empty { display: none; } .rst .lnk { font-size: 12px; }
+.rbox { position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 20; background: var(--bg); border: 1px solid var(--line2); border-radius: 10px; box-shadow: var(--shadow); padding: 4px; max-height: 60vh; overflow-y: auto; }
+.rbox .op { padding: 5px 9px; border-radius: 7px; cursor: pointer; font-size: 13px; line-height: 1.35; } .rbox .op:hover { background: var(--side-hover); } .rbox .op[aria-selected="true"] { background: var(--accent-soft); } .rbox small { display: block; color: var(--muted); font-size: 12px; } .rbox small .warnt { font-size: 12px; }
+.rbox .gh { font-size: 11.5px; color: var(--muted); padding: 5px 9px 2px; } .rbox .op.alt { border-top: 1px solid var(--line); border-radius: 0 0 7px 7px; margin-top: 3px; overflow-wrap: anywhere; }
+.rdet { border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); padding: 10px 10px 6px; margin: 4px 0 6px; } .rdet .g2 { display: grid; grid-template-columns: 1fr 90px; gap: 0 8px; } .rdet .g3 { display: grid; grid-template-columns: 1fr 1fr 110px; gap: 0 8px; }
+/* How readings print: the badges. */
+.pa { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; } .pah { font-size: 12.5px; color: var(--muted); font-weight: 500; margin-bottom: 5px; }
+.paf, .pap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; min-height: 42px; padding: 6px 8px; border-radius: 9px; } .paf { border: 1.5px solid var(--line2); background: var(--bg); } .pap { gap: 6px; margin-top: 8px; border: 1.5px dashed var(--line2); } .pap.over { border-color: var(--warn); }
+.tok { display: inline-flex; align-items: center; height: 27px; padding: 0 2px 0 3px; border-radius: 14px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); font-size: 12.5px; cursor: grab; user-select: none; -webkit-user-select: none; font-weight: 600; color: var(--text); }
+.tok.pool { background: var(--bg); border-color: var(--line2); font-weight: 400; padding: 0 10px; } .tok.pool:hover { border-color: var(--accent); } .tok.dragging { opacity: .35; } .tl { padding: 2px 6px; border-radius: 12px; }
+.tok button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 11.5px; padding: 0 5px; min-width: 24px; height: 24px; font-weight: 400; border-radius: 12px; } .tok button:hover { color: var(--text); } .tok .tf { border-left: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 0 12px 12px 0; }
+.tsep { border: 1px dotted var(--faint); border-radius: 4px; background: none; color: var(--text); font: 13px var(--serif); text-align: center; padding: 1px 2px; margin: 0 3px; height: 24px; field-sizing: content; min-width: 24px; max-width: 80px; } .tsep:focus { border: 1px solid var(--accent); }
+.tcar { width: 2px; height: 26px; background: var(--accent); margin: 0 2px; } .pas { margin-top: 8px; } .pas .lnk { font-size: 12px; font-weight: 500; margin-left: 4px; }
+.pax { margin-top: 8px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font: 14px/1.4 "EB Garamond", Garamond, Georgia, serif; } .pax div + div { margin-top: 3px; } .pax .note { margin: 6px 0 0; font-family: var(--ui); }
 /* The schedule: a line a week, one open at a time. */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wterm { margin: 14px 0 12px; }
@@ -334,10 +348,8 @@ body.snapping .sheet .hot:hover { outline: none; }
 .ic.has { color: var(--accent); }
 .lnk { border: 0; background: none; color: var(--accent); font-size: 12.5px; cursor: pointer; padding: 2px 4px; font-weight: 600; }
 .racts { display: inline-flex; align-items: center; flex: none; }
-.erow.rd .racts .ic:not(.has) { display: none; }
-.erow.rd:hover .racts .ic, .erow.rd:focus-within .racts .ic { display: inline-flex; }
-@media (hover: none) { .erow.rd .racts .ic:not(.has) { display: inline-flex; } }
-.erow.rd.hid input[data-t="reading"] { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--line2); }
+.racts .ic { height: 29px; } .rlk { width: 26px; } .rlk .ic { color: var(--muted); } .rlk .ic.has { color: var(--accent); }
+.erow.rd.hid textarea[data-t="reading"] { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--line2); }
 .rdfoot { display: flex; align-items: center; gap: 10px; }
 .hidline { font-size: 12px; color: var(--faint); }
 .rnote { margin: 4px 0 2px; }

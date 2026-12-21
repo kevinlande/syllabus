@@ -5,13 +5,14 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, monthDay, weekday, readingText, plain, splitAt } from './model.js?v=2026-12-21.04';
-import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-21.04';
-import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-21.04';
-import { assignForm, wireAssign } from './assign.js?v=2026-12-21.04';
-import { readingOf, YORK_SCALE } from './import.js?v=2026-12-21.04';
-import { richEditor } from './rich.js?v=2026-12-21.04';
-import { rid } from './course.js?v=2026-12-21.04';
+import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-21.05';
+import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-21.05';
+import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-21.05';
+import { assignForm, wireAssign } from './assign.js?v=2026-12-21.05';
+import { YORK_SCALE } from './import.js?v=2026-12-21.05';
+import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-21.05';
+import { richEditor } from './rich.js?v=2026-12-21.05';
+import { rid } from './course.js?v=2026-12-21.05';
 
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
 export const GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></g></svg>';
@@ -33,6 +34,8 @@ export function noteHTML(r, p, open, label) {
   if (open) return `<div class="rnote"><textarea data-p="${esc(p)}.note" data-t="note" rows="2" aria-label="Your note on ${esc(label)}, only for you" placeholder="A note for yourself: why it’s here, what to assign, what students said…">${esc(r.note || '')}</textarea><div class="nh"><span>Only you see this. Never printed.</span><button type="button" class="lnk" data-act="notedone">Done</button></div></div>`;
   return r.note ? `<button type="button" class="nline" data-act="note" data-np="${esc(p)}" title="Your note (never printed): click to edit">${ICON.small}<span>${esc(r.note)}</span></button>` : '';
 }
+// (its row's ⋯, when the note was left empty)
+const rowSel = (np) => { const k = np.lastIndexOf('.'); return `[data-l="${np.slice(0, k)}"][data-i="${np.slice(k + 1)}"] [data-act="rmore"]`; };
 let openNote = null;   // the path of the reading whose note is open
 export const setOpenNote = (p) => { openNote = p; };
 export const X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -59,7 +62,6 @@ const ADDS = ['week', 'assignment', 'group', 'policy', 'item', 'grade'];
 export const INS = (name) => `<button class="ins" data-act="ins" data-what="${name}" tabindex="-1" aria-hidden="true" title="Add ${name === 'assignment' || name === 'item' ? 'an' : 'a'} ${name} here"><span>+</span></button>`;
 const row = (l, i, inner, cls = '', name = 'row') => `<div class="erow ${cls}" data-l="${esc(l)}" data-i="${i}"><button class="grip" data-grip draggable="true" aria-label="Move ${esc(name)} (drag, or ↑ ↓)" title="Drag to move (or focus and press ↑ ↓)">${GRIP}</button><div class="ebody">${inner}</div><button class="del" data-act="del" aria-label="Delete ${esc(name)}" title="Delete">${X}</button>${ADDS.includes(name) ? `<button class="more" data-act="more" data-what="${name}" aria-haspopup="menu" aria-label="More for this ${name}: add, duplicate" title="Add above or below, duplicate">${MORE}</button>${INS(name)}` : ''}</div>`;
 export const addBtn = (l, what, label) => `<button class="b sm add" data-act="add" data-l="${esc(l)}" data-what="${what}">+ ${esc(label)}</button>`;
-export const readingLine = (r) => (r.rec ? '[Rec] ' : '') + (r.a && r.t ? readingText(r).replace(/\*/g, '') : r.raw || '');
 
 // A small menu beside a button: [{label, run}].
 export function popup(btn, items) {
@@ -118,13 +120,8 @@ function policies(x) {
 }
 
 export function readingRow(r, l, ri) {
-  const p = `${l}.${ri}`, line = readingLine({ ...r, rec: false }), label = line || 'reading ' + (ri + 1);
-  return row(l, ri, `<div class="rdf"><input type="text" data-p="${esc(p)}" data-t="reading" value="${esc(line)}" title="${esc(line)}" aria-label="Reading ${ri + 1}" placeholder="Author, “Title” (year)">${check('Rec.', `${p}.rec`, r.rec)}
-    <span class="racts">${r.key ? `<a class="ic" href="${esc(lindenLink(r.key))}" target="_blank" rel="noopener" title="Open in Linden" aria-label="Open ${esc(label)} in Linden">${ICON.linden}</a>` : ''}
-    <button type="button" class="ic ${r.note ? 'has' : ''}" data-act="note" data-np="${esc(p)}" aria-expanded="${openNote === p}" title="${r.note ? 'Your note' : 'Add a note'} (only you see it; never printed)" aria-label="${r.note ? 'Edit your note on' : 'Add a note to'} ${esc(label)}">${r.note ? ICON.noteOn : ICON.note}</button>
-    <button type="button" class="ic ${r.hidden ? 'has' : ''}" data-act="rhide" aria-pressed="${!!r.hidden}" title="${r.hidden ? 'Hidden: kept here, not printed. Click to print it.' : 'Hide from the printed syllabus (it stays here)'}" aria-label="${r.hidden ? 'Show' : 'Hide'} ${esc(label)} on the page">${r.hidden ? ICON.eyeOff : ICON.eye}</button>
-    <button type="button" class="ic" data-act="aside" title="Back to the readings sandbox" aria-label="Move ${esc(label)} back to the readings sandbox">${ICON.aside}</button></span></div>
-    ${noteHTML(r, p, openNote === p, label)}`, 'rd' + (r.hidden ? ' hid' : ''), 'reading');
+  const p = `${l}.${ri}`;
+  return `<div class="erow rd${r.hidden ? ' hid' : ''}" data-l="${esc(l)}" data-i="${ri}"><button class="grip" data-grip draggable="true" aria-label="Move reading (drag, or ↑ ↓)" title="Drag to move, also to another week (or focus and press ↑ ↓)">${GRIP}</button><div class="ebody">${readingBody(r, p, ri, openNote === p)}</div></div>`;
 }
 
 function scale(x) {
@@ -154,7 +151,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     ? `<div class="vnote own">Only in <b>${esc(vctx.name)}</b>: edits here don’t change the other variants. <button class="b sm" data-act="share">Use the shared version</button></div>`
     : `<div class="vnote">Shared by every variant: edits here change them all. <button class="b sm" data-act="own">Make it ${esc(vctx.name)}’s own</button></div>`;
   host.innerHTML = `<div class="ehead"><h2>${esc(x.kind === 'header' ? 'Course and instructor' : x.title)}</h2>
-    ${x.kind === 'schedule' ? '<button class="b sm" data-act="schset" aria-controls="schSet" title="Section title, note beside the heading, week numbers">Settings</button>' : x.kind === 'assignments' ? '<button class="b sm" data-act="aset" aria-controls="asgSet" title="Section title, note beside the heading">Settings</button>' : ''}
+    ${x.kind === 'schedule' ? '<button class="b sm" data-act="schset" aria-controls="schSet" title="How readings print, week numbers, section title">Settings</button>' : x.kind === 'assignments' ? '<button class="b sm" data-act="aset" aria-controls="asgSet" title="Section title, note beside the heading">Settings</button>' : ''}
     <button class="b sm" data-act="hide">${x.hidden ? 'Show on the page' : 'Hide on the page'}</button>
     ${x.kind === 'assignment' ? `<span class="xgrp" role="group" aria-label="Export this assignment"><button class="b sm" data-act="export" data-as="pdf" title="This assignment alone, ready to save as a PDF">PDF</button><button class="b sm" data-act="export" data-as="html" title="This assignment alone, as a web page (.html) for a course site">HTML</button><button class="b sm" data-act="export" data-as="moodle" aria-haspopup="menu" title="This assignment, ready to paste into Moodle (eClass)">Moodle <span aria-hidden="true">▾</span></button></span>` : ''}
     ${x.kind === 'header' ? '' : '<button class="b sm danger" data-act="delsec">Delete section</button>'}</div>
@@ -170,16 +167,14 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     if (p === '__title') { x.title = el.value; document.querySelector(`#secList [data-sec="${CSS.escape(x.id)}"] .t`)?.replaceChildren(el.value || 'Untitled'); host.querySelector('.ehead h2').textContent = el.value; return; }
     let v = el.type === 'checkbox' ? el.checked : el.value;
     if (p.endsWith('.level')) v = +v;
-    if (t === 'reading') {
-      const old = getAt(root, p) || {}; const r = readingOf(v); v = { ...r, rec: r.rec || !!old.rec };
-      for (const k of ['note', 'hidden', 'id', 'shelf']) if (old[k]) v[k] = old[k];
-      if (old.key && old.a === v.a && String(old.y) === String(v.y)) { v.key = old.key; if (old.doi) v.doi = old.doi; }
-    }
+    if (t === 'reading') { if (/\n/.test(v)) { v = v.replace(/\s*\n\s*/g, ' '); el.value = v; } return rds.set(el, v); }
+    if (t === 'rdet') return rds.detail(el);
     if (el.type === 'date' && !v && p.endsWith('.also')) { const o = getAt(root, p.replace(/\.also$/, '')); delete o.also; return; }
     if (t === 'note' && !v.trim()) { const o = getAt(root, p.replace(/\.note$/, '')); delete o.note; return; }
     setAt(root, p, v);
     if (t === 'term') { const y = /(\d{4})/.exec(v); if (y) s.offering.startYear = +y[1]; s.offering.fullYear = /full|year|\d{4}\s*-\s*\d/i.test(v); }
   };
+  const rds = wireReadings(host, s, x, onChange);   // the readings of the open week (readings.js)
   let sch = null;   // the schedule's or the assignments' own handlers (schedule.js, assign.js)
   // After rows went: say so, with Undo (and more, for weeks). The keyboard goes to the row now in that place.
   const gone = (l, i, what, more = []) => {
@@ -201,14 +196,17 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   };
   if (x.kind === 'schedule') sch = wireSchedule(host, s, x, onChange, put, gone);
   if (x.kind === 'assignments') sch = wireAssign(host, s, x, onChange, put, gone);
-  for (const k of ['focusin', 'focusout']) { if (host['_' + k]) host.removeEventListener(k, host['_' + k]); host['_' + k] = (e) => sch?.[k]?.(e.target); host.addEventListener(k, host['_' + k]); }
+  for (const k of ['focusin', 'focusout']) { if (host['_' + k]) host.removeEventListener(k, host['_' + k]); host['_' + k] = (e) => { rds?.[k](e.target); sch?.[k]?.(e.target); }; host.addEventListener(k, host['_' + k]); }
   host.oninput = (e) => {
     if (sch?.input(e.target)) return;
     const el = e.target.closest('[data-p]'); if (!el || el.tagName === 'SELECT' || el.type === 'checkbox') return;
     set(el);
     onChange({ soft: true, key: el.dataset.p });
+    if (el.dataset.t === 'reading') rds.typed(el);
     sch?.paint?.();
   };
+  // (choosing a suggestion doesn't take the keyboard from the field)
+  host.onmousedown = (e) => { if (e.target.closest('.rbox')) e.preventDefault(); };
   host.onchange = (e) => {
     const el = e.target.closest('[data-p]'); if (!el) return;
     if (el.tagName === 'SELECT' || el.type === 'checkbox') { set(el); onChange({ soft: el.type === 'checkbox', focus: `[data-p="${el.dataset.p}"]` }); sch?.paint?.(); }
@@ -219,8 +217,8 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   const readingList = (el) => { const p = el.dataset.p, i = +p.split('.').pop(); return { lp: p.slice(0, p.lastIndexOf('.')), i }; };
   if (host._rk) host.removeEventListener('keydown', host._rk);   // (drawn again and again on one host)
   host._rk = (e) => {
-    if (e.key === 'Escape' && e.target.dataset?.t === 'note') { e.preventDefault(); const np = openNote; openNote = null; return onChange({ focus: `[data-np="${np}"]`, look: true }); }
-    if (sch?.key(e)) return;
+    if (e.key === 'Escape' && e.target.dataset?.t === 'note') { e.preventDefault(); const np = openNote; openNote = null; return onChange({ focus: `[data-np="${np}"], ${rowSel(np)}`, look: true }); }
+    if (rds?.key(e) || sch?.key(e)) return;
     const el = e.target.closest('[data-t="reading"]'); if (!el || e.key !== 'Enter' || e.isComposing) return;
     e.preventDefault(); const { lp, i } = readingList(el); getAt(root, lp).splice(i + 1, 0, { raw: '', rec: false });
     onChange({ focus: `[data-p="${lp}.${i + 1}"]` });
@@ -234,13 +232,29 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     if (lines.length < 2) return;
     e.preventDefault(); const { lp, i } = readingList(el), l = getAt(root, lp);
     const keep = el.value.trim() ? 1 : 0;
-    l.splice(i + keep, keep ? 0 : 1, ...lines.map(readingOf));
+    l.splice(i + keep, keep ? 0 : 1, ...lines.map((t) => parseReading(t)));
     onChange({ focus: `[data-p="${lp}.${i + keep + lines.length - 1}"]` });
+  };
+  // A reading's ⋯ menu.
+  const readingMenu = (b, r) => {
+    const lp = r.dataset.l, i = +r.dataset.i, l = getAt(root, lp), it = l[i], np = `${lp}.${i}`, name = it.a || it.raw || 'The reading';
+    const act = (a) => () => { b.dataset.act = a; b.click(); };
+    const weeks = () => popup(b, x.terms.flatMap((t, ti) => [{ head: t.name || `Term ${ti + 1}` }, ...t.weeks.flatMap((w, wi) => (w.kind === 'off' || w.readings === l ? [] : [{ label: `${w.date ? monthDay(w.date) : 'No date'}: ${plain(w.kind === 'talk' ? `Talk, ${w.speaker || ''}` : w.kind === 'prep' ? `Preparation for ${w.speaker || ''}` : w.topic || '')}`.replace(/[:,]? *$/, ''), run: () => {
+      l.splice(i, 1); (w.readings ??= []).push(it); if (w.tba) delete w.tba; openNote = null;
+      onChange({ focus: l.length ? `[data-l="${lp}"][data-i="${Math.min(i, l.length - 1)}"] > [data-grip]` : `[data-act="add"][data-l="${lp}"]`, flash: `[data-l="terms.${ti}.weeks"][data-i="${wi}"]`, toast: `${name} moved to ${w.date ? monthDay(w.date) : 'that week'}.`, undo: `[data-l="${lp}"][data-i="${i}"] > [data-grip]` });
+    } }]))]));
+    popup(b, [{ label: 'Details…', run: act('rdet') },
+      { label: it.note ? 'Edit your note…' : 'Add a note for yourself…', run: () => { openNote = np; onChange({ focus: `[data-p="${np}.note"]`, look: true }); } },
+      { label: it.hidden ? 'Show on the page' : 'Hide from the page', run: act('rhide') },
+      { label: 'Move to another week…', run: weeks },
+      ...(s.pool ? [{ label: 'Back to the sandbox', run: act('aside') }] : []),
+      { label: 'Delete', danger: true, run: () => { l.splice(i, 1); openNote = null; openDetails(null); gone(lp, i, it.a ? `${it.a}${it.y ? ' ' + it.y : ''}` : 'Reading'); } }]);
   };
   host.onclick = (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act, r = b.closest('.erow');
-    if (sch?.click(act, b)) return;
+    if (rds?.click(act, b) || sch?.click(act, b)) return;
+    if (act === 'rmore') return readingMenu(b, r);
     if (act === 'own' || act === 'share') {
       if (act === 'share' && !confirm(`Use the shared version of “${x.kind === 'header' ? 'Course and instructor' : x.title}” in ${vctx.name}? Its own changes here are dropped (⌘Z brings them back).`)) return;
       return vctx.setOwn(act === 'own');
@@ -248,7 +262,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     if (act === 'aback') return onChange({ visit: s.sections.find((y) => y.kind === 'assignments').id, from: x.id });
     if (act === 'hide') { x.hidden = !x.hidden; return onChange({ focus: '[data-act="hide"]' }); }
     if (act === 'note') { const np = b.dataset.np; openNote = openNote === np ? null : np; return onChange({ focus: openNote ? `[data-p="${np}.note"]` : null, look: true }); }
-    if (act === 'notedone') { const np = openNote; openNote = null; return onChange({ look: true, focus: `[data-np="${np}"]` }); }
+    if (act === 'notedone') { const np = openNote; openNote = null; return onChange({ look: true, focus: `[data-np="${np}"], ${rowSel(np)}` }); }
     if (act === 'ins' && r) return put(r.dataset.l, +r.dataset.i + 1, b.dataset.what);
     if (act === 'more' && r) {
       const l = r.dataset.l, i = +r.dataset.i, what = b.dataset.what, it = getAt(root, l)[i];
@@ -257,7 +271,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     }
     if ((act === 'rhide' || act === 'aside') && r) {
       const l = getAt(root, r.dataset.l), i = +r.dataset.i, it = l[i];
-      if (act === 'rhide') { it.hidden = !it.hidden; if (!it.hidden) delete it.hidden; return onChange({ focus: `[data-l="${r.dataset.l}"][data-i="${i}"] [data-act="rhide"]` }); }
+      if (act === 'rhide') { it.hidden = !it.hidden; if (!it.hidden) delete it.hidden; return onChange({ focus: `[data-l="${r.dataset.l}"][data-i="${i}"] [data-act="rmore"]` }); }
       if (!s.pool) return;
       l.splice(i, 1); it.id ??= rid('r'); s.pool.unshift(it); openNote = null;
       return onChange({ toast: `${it.a || it.raw || 'The reading'} is back in the sandbox.`, focus: l.length ? `[data-l="${r.dataset.l}"][data-i="${Math.min(i, l.length - 1)}"] > [data-grip]` : `[data-act="add"][data-l="${r.dataset.l}"]` });

@@ -22,7 +22,7 @@
 // }
 // Text is Markdown (bold, italic, links), as Vita keeps it.
 
-import { takeImages } from './images.js?v=2026-12-21.04';
+import { takeImages } from './images.js?v=2026-12-21.05';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -104,27 +104,45 @@ export function md(s) {
 export const plain = (s) => String(s ?? '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*|\*/g, '').replace(/\\([*\\])/g, '$1');
 
 // ---- readings ----------------------------------------------------------------------------
-// The badges a reading is printed from (the print-as field; built in the editor in stage 2).
+// What a reading is printed from: the badges in the schedule's Settings (printas.js), each in one of
+// its forms, with the text after it. A reading: { a, t, y, and perhaps al (every author), j (journal,
+// book or publisher), pp (what to read of it), doi, key (Linden's), more, raw (as typed) }.
+const noStar = (s) => String(s).replace(/\*/g, '');
+const doiUrl = (d) => 'https://doi.org/' + encodeURI(d).replace(/\(/g, '%28').replace(/\)/g, '%29');
 export const FIELDS = {
-  author: { label: 'Author(s)', get: (r, v) => (v === 'first' ? r.a.replace(/ (et al\.|&.*)$/, '') : r.a) },
-  year: { label: 'Year', get: (r, v) => (r.y ? (v === 'paren' ? `(${r.y})` : String(r.y)) : '') },
-  title: { label: 'Title', get: (r, v) => (r.t ? (v === 'quoted' ? `“${r.t}”` : v === 'italic' ? `*${r.t}*` : r.t) : '') },
+  author: { label: 'Author(s)', forms: [['short', 'Nuñez et al.'], ['first', 'Nuñez'], ['all', 'Nuñez, Allen, Gao…']], get: (r, v) => (v === 'first' ? r.a.replace(/ (et al\.|&.*)$/, '') : v === 'all' ? r.al || r.a : r.a) },
+  year: { label: 'Year', forms: [['paren', '(2019)'], ['plain', '2019']], get: (r, v) => (r.y ? (v === 'paren' ? `(${r.y})` : String(r.y)) : '') },
+  title: { label: 'Title', forms: [['quoted', '“Title”'], ['italic', 'In italics'], ['plain', 'Plain']], get: (r, v) => (r.t ? (v === 'quoted' ? `“${r.t}”` : v === 'italic' ? `*${noStar(r.t)}*` : r.t) : '') },
+  venue: { label: 'Journal or book', forms: [['italic', 'In italics'], ['plain', 'Plain']], get: (r, v) => (r.j ? (v === 'italic' ? `*${noStar(r.j)}*` : r.j) : '') },
+  pages: { label: 'Pages to read', forms: [['plain', 'pp. 1–20']], get: (r) => r.pp || '' },
+  doi: { label: 'DOI', forms: [['link', 'As a link'], ['plain', 'Plain']], get: (r, v) => (r.doi ? (v === 'link' ? `[doi.org/${r.doi}](${doiUrl(r.doi)})` : r.doi) : '') },
 };
-export const DEFAULT_PRINT = [{ f: 'author', v: 'short', after: ', ' }, { f: 'title', v: 'quoted', after: ' ' }, { f: 'year', v: 'paren', after: '' }];
+const badge = (f, v, after = '') => ({ f, v, after });
+export const PRINTS = [
+  ['Author, “Title” (year)', [badge('author', 'short', ', '), badge('title', 'quoted', ' '), badge('year', 'paren', ', '), badge('pages', 'plain')]],
+  ['Author (year)', [badge('author', 'short', ' '), badge('year', 'paren', ', '), badge('pages', 'plain')]],
+  ['Author (year), “Title”', [badge('author', 'short', ' '), badge('year', 'paren', ', '), badge('title', 'quoted', ', '), badge('pages', 'plain')]],
+  ['Full', [badge('author', 'all', ' '), badge('year', 'paren', '. '), badge('title', 'plain', '. '), badge('venue', 'italic', ', '), badge('pages', 'plain')]],
+];
+export const DEFAULT_PRINT = PRINTS[0][1];
 // A reading as Markdown: a reading that couldn't be split into author, title and year prints as written.
+// A badge the reading has nothing for is left out, with the text after it.
 export function readingText(r, print = DEFAULT_PRINT) {
-  if (!r.a || !r.t) return r.raw || '';
+  if (!r.a || !r.t) return r.raw || [r.a, r.t, r.y].filter(Boolean).join(', ');
   const parts = print.map((p) => ({ ...p, val: FIELDS[p.f]?.get(r, p.v) || '' })).filter((p) => p.val);
-  return parts.map((p, i) => p.val + (i < parts.length - 1 ? (/[?!.]”?$/.test(plain(p.val)) ? p.after.replace(/^\./, '') : p.after) : '')).join('') + (r.more ? ' ' + r.more : '');
+  return parts.map((p, i) => p.val + (i < parts.length - 1 ? (/[?!.]”?$/.test(plain(p.val)) ? p.after.replace(/^\./, '') : p.after) : '')).join('') + (r.more ? (/^[,;.:]/.test(r.more) ? '' : ' ') + r.more : '');
 }
 
 // A Linden entry ({k, a: [[last, first]], f: {title, year, …}}) as a reading.
 export const shortAuthors = (a = []) => (a.length > 2 ? a[0][0] + ' et al.' : a.map((n) => n[0]).join(' & '));
 const unbrace = (s) => String(s || '').replace(/[{}]/g, '').replace(/\\(?:emph|textit)\b/g, '').replace(/\s+/g, ' ').trim();
 export function readingOfEntry(e) {
-  const r = { a: shortAuthors(e.a?.length ? e.a : e.e), t: unbrace(e.f?.title), y: unbrace(e.f?.year || e.f?.date?.slice(0, 4)) || 'n.d.', key: e.k, rec: false };
+  const r = { a: unbrace(shortAuthors(e.a?.length ? e.a : e.e)), t: unbrace(e.f?.title), y: unbrace(e.f?.year || e.f?.date?.slice(0, 4)) || 'n.d.', key: e.k, rec: false };
   if (!r.a) r.a = unbrace(e.f?.editor || e.f?.publisher || e.f?.institution) || 'Anon.';
-  if (e.f?.doi) r.doi = e.f.doi;
+  const all = (e.a?.length ? e.a : e.e || []).map((n) => unbrace(n[0])), j = unbrace(e.f?.journaltitle || e.f?.journal || e.f?.booktitle || e.f?.publisher);
+  if (all.length > 1) r.al = all.slice(0, -1).join(', ') + ' & ' + all.at(-1);
+  if (j) r.j = j;
+  if (e.f?.doi) r.doi = unbrace(e.f.doi);
   return r;
 }
 
@@ -185,6 +203,8 @@ export function normalize(s) {
   s.options.schedule ??= {};
   s.options.schedule.weeks ??= 'term';
   s.options.schedule.print ??= DEFAULT_PRINT.map((p) => ({ ...p }));
+  // (before 2026-12-21.05 there was no badge for the pages to read)
+  if (!s.options.schedule.pp) { const p = s.options.schedule.print; s.options.schedule.pp = 1; if (!p.some((b) => b.f === 'pages')) { if (p.length) p.at(-1).after = ', '; p.push({ f: 'pages', v: 'plain', after: '' }); } }
   s.options.assignHeading ??= 'Assignment details';
   for (const x of s.sections) {
     x.hidden = !!x.hidden;

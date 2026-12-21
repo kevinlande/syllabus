@@ -19,6 +19,11 @@ function use(data) {
 export const lindenCount = () => lib?.entries.length || 0;
 export const entryOf = (key) => lib?.byKey.get(key) || null;
 
+// The library, for whoever needs it: main.js says how to open it (signed in, or a test file).
+let opener = null;
+export const onNeedLinden = (f) => { opener = f; };
+export const needLinden = () => (lib ? Promise.resolve() : opener ? opener() : Promise.reject(new Error('No Linden library.')));
+
 // drive: makeDrive(); url (tests on this computer): a library.json.gz to read instead.
 export function loadLinden({ drive, url } = {}) {
   if (loading) return loading;

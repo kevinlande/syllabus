@@ -5,9 +5,10 @@
 //   revealWeek(sel)                       open the week a selector is about, before focusing in it
 // Which week is open, the assignment picker and the dates panel are kept here between drawings.
 
-import { esc, plain, monthDay, weekday, dateLabel, readDue } from './model.js?v=2026-12-21.04';
-import { weekNumbers, dueRow, dueRows, termOfRows, planTerm, applyPlan, moveWeek, closeGap } from './weeks.js?v=2026-12-21.04';
-import { field, select, addBtn, readingRow, popup, GRIP, X, MORE, INS } from './editor.js?v=2026-12-21.04';
+import { esc, plain, monthDay, weekday, dateLabel, readDue } from './model.js?v=2026-12-21.05';
+import { weekNumbers, dueRow, dueRows, termOfRows, planTerm, applyPlan, moveWeek, closeGap } from './weeks.js?v=2026-12-21.05';
+import { printForm, wirePrint } from './printas.js?v=2026-12-21.05';
+import { field, select, addBtn, readingRow, popup, GRIP, X, MORE, INS } from './editor.js?v=2026-12-21.05';
 
 const KINDS = { class: 'Class', prep: 'Preparation', talk: 'Talk', inclass: 'In class (presentations…)', off: 'No class' };
 const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
@@ -124,7 +125,7 @@ export function scheduleForm(s, x) {
       ${on ? weekForm(s, x, w, p) : ''}${INS('week')}</div>`;
   };
   return `<div class="wset" id="schSet" ${settings ? '' : 'hidden'}>${field('Section title', '__title', x.title, { wide: true })}${field('Note beside the heading', 'lede', x.lede, { wide: true, area: true, rows: 2 })}
-      <div class="fld"><span>Week numbers</span><div class="seg" role="group" aria-label="Week numbers">${[['off', 'Off'], ['term', 'By term'], ['year', 'Through the year']].map(([k, t]) => `<button type="button" data-act="wnum" data-v="${k}" aria-pressed="${s.options.schedule.weeks === k}">${t}</button>`).join('')}</div></div></div>
+      <div class="fld"><span>Week numbers</span><div class="seg" role="group" aria-label="Week numbers">${[['off', 'Off'], ['term', 'By term'], ['year', 'Through the year']].map(([k, t]) => `<button type="button" data-act="wnum" data-v="${k}" aria-pressed="${s.options.schedule.weeks === k}">${t}</button>`).join('')}</div></div>${settings ? printForm(s, x) : ''}</div>
     ${x.terms.map((t, ti) => { const cs = t.weeks.filter((w) => w.kind !== 'off'), ds = t.weeks.flatMap((w) => [w.date, w.also]).filter(Boolean).sort(); return `<div class="wterm"><div class="wth"><input class="wtn" data-p="terms.${ti}.name" value="${esc(t.name)}" placeholder="Name this term" aria-label="Term name"><span class="note">${cs.length ? `${cs.length} class${cs.length === 1 ? '' : 'es'}${ds.length ? `, ${monthDay(ds[0])} to ${monthDay(ds.at(-1))}` : ''}` : ''}</span><button type="button" class="b sm" data-act="dates" data-i="${ti}" aria-expanded="${setup?.t === ti}" title="First class, days, weeks and breaks">Dates…</button><button type="button" class="more" data-act="termmore" data-i="${ti}" aria-haspopup="menu" aria-label="More for ${esc(t.name || 'this term')}">${MORE}</button></div>
       ${setup?.t === ti ? setForm(t) : ''}<div class="wrows">${t.weeks.map((w, wi) => rowHTML(w, ti, wi)).join('')}</div>${addBtn(`terms.${ti}.weeks`, 'week', 'Week')}</div>`; }).join('')}
     <button type="button" class="b sm" data-act="addterm">+ Term</button>
@@ -134,6 +135,7 @@ function startSetup(s, x, t) { setup = { sec: x.id, t, ...termOfRows(x.terms[t].
 
 // ---- what the buttons and fields do --------------------------------------------------------------
 export function wireSchedule(host, s, x, onChange, put, gone) {
+  const pr = wirePrint(host, s, x, onChange);
   const cur = () => open && x.terms[open.ti].weeks[open.wi];
   const wk = (ti, wi) => `[data-l="terms.${ti}.weeks"][data-i="${wi}"]`;
   const look = (focus) => onChange({ look: true, focus });
@@ -169,6 +171,7 @@ export function wireSchedule(host, s, x, onChange, put, gone) {
   };
   const click = (act, b) => {
     const i = +b.dataset.i, w = cur();
+    if (pr.click(act, b)) return true;
     if (act === 'wopen') { const r = b.closest('.erow'); show(+r.dataset.l.split('.')[1], +r.dataset.i); return true; }
     if (act === 'wdone') { show(open.ti, open.wi); return true; }
     if (act === 'wnext' || act === 'wprev') {
@@ -235,6 +238,7 @@ export function wireSchedule(host, s, x, onChange, put, gone) {
       ...(i > 0 ? [{ label: 'Move up', run: () => move(i - 1) }] : []), ...(i < A.length - 1 ? [{ label: 'Move down', run: () => move(i + 1) }] : []), { label: 'Delete', danger: true, run: () => remove(l, i) }]);
   };
   const input = (el) => {
+    if (pr.input(el)) return true;
     if (el.dataset.n) { pick[el.dataset.n] = el.dataset.n === 'g' ? +el.value : el.value; return true; }
     if (el.dataset.s) { setup[el.dataset.s] = el.value; } else if (el.dataset.b) { const [k, f] = el.dataset.b.split('.'); setup.breaks[k][f] = el.value; } else if (!el.dataset.due) return false;
     if (!el.dataset.due) { host.querySelector('[data-sum]').innerHTML = sumHTML(x.terms[setup.t]); return true; }
@@ -243,6 +247,7 @@ export function wireSchedule(host, s, x, onChange, put, gone) {
   };
   const key = (e) => {
     const t = e.target;
+    if (pr.key(e)) return true;
     if (e.key === 'Enter' && t.dataset.n === 'name') { e.preventDefault(); makeNew(); return true; }
     if (e.key === 'Escape') {
       if (pick) { e.preventDefault(); pick = null; look(stay()); return true; }
@@ -253,6 +258,6 @@ export function wireSchedule(host, s, x, onChange, put, gone) {
     return false;
   };
   const alsoPaint = () => { const n = host.querySelector('[data-also]'), w = cur(); if (n && w) n.innerHTML = alsoNote(x, w); };
-  return { click, input, key, paint: () => { paint(); alsoPaint(); }, remove };
+  return { click, input, key, paint: () => { paint(); alsoPaint(); pr.paint(); }, remove };
 }
 export const openWeek = (x, at) => { const [ti, wi] = at.split('.').map(Number); openAt(x, ti, wi); };

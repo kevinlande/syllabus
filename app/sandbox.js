@@ -6,11 +6,11 @@
 //   drawSandbox(host, ctx)   ctx = { S, sched (the schedule section), changed(o), toast(msg),
 //                                    linden: { count(), load(), search(q), match(r) } }
 
-import { esc, readingOfEntry } from './model.js?v=2026-12-21.04';
-import { readingOf } from './import.js?v=2026-12-21.04';
-import { getAt, popup, ICON, noteHTML, lindenLink, readingLine, editorDrag, setOpenNote } from './editor.js?v=2026-12-21.04';
-import { rid } from './course.js?v=2026-12-21.04';
-import { weekNumbers } from './weeks.js?v=2026-12-21.04';
+import { esc, readingOfEntry } from './model.js?v=2026-12-21.05';
+import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-21.05';
+import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-21.05';
+import { rid } from './course.js?v=2026-12-21.05';
+import { weekNumbers } from './weeks.js?v=2026-12-21.05';
 
 let filter = 'unused', query = '', openNote = null, poolDrag = null, ctxNow = null, lindenMsg = '';
 const ALL = 'In the schedule';
@@ -63,7 +63,7 @@ export function drawSandbox(host, ctx) {
   const order = [...shelves.keys()].sort((a, b) => (a === ALL) - (b === ALL) || (a === 'Unsorted') - (b === 'Unsorted') || a.localeCompare(b));
   const hidden = pool.filter((r) => r.hidden).length;
   const hits = q.length > 1 ? ctx.linden.search(query) : [];
-  const typed = readingOf(query.trim());
+  const typed = parseReading(query.trim());
   const lindenBox = !q ? '' : `<div class="lhits" role="group" aria-label="Add a reading">
     ${ctx.linden.count() ? (hits.length ? `<div class="mh">From Linden</div>` + hits.map((e) => { const r = readingOfEntry(e); return `<button type="button" class="lhit" data-add="${esc(e.k)}"><b>+</b> ${esc(r.a)} (${esc(r.y)}) <i>${esc(r.t)}</i></button>`; }).join('') : '<div class="mh">Nothing in Linden matches</div>')
       : `<button type="button" class="lhit" data-sa="loadlinden"><b>⌕</b> Search your Linden library${lindenMsg ? ` <span class="warn">${esc(lindenMsg)}</span>` : ''}</button>`}
@@ -122,7 +122,7 @@ function wire(host, ctx) {
     if (add) {
       let r;
       if (add.dataset.add) { const hit = ctx.linden.search(query).find((x) => x.k === add.dataset.add); r = readingOfEntry(hit); }
-      else { r = readingOf(query.trim()); const m = ctx.linden.match(r); if (m) { r.key = m.k; if (m.f?.doi) r.doi = m.f.doi; } }
+      else { r = parseReading(query.trim()); }
       if (!r.a && !r.raw) return;
       if (r.key && [...ctx.S.pool, ...placed(ctx.sched).map((x) => x.r)].some((x) => x.key === r.key)) { ctx.toast(`${label(r)} is already ${ctx.S.pool.some((x) => x.key === r.key) ? 'in the sandbox' : 'in the schedule'}.`); return; }
       r.id = rid('r'); delete r.rec; r.rec = false;
@@ -143,7 +143,7 @@ function wire(host, ctx) {
     }
     if (act === 'linkall') {
       let n = 0;
-      for (const r of [...ctx.S.pool, ...placed(ctx.sched).map((x) => x.r)]) { if (r.key) continue; const m = ctx.linden.match(r); if (m) { r.key = m.k; if (m.f?.doi) r.doi = m.f.doi; n++; } }
+      for (const r of [...ctx.S.pool, ...placed(ctx.sched).map((x) => x.r)]) { if (r.key) continue; const m = ctx.linden.match(r); if (m) { linkReading(r, m); n++; } }
       return ctx.changed({ toast: `${n} reading${n === 1 ? '' : 's'} linked to Linden.` });
     }
     if (act === 'notedone') { openNote = null; return drawSandbox(host, ctx); }
@@ -204,7 +204,7 @@ function more(btn, ctx, k, at) {
     items.push({ head: '' });
   } else items.push({ label: 'Back to the sandbox', run: () => moveReading(ctx, k, null) });
   if (r.key) items.push({ label: 'Open in Linden', run: () => window.open(lindenLink(r.key), '_blank', 'noopener') });
-  else items.push({ label: 'Find it in Linden', run: () => { const m = ctx.linden.match(r); if (m) { r.key = m.k; if (m.f?.doi) r.doi = m.f.doi; ctx.changed({ toast: 'Found in Linden: linked.' }); } else ctx.toast(ctx.linden.count() ? 'Not found in Linden by author, year and title.' : 'Search your Linden library first (type in the field above).'); } });
+  else items.push({ label: 'Find it in Linden', run: () => { const m = ctx.linden.match(r); if (m) { linkReading(r, m); ctx.changed({ toast: 'Found in Linden: linked.' }); } else ctx.toast(ctx.linden.count() ? 'Not found in Linden by author, year and title.' : 'Search your Linden library first (type in the field above).'); } });
   if (at.pool) items.push({ label: 'Delete from the sandbox', danger: true, run: () => { take(ctx, at); ctx.changed({ toast: `${label(r)} deleted.`, undo: true }); } });
   popup(btn, items.filter((it, i, a) => !(it.head === '' && (i === a.length - 1))));
 }

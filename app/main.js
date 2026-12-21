@@ -3,22 +3,22 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.04';
-import { render } from './render.js?v=2026-12-21.04';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-21.04';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.04';
-import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-21.04';
-import { importTex } from './importtex.js?v=2026-12-21.04';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-21.04';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.04';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.04';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.04';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.04';
-import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.04';
-import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.04';
-import { withImages } from './images.js?v=2026-12-21.04';
-import { zip } from './zip.js?v=2026-12-21.04';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.04';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.05';
+import { render } from './render.js?v=2026-12-21.05';
+import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-21.05';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.05';
+import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-21.05';
+import { importTex } from './importtex.js?v=2026-12-21.05';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-21.05';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.05';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.05';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.05';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.05';
+import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.05';
+import { loadLinden, onNeedLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.05';
+import { withImages } from './images.js?v=2026-12-21.05';
+import { zip } from './zip.js?v=2026-12-21.05';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.05';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -93,7 +93,7 @@ function visit({ visit: id, block, from, row }) {
 function focusIn(sel, caret) {
   if (!sel) return;
   const el = $('#edPane').querySelector(sel);
-  const f = el?.matches('button,input,textarea,select,a,.rte') ? el : el?.querySelector('input,textarea,select');
+  const f = el?.matches('button,input,textarea,select,a,.rte,[tabindex]') ? el : el?.querySelector('input,textarea,select');
   if (!f) return;
   f.focus({ preventScroll: true });
   if (caret != null && f.setSelectionRange) try { f.setSelectionRange(caret, caret); } catch { /* not a text field */ }
@@ -111,7 +111,7 @@ function drawWebPane() {
   if (!show) { $('#webPane').innerHTML = ''; return; }
   drawWebsite($('#webPane'), { S, changed, toast, close: () => setWeb(false), lookup: (k) => entryOf(k), onStatus: webDot });
   // (Linden's library gives the readings their journals and DOIs: loaded once, then drawn again)
-  if (!lindenTried && !lindenCount() && (box?.kind === 'drive' || new URLSearchParams(location.search).has('linden'))) {
+  if (!lindenTried && !lindenCount() && lindenCan()) {
     lindenTried = true; lindenLoad().then(() => { if (webOpen) drawWebPane(); }).catch(() => { /* the readings print as typed */ });
   }
 }
@@ -130,6 +130,9 @@ $('#webBtn').addEventListener('click', () => { if (S) setWeb(!webOpen); });
 
 // ---- the readings sandbox ----------------------------------------------------------------------
 let lindenTried = false;
+const lindenCan = () => box?.kind === 'drive' || new URLSearchParams(location.search).has('linden');
+let lindenAsk = null;   // (asked for by a reading's field: once, and again a minute after it failed)
+onNeedLinden(() => { if (!lindenCan()) return Promise.reject(new Error('Not signed in.')); lindenTried = true; return lindenAsk ??= lindenLoad().catch((e) => { setTimeout(() => { lindenAsk = null; }, 60000); throw e; }); });
 // Open when asked for; until then, only when there's something in it.
 const sbOpen = () => memo.get('sandbox', null) ?? sandboxCount(S) > 0;
 const schedOf = () => S?.sections.find((x) => x.id === cur && x.kind === 'schedule') || null;
@@ -150,7 +153,7 @@ function drawSandboxPane() {
     linden: { count: lindenCount, search: searchLinden, match: matchEntry, load: lindenLoad } };
   drawSandbox($('#sbPane'), ctx);
   // Linden's library, once, in the background (signed in, or a test library on this computer).
-  if (!lindenTried && !lindenCount() && (box?.kind === 'drive' || new URLSearchParams(location.search).has('linden'))) {
+  if (!lindenTried && !lindenCount() && lindenCan()) {
     lindenTried = true; lindenLoad().then(() => { if (!$('#sbPane').hidden) drawSandbox($('#sbPane'), ctx); }).catch(() => { /* offered again in the sandbox */ });
   }
 }
