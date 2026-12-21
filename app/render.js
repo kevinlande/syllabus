@@ -7,10 +7,10 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.05';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.05';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-21.05';
-import { figureHtml } from './figure.js?v=2026-12-21.05';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.06';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.06';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-21.06';
+import { figureHtml } from './figure.js?v=2026-12-21.06';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -144,7 +144,7 @@ function assignments(s, x) {
   return `<h2>${esc(x.title)}${x.note ? ` <small>${md(x.note)}</small>` : ''}</h2><table class="at">${x.groups.map((g, gi) =>
     (g.name ? `<tr class="g"><td colspan="2">${esc(g.name)}</td><td class="w">${w(g.weight)}</td></tr>` : '') +
     g.items.map((it, ii) => (!it.name && !it.due && it.weight === '' ? '' : `<tr data-a="${gi}.${ii}"><td class="${it.follow ? 'in2' : it.sub ? 'in' : ''}">${md(it.name)}${it.star ? '*' : ''}</td><td class="d">${dueCell(it)}</td><td class="w">${w(it.weight)}</td></tr>`)).join('')).join('')}
-    ${tot !== 100 ? `<tr class="warn"><td colspan="3">Weights add up to ${tot}%</td></tr>` : ''}</table>`;
+    ${tot && tot !== 100 ? `<tr class="warn"><td colspan="3">Weights add up to ${tot}%</td></tr>` : ''}</table>`;
 }
 
 function policies(x) {

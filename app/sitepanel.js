@@ -3,12 +3,12 @@
 //
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, readOnly }
 
-import { esc, plain } from './model.js?v=2026-12-21.05';
-import { buildSite, siteOptions, defaultFolder, SITE_CSS, SITE_JS, YORK_PROXY } from './site.js?v=2026-12-21.05';
-import { zip } from './zip.js?v=2026-12-21.05';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-21.05';
-import { store as memo } from './google.js?v=2026-12-21.05';
-import { imageOf, bytesOf } from './images.js?v=2026-12-21.05';
+import { esc, plain } from './model.js?v=2026-12-21.06';
+import { buildSite, siteOptions, defaultFolder, SITE_CSS, SITE_JS, YORK_PROXY } from './site.js?v=2026-12-21.06';
+import { zip } from './zip.js?v=2026-12-21.06';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-21.06';
+import { store as memo } from './google.js?v=2026-12-21.06';
+import { imageOf, bytesOf } from './images.js?v=2026-12-21.06';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)
@@ -63,7 +63,7 @@ export function drawWebsite(host, ctx) {
       ${chk('links.doi', 'Publisher link (DOI)', o.links.doi)}
       ${chk('links.lib', 'Library link', o.links.lib, 'Through the library’s sign-in, for reading off campus')}
       <label class="wfld" ${o.links.lib ? '' : 'hidden'}>Library sign-in address<input data-w="proxy" value="${esc(o.proxy)}" placeholder="${YORK_PROXY}"></label>
-      <p class="wnever">Never on the website: hidden sections and readings, your notes on readings, the readings sandbox and other variants. No PDFs are uploaded.</p>
+      <p class="wnever">Never on the website: hidden sections and readings, your notes on readings, the readings sandbox and other versions. No PDFs are uploaded.</p>
     </fieldset>
     <fieldset class="wgrp"><legend>Search engines</legend>
       ${chk('listed', 'Let search engines list the site', o.listed, 'Off: Google won’t show it, but anyone with its address can open it')}

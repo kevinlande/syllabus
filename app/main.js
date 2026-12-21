@@ -3,27 +3,35 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.05';
-import { render } from './render.js?v=2026-12-21.05';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-21.05';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.05';
-import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-21.05';
-import { importTex } from './importtex.js?v=2026-12-21.05';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-21.05';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.05';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.05';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.05';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.05';
-import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.05';
-import { loadLinden, onNeedLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.05';
-import { withImages } from './images.js?v=2026-12-21.05';
-import { zip } from './zip.js?v=2026-12-21.05';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.05';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.06';
+import { render } from './render.js?v=2026-12-21.06';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT } from './model.js?v=2026-12-21.06';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.06';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-21.06';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-21.06';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-21.06';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-21.06';
+import { exampleSyllabus } from './example.js?v=2026-12-21.06';
+import { drawHelp } from './help.js?v=2026-12-21.06';
+import { importTex } from './importtex.js?v=2026-12-21.06';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-21.06';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.06';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.06';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.06';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.06';
+import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.06';
+import { loadLinden, onNeedLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.06';
+import { withImages } from './images.js?v=2026-12-21.06';
+import { zip } from './zip.js?v=2026-12-21.06';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.06';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
 let D = null, S = null, snap = null, cur = memo.get('section', 'header'), zoom = memo.get('zoom', 'fit'), view = memo.get('view', 'both');
 let box = null, auth = null, drive = null, where = '';
+let welcome = false;   // the first page, over the syllabus that's open ("New syllabus…")
+let trial = false;     // the example course: nothing in it is saved unless it's kept
+const started = () => !!S && !welcome;
 
 // A message, with buttons for what can be done about it ([{ label, run }]); those stay longer, and
 // while the pointer or the keyboard is on them. The next change takes them away (toastDone).
@@ -107,7 +115,6 @@ function drawWebPane() {
   const show = !!(S && webOpen);
   document.body.classList.toggle('web', show);
   $('#webPane').hidden = !show;
-  $('#webBtn').disabled = !S; $('#webBtn').setAttribute('aria-pressed', String(show));
   if (!show) { $('#webPane').innerHTML = ''; return; }
   drawWebsite($('#webPane'), { S, changed, toast, close: () => setWeb(false), lookup: (k) => entryOf(k), onStatus: webDot });
   // (Linden's library gives the readings their journals and DOIs: loaded once, then drawn again)
@@ -115,18 +122,17 @@ function drawWebPane() {
     lindenTried = true; lindenLoad().then(() => { if (webOpen) drawWebPane(); }).catch(() => { /* the readings print as typed */ });
   }
 }
-// The Website button's dot: the published website is behind the syllabus.
+// Share's dot: the published website is behind the syllabus.
+let webBehind = false;
 function webDot() {
   clearTimeout(webDot.t);
   webDot.t = setTimeout(() => {
-    const b = $('#webBtn'), behind = !!(S && !snap && websiteBehind(S, (k) => entryOf(k)));
-    b.classList.toggle('dotted', behind);
-    b.title = behind ? 'The website has changes not yet published' : 'A course website made from this syllabus';
-    b.setAttribute('aria-label', behind ? 'Website (changes not yet published)' : 'Website');
+    webBehind = !!(S && !snap && !trial && websiteBehind(S, (k) => entryOf(k)));
+    const b = $('#shareBtn'); b.classList.toggle('dotted', webBehind);
+    if (webBehind) { b.title = 'The website has changes not yet published'; b.setAttribute('aria-label', 'Share (the website has changes not yet published)'); } else { b.removeAttribute('title'); b.removeAttribute('aria-label'); }
   }, 800);
 }
-function setWeb(v) { webOpen = v; drawWebPane(); if (!v) { if (drawPages.later) { drawPages.later = false; drawPages(); } else fitZoom(); $('#webBtn').focus(); } }
-$('#webBtn').addEventListener('click', () => { if (S) setWeb(!webOpen); });
+function setWeb(v) { webOpen = v; drawWebPane(); if (!v) { if (drawPages.later) { drawPages.later = false; drawPages(); } else fitZoom(); $('#shareBtn').focus(); } }
 
 // ---- the readings sandbox ----------------------------------------------------------------------
 let lindenTried = false;
@@ -146,8 +152,8 @@ function drawSandboxPane() {
   const sched = schedOf(), show = !!(S && !snap && sched && sbOpen() && S.pool && view !== 'page');
   document.body.classList.toggle('has-sb', show);
   $('#sbPane').hidden = !show;
-  const b = $('#sbBtn'); b.disabled = !S || !!snap; b.setAttribute('aria-pressed', String(!!(sched && sbOpen())));
-  b.textContent = 'Readings sandbox' + (sandboxCount(S) ? ` (${sandboxCount(S)})` : '');
+  const b = $('[data-act="sandbox"]');
+  if (b) { b.setAttribute('aria-pressed', String(!!(sched && sbOpen()))); b.nextElementSibling.textContent = sandboxCount(S) || ''; }
   if (!show) return;
   const ctx = { S, sched, changed, toast, close: () => { memo.set('sandbox', false); drawSandboxPane(); },
     linden: { count: lindenCount, search: searchLinden, match: matchEntry, load: lindenLoad } };
@@ -157,13 +163,12 @@ function drawSandboxPane() {
     lindenTried = true; lindenLoad().then(() => { if (!$('#sbPane').hidden) drawSandbox($('#sbPane'), ctx); }).catch(() => { /* offered again in the sandbox */ });
   }
 }
-$('#sbBtn').addEventListener('click', () => {
-  if (!S) return;
+function toggleSandbox() {
   const sched = S.sections.find((x) => x.kind === 'schedule');
-  if (!sched) { toast('Add a schedule section first.'); return; }
+  if (webOpen) setWeb(false);
   if (cur !== sched.id) { memo.set('sandbox', true); choose(sched.id); if (view === 'page') setView('both'); return; }
   memo.set('sandbox', !sbOpen()); drawSandboxPane();
-});
+}
 sandboxDrops($('#edPane'));
 
 // The editor's width: its right edge dragged (or the handle focused and ← →), kept for next time.
@@ -196,39 +201,69 @@ sandboxDrops($('#edPane'));
   });
   addEventListener('resize', () => { if (memo.get('edw', null)) set(memo.get('edw'), false); });
 }
-// One assignment on its own, as PDF or HTML (the buttons at the top of its form).
-$('#edPane').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-act="export"]'); if (!b || !S) return;
-  const x = S.sections.find((y) => y.id === cur && y.kind === 'assignment'); if (!x) return;
-  if (b.dataset.as === 'moodle') return popup(b, [
-    { label: 'Copy for Moodle', run: async () => toast(await copyForMoodle(x)
-      ? `Copied. In Moodle, click in the editor where it goes (for example, an Assignment’s Description) and paste. The title isn’t included: Moodle shows the activity’s name.`
-      : 'Couldn’t copy here. Try Download for Moodle instead.', 9000) },
-    ...(hasImages(x) ? [{ label: 'Copy without images, and download them', run: async () => {
-      const ok = await copyForMoodle(x, { named: true }), name = exportName(S, x) + ' images';
-      saveBlob(new Blob([zip(moodleImages(x).map((f) => ({ ...f, name: name + '/' + f.name })))], { type: 'application/zip' }), name + '.zip');
-      toast(ok ? 'Copied, with a marked place for each image, and saved the images in your Downloads. In Moodle, put each one in with the image button.' : 'Saved the images in your Downloads, but couldn’t copy the text here.', 10000);
-    } }] : []),
-    { label: 'Copy HTML code (for Moodle’s source view)', run: async () => toast(await copyMoodleCode(x)
-      ? 'Copied the HTML code. In Moodle’s editor, open the source code view (the <> button, or Tools › Source code), paste, then save.'
-      : 'Couldn’t copy here. Try Download for Moodle instead.', 9000) },
-    { label: 'Download for Moodle (.html)', run: () => {
-      const a = document.createElement('a'), name = exportName(S, x);
-      a.href = URL.createObjectURL(new Blob([moodleFile(x, name)], { type: 'text/html' })); a.download = name + ' (Moodle).html';
-      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      toast('Saved in your Downloads. Open it in a browser and copy, or upload it in Moodle as a File.', 7000);
-    } },
-  ]);
-  if (b.dataset.as === 'html') { downloadHtml(S, x); toast(`Saved “${x.title}” as a web page (.html) in your Downloads.`); }
-  else { printPdf(S, x); toast('In the print dialog, choose “Save as PDF”.', 6000); }
+// ---- sharing -----------------------------------------------------------------------------------
+// One assignment on its own.
+const AS = [
+  ['moodle', 'Copy for Moodle (eClass)', 'To paste into an activity’s description'],
+  ['code', 'Copy the HTML code', 'For Moodle’s source view'],
+  ['bare', 'Copy without the images, and download them', 'To put in Moodle one by one'],
+  ['file', 'Moodle file (.html)', 'To upload as a File'],
+  ['pdf', 'PDF', 'By way of the print window'],
+  ['html', 'Web page (.html)', 'For any other course site'],
+];
+async function shareAssignment(x, as) {
+  if (as === 'moodle') toast(await copyForMoodle(x)
+    ? 'Copied. In Moodle, click in the editor where it goes (for example, an Assignment’s Description) and paste. The title isn’t included: Moodle shows the activity’s name.'
+    : 'Couldn’t copy here. Try the Moodle file instead.', 9000);
+  if (as === 'code') toast(await copyMoodleCode(x)
+    ? 'Copied the HTML code. In Moodle’s editor, open the source code view (the <> button, or Tools › Source code), paste, then save.'
+    : 'Couldn’t copy here. Try the Moodle file instead.', 9000);
+  if (as === 'bare') {
+    const ok = await copyForMoodle(x, { named: true }), name = exportName(S, x) + ' images';
+    saveBlob(new Blob([zip(moodleImages(x).map((f) => ({ ...f, name: name + '/' + f.name })))], { type: 'application/zip' }), name + '.zip');
+    toast(ok ? 'Copied, with a marked place for each image, and saved the images in your Downloads. In Moodle, put each one in with the image button.' : 'Saved the images in your Downloads, but couldn’t copy the text here.', 10000);
+  }
+  if (as === 'file') {
+    const name = exportName(S, x);
+    saveBlob(new Blob([moodleFile(x, name)], { type: 'text/html' }), name + ' (Moodle).html');
+    toast('Saved in your Downloads. Open it in a browser and copy, or upload it in Moodle as a File.', 7000);
+  }
+  if (as === 'html') { downloadHtml(S, x); toast(`Saved “${x.title}” as a web page (.html) in your Downloads.`); }
+  if (as === 'pdf') { printPdf(S, x); toast('In the print dialog, choose “Save as PDF”.', 6000); }
+}
+function askAssignment(as, id = cur) {
+  const l = S.sections.filter((x) => x.kind === 'assignment');
+  if (!l.length) { toast('No assignment has instructions yet. Add some with “+ Instructions”, under the assignment table.'); return; }
+  const on = l.find((x) => x.id === id) || l[0], ways = AS.filter(([k]) => k !== 'bare' || l.some(hasImages));
+  dialog(`<h2 id="dlgH">Share an assignment</h2>
+    <label class="fld"><span>Assignment</span><select id="shWhich">${l.map((x) => `<option value="${esc(x.id)}" ${x === on ? 'selected' : ''}>${esc(plain(x.title) || 'Untitled')}</option>`).join('')}</select></label>
+    <fieldset class="ways1"><legend>As</legend>${ways.map(([k, t, sub]) => `<label class="wchk"><input type="radio" name="shAs" value="${k}" ${k === as ? 'checked' : ''}><span>${t}<small>${sub}</small></span></label>`).join('')}</fieldset>
+    <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b pri" data-x="yes">Share</button></div>`, (r) => {
+    if (r === 'yes') shareAssignment(l.find((x) => x.id === $('#shWhich').value), $('#sheet [name="shAs"]:checked').value);
+  });
+}
+$('#shareBtn').addEventListener('click', () => {
+  const n = snap ? 0 : listed().filter((y) => !y.ask).length;
+  menu($('#shareBtn'), $('#shareMenu'), [...(n ? [{ k: 'left', label: `${n} thing${n === 1 ? '' : 's'} left to fill in`, sub: 'Show them' }, '-'] : []),
+    { head: 'The whole syllabus' }, { k: 'print', label: 'Print or save as PDF', sub: /Mac/.test(navigator.platform) ? '⌘P' : 'Ctrl-P' },
+    ...(snap ? [] : [{ k: 'web', label: 'Website…', sub: webBehind ? 'Changes not yet published' : 'A page for the course, with its schedule and readings' }]),
+    '-', { head: 'One assignment' }, { k: 'as:moodle', label: 'Copy for Moodle (eClass)…' }, { k: 'as:pdf', label: 'PDF…' }, { k: 'as:html', label: 'Web page (.html)…' },
+    ...(snap ? [] : ['-', { k: 'json', label: 'Download the course file', sub: 'Every year of it, to back up or give a colleague' }])],
+  (k) => {
+    if (k === 'left') { leftOpen = true; memo.set('leftOpen', true); drawLeft(); ($('#left [data-left]') || $('#left button')).focus(); }
+    if (k === 'print') window.print();
+    if (k === 'web') setWeb(true);
+    if (k.startsWith('as:')) askAssignment(k.slice(3));
+    if (k === 'json') download(D, fileName(D).replace(/\.syllabus\.json$/, '.json'));
+  });
 });
 
 // ---- saving ----------------------------------------------------------------------------------
 let saveT = null, saving = null, dirty = false;
 const savedText = (t, cls = '') => { const e = $('#saved'); e.textContent = t; e.className = 'saved ' + cls; };
-function saveSoon() { dirty = true; savedText('Edited'); clearTimeout(saveT); saveT = setTimeout(saveNow, 1200); }
+function saveSoon() { if (trial) return; dirty = true; savedText('Edited'); clearTimeout(saveT); saveT = setTimeout(saveNow, 1200); }
 async function saveNow(force) {
-  if (!D || !box) return;
+  if (!D || !box || trial) return;
   if (saving) { await saving; if (!dirty) return; }
   clearTimeout(saveT); dirty = false;
   savedText('Saving…');
@@ -284,15 +319,15 @@ function setView(v) {
   if (S) drawSandboxPane();
 }
 function drawAll() {
-  const has = !!S;
+  const has = started();
   toastDone();
   $('#empty').hidden = has; $('#pagesBox').hidden = !has; $('#ptools').hidden = !has;
   document.body.classList.toggle('none', !has);
-  $('#printBtn').disabled = !has;
+  $('#shareBtn').disabled = !has;
+  if (!has) drawWelcome();
   crumbs();
-  document.title = has ? `${S.course.code || S.course.title || "Untitled"} — Syllabus` : "Syllabus";
-  $('#emptyWhere').textContent = box?.kind === 'drive' ? `Kept in your Google Drive, in “${APP_FOLDER}”.` : 'Kept in this browser. Sign in with Google to keep your syllabi in Drive.';
-  sidebar(); drawEditorPane(); drawSandboxPane(); drawPages(); drawWebPane(); webDot();
+  document.title = has ? `${S.course.code || S.course.title || 'Untitled'} — Syllabus` : 'Syllabus';
+  sidebar(); drawEditorPane(); drawSandboxPane(); drawPages(); drawWebPane(); webDot(); help();
 }
 function drawEditorPane() {
   if (!S) { $('#edPane').innerHTML = ''; return; }
@@ -306,29 +341,38 @@ async function drawPages() {
   if (!S) { $('#pages').innerHTML = ''; return; }
   if (webOpen) { drawPages.later = true; return; }   // (hidden behind the website panel: measured when it closes)
   await document.fonts.ready;
+  if (!S) return;
   const top = $('#pagesWrap').scrollTop;
   const r = render(S, $('#pages'));
+  const ex = drawPages.ex = snap ? null : withExamples(S);   // (measured without the examples)
+  if (ex) { render(ex.s, $('#pages')); markExamples(ex); }
+  over = r.over ? Math.max(1, Math.round(r.over / 15)) : 0;
   fitZoom(); $('#pagesWrap').scrollTop = top;
   markCurrent();
-  $('#status').innerHTML = `${r.pages} page${r.pages === 1 ? '' : 's'}.<br>` + (r.over
-    ? `<span class="warn">Page 1 runs over by about ${Math.max(1, Math.round(r.over / 15))} line${r.over > 22 ? 's' : ''}.</span> Hide a section or shorten the text.`
-    : '<span class="ok">Page 1 fits.</span>');
-  crumbs();
+  $('#status').innerHTML = `${r.pages} page${r.pages === 1 ? '' : 's'} · ${over ? `<span class="warn">page 1 runs over by about ${over} line${over === 1 ? '' : 's'}</span>` : 'page 1 fits'}${ex ? ' · grey text is an example, not printed' : ''}`;
+  crumbs(); drawLeft();
+}
+let over = 0;   // about how many lines page 1 runs over
+function markExamples({ secs, head }) {
+  const els = [...secs.flatMap((id) => [...document.querySelectorAll(`#pages [data-sec="${CSS.escape(id)}"]`)]),
+    ...head.map((k) => $('#pages .sheet').querySelector(k === 'title' ? '.top h1' : `.strip > div:nth-child(${k === 'ins' ? 1 : 2})`))];
+  for (const e of els) if (e) { e.classList.add('eg'); e.title = 'An example, not printed. Click to write yours.'; }
 }
 // The bar: course ▾ › offering ▾ › variant tabs; a snapshot's banner.
 function crumbs() {
-  const has = !!S;
-  $('#crumb').textContent = has ? (D.course.code || D.course.title || 'Untitled course') : 'No syllabus';
+  const has = started();
+  $('#crumb').textContent = has ? (D.course.code || D.course.title || 'Untitled course') : 'Courses';
   $('#offWrap').hidden = !has;
   if (!has) { $('#varTabs').hidden = true; $('#snapBar').hidden = true; document.body.classList.remove('snapping'); return; }
   const off = offeringOf(D), v = variantOf(off, D.at.v);
   $('#offName').textContent = termOf(off) + (D.offerings.length > 1 ? ` (${D.offerings.indexOf(off) + 1} of ${D.offerings.length})` : '');
   $('#varTabs').hidden = !off.variants.length || !!snap;
-  $('#varTabs').innerHTML = off.variants.map((x) => `<button data-v="${esc(x.id)}" aria-pressed="${x === v}" title="Variant ${esc(x.name)}">${esc(x.name)}</button>`).join('') + '<button data-v="+" aria-label="Add a variant" title="Add a variant">+</button>';
+  $('#varTabs').innerHTML = off.variants.map((x) => `<button data-v="${esc(x.id)}" aria-pressed="${x === v}" title="Version ${esc(x.name)}">${esc(x.name)}</button>`).join('') + '<button data-v="+" aria-label="Add a version" title="Add a version">+</button>';
   document.body.classList.toggle('snapping', !!snap);
-  $('#snapBar').hidden = !snap;
-  if (snap) $('#snapBar').innerHTML = `<span><b>Snapshot</b> “${esc(snap.name)}”, ${esc(snap.date)}${snap.variant ? ` (${esc(snap.variant)})` : ''}: as handed out, read only.</span>
-    <button class="b sm" data-s="json">Download .json</button><button class="b sm danger" data-s="del">Delete snapshot</button><button class="b sm pri" data-s="back">Back to editing</button>`;
+  $('#snapBar').hidden = !snap && !trial;
+  if (trial) $('#snapBar').innerHTML = '<span><b>An example</b>, to look around and try things in. Nothing here is saved.</span><button class="b sm" data-s="keep">Keep a copy</button><button class="b sm pri" data-s="leave">Close the example</button>';
+  if (snap) $('#snapBar').innerHTML = `<span><b>${esc(snap.name)}</b>, ${esc(snap.date)}${snap.variant ? ` (${esc(snap.variant)})` : ''}: a copy as handed out, read only.</span>
+    <button class="b sm" data-s="json">Download .json</button><button class="b sm danger" data-s="del">Delete this copy</button><button class="b sm pri" data-s="back">Back to editing</button>`;
 }
 // The pages' size: as chosen, or (Fit) as wide as the pane has room for, up to full size.
 let scale = 0, printing = false;
@@ -348,53 +392,154 @@ const markCurrent = () => document.querySelectorAll('#pages .hot').forEach((e) =
 const EYE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 const GRIP = '<svg width="10" height="14" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></g></svg>';
+const CHEV = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const CROSS = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+let kidsOpen = memo.get('kidsOpen', true);   // the instructions, under the assignment table
+// The sidebar is drawn again after every change: what has the keyboard keeps it (data-f names it).
+const sideFocus = (f) => { const e = f && $(`.side [data-f="${CSS.escape(f)}"]`); e?.focus({ preventScroll: true }); return !!e; };
+const keepFocus = (draw) => { const a = document.activeElement, f = a?.closest?.('.side') && a.dataset.f; draw(); if (f) sideFocus(f); };
 function sidebar() {
-  const list = $('#secList');
-  $('#addSecBtn').disabled = !S;
-  if (!S) { list.innerHTML = '<p class="note">Nothing yet.</p>'; $('#notes').innerHTML = ''; return; }
-  list.innerHTML = S.sections.map((x, i) => `<div class="nv ${x.hidden ? 'hid' : ''} ${x.id === cur ? 'on' : ''}" role="listitem" data-sec="${esc(x.id)}" data-i="${i}">
-    ${x.kind === 'header' ? '<span class="gsp"></span>' : `<button class="grip" draggable="true" data-sgrip aria-label="Move ${esc(x.title)} (drag, or ↑ ↓)" title="Drag to move (or ↑ ↓)">${GRIP}</button>`}
-    <button class="t" data-go="${esc(x.id)}" ${x.id === cur ? 'aria-current="true"' : ''}>${esc(x.kind === 'header' ? 'Course and instructor' : x.title || 'Untitled')}</button>
-    <span class="cnt">${sectionCount(x) || ''}</span>
-    <button class="eye" data-eye="${esc(x.id)}" aria-pressed="${!x.hidden}" aria-label="${x.hidden ? 'Show' : 'Hide'} ${esc(x.title)} on the page" title="${x.hidden ? 'Show' : 'Hide'} on the page">${x.hidden ? EYE_OFF : EYE}</button></div>`).join('');
-  const notes = S.importNotes || [];
-  $('#notes').innerHTML = notes.length ? `<div class="lbl">From the import</div><ul class="inotes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
+  if (!S) { $('#secList').innerHTML = ''; $('#left').innerHTML = ''; return; }
+  const { asg, kids, top } = treeOf(S), sched = S.sections.find((x) => x.kind === 'schedule');
+  const row = (x, group) => {
+    const kid = group === kids, id = esc(x.id), name = plain(nameOfSection(x)), n = sectionCount(x), i = group.indexOf(x);
+    return `<div class="nv${kid ? ' kid' : ''}${x.hidden ? ' hid' : ''}${x.id === cur ? ' on' : ''}${x === asg && kids.length ? ' par' : ''}" role="listitem" data-sec="${id}" ${kid ? `data-under="${esc(asg.id)}"` : ''} ${x.kind === 'header' || snap ? '' : 'draggable="true"'}>
+    ${x.kind === 'header' ? '<span class="gsp"></span>' : `<button class="grip" draggable="true" data-sgrip data-f="grip:${id}" aria-label="Move ${esc(name)}, ${i + 1} of ${group.length} (drag, or ↑ ↓)" title="Drag to move (or ↑ ↓)">${GRIP}</button>`}
+    <button class="t" data-go="${id}" data-f="go:${id}" title="${esc(name)}" ${x.id === cur ? 'aria-current="true"' : ''}>${esc(kid ? name.replace(/\s*\(\d+(\.\d+)?%\)$/, '') : name)}</button>
+    <span class="cnt">${x.kind === 'details' || !n || isEmpty(x) ? '' : n}</span>
+    <span class="nva">${x.kind === 'header' ? '' : `<button class="ic" data-smore="${id}" data-f="more:${id}" aria-haspopup="menu" aria-label="More for ${esc(name)}: move, delete" title="Move, delete">${MORE}</button>`}<button class="ic eye" data-eye="${id}" data-f="eye:${id}" aria-label="${x.hidden ? 'Show' : 'Hide'} ${esc(name)} on the page" title="${x.hidden ? 'Show' : 'Hide'} on the page">${x.hidden ? EYE_OFF : EYE}</button></span>
+    ${x === asg && kids.length ? `<button class="tw" data-act="kids" data-f="kids" aria-expanded="${kidsOpen}" aria-label="Instructions for each assignment" title="${kidsOpen ? 'Fold' : 'Show'} the instructions">${CHEV}</button>` : ''}</div>`;
+  };
+  const under = (x, label, rows) => `<div role="listitem"><div role="list" aria-label="${label}">${rows}</div></div>`;
+  keepFocus(() => {
+    $('#secList').innerHTML = top.map((x) => row(x, top)
+      + (x === asg && (kidsOpen || !kids.length) && (kids.length || !snap) ? under(x, 'Instructions for each assignment', kids.map((y) => row(y, kids)).join('') + (snap ? '' : `<div class="nv kid" role="listitem" data-under="${esc(x.id)}"><button class="t plus" data-act="newins" data-f="newins" aria-haspopup="menu" title="A section with the full text of an assignment">+ Instructions</button></div>`)) : '')
+      + (x === sched && !snap ? under(x, 'For the schedule', `<div class="nv kid" role="listitem" data-under="${esc(x.id)}"><button class="t" data-act="sandbox" data-f="sandbox" aria-pressed="${!!(schedOf() && sbOpen())}" title="Possible readings, to drag onto weeks">Readings sandbox</button><span class="cnt">${sandboxCount(S) || ''}</span></div>`) : '')).join('');
+  });
+  drawLeft();
+}
+
+// What's left (left.js): under the sections.
+let leftOpen = memo.get('leftOpen', true), fineOpen = false;
+const listed = () => whatsLeft(S, over).filter((y) => !isFine(S, y));
+function drawLeft() {
+  if (!S || snap) { $('#left').innerHTML = ''; return; }
+  const all = whatsLeft(S, over), now = all.filter((y) => !isFine(S, y)), fine = all.filter((y) => isFine(S, y)), ask = now.filter((y) => y.ask);
+  const item = (y, back) => { const id = esc(y.id), text = `${esc(y.what)}${y.sub ? `<small>${esc(y.sub)}</small>` : ''}`; return `<li>${y.go ? `<button class="g" data-left="${id}" data-f="left:${id}">${text}</button>` : `<span class="g">${text}</span>`}<button class="ic" data-${back ? 'unfine' : 'fine'}="${id}" data-f="fine:${id}" title="${back ? 'List it again' : 'That’s fine: don’t list it'}" aria-label="${back ? 'List again' : 'That’s fine, don’t list'}: ${esc(y.what)}">${back ? '↺' : CROSS}</button></li>`; };
+  keepFocus(() => {
+    $('#left').innerHTML = `<button class="wlh" data-act="left" data-f="left" aria-expanded="${leftOpen}">What’s left <span class="n${now.length ? '' : ' ok'}">${now.length || '✓'}</span></button>${!leftOpen ? '' : `<ul>${now.filter((y) => !y.ask).map((y) => item(y)).join('')}</ul>
+      ${ask.length ? `<div class="wlg">Worth a look</div><ul>${ask.map((y) => item(y)).join('')}</ul>` : ''}${now.length ? '' : '<p class="note">Nothing: it’s ready to share.</p>'}
+      ${fine.length ? `<button class="lnk" data-act="fine" data-f="fine" aria-expanded="${fineOpen}">${fine.length} marked fine</button>${fineOpen ? `<ul>${fine.map((y) => item(y, true)).join('')}</ul>` : ''}` : ''}`}`;
+  });
+}
+$('#left').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, all = whatsLeft(S, over);
+  if (d.act === 'left') { leftOpen = !leftOpen; memo.set('leftOpen', leftOpen); return drawLeft(); }
+  if (d.act === 'fine') { fineOpen = !fineOpen; return drawLeft(); }
+  if (d.left) return goTo(all.find((y) => y.id === d.left)?.go);
+  const id = d.fine || d.unfine, y = all.find((z) => z.id === id); if (!y) return;
+  const bs = [...$('#left').querySelectorAll('ul button.ic')], next = bs[bs.indexOf(b) + 1] || bs[bs.indexOf(b) - 1];
+  setFine(S, y, !!d.fine); changed({ soft: true });
+  sideFocus(next?.dataset.f) || sideFocus('fine') || sideFocus('left');
+});
+// To where something is missing: its section, its week, its field.
+const visible = (q) => [...$('#edPane').querySelectorAll(q)].find((e) => e.offsetParent !== null);
+function goTo(go) {
+  if (!go) return;
+  if (webOpen) setWeb(false);
+  if (go.page) { if (view === 'edit') setView('both'); $('#pagesWrap').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (view === 'page') setView('both');
+  const x = S.sections.find((y) => y.id === go.sec); if (!x) return;
+  if (go.week) openWeek(x, go.week);
+  choose(x.id, () => {
+    const [ti, wi] = (go.week || '').split('.'), row = go.week && `[data-l="terms.${ti}.weeks"][data-i="${wi}"]`;
+    let e;
+    if (row) { const w = x.terms[ti].weeks[wi]; e = !w.date ? visible(`${row} [data-p$=".date"]`) : !(w.topic || w.speaker || w.talk) ? visible(`${row} .wf [data-p$=".topic"], ${row} .wf [data-p$=".speaker"]`) : visible(`${row} [data-act="add"][data-what="reading"]`); e ||= visible(row); }
+    else e = (go.sel && visible(go.sel)) || visible('[data-s="first"]') || visible('.ef [data-act="add"]') || visible('.ef input, .ef button');
+    if (!e) return;
+    e.scrollIntoView({ block: 'center' });
+    const lit = e.closest('.erow, .fld') || e; lit.classList.add('flash'); setTimeout(() => lit.classList.remove('flash'), 1400);
+    if (e.nodeName === 'FIGURE') e.dispatchEvent(new MouseEvent('click', { bubbles: true })); else e.focus({ preventScroll: true });
+  });
 }
 function choose(id, then) {
-  cur = id; memo.set('section', id);
+  cur = id; if (!kidsOpen && treeOf(S).kids.some((x) => x.id === id)) kidsOpen = true; memo.set('section', id);
   sidebar(); drawEditorPane(); drawSandboxPane(); markCurrent();
   $('#edPane').scrollTop = 0;
   then?.();
 }
 
-// sidebar: choose, show/hide, drag or ↑/↓ to move
+// sidebar: choose, show/hide, and move or delete: by dragging a row, ↑ ↓ on its handle, or its ⋯ menu
 $('#secList').addEventListener('click', (e) => {
-  const eye = e.target.closest('[data-eye]');
-  if (eye) { const x = S.sections.find((y) => y.id === eye.dataset.eye); x.hidden = !x.hidden; changed({}); return; }
-  const go = e.target.closest('[data-go]');
-  if (go) {
-    choose(go.dataset.go);
-    if (view === 'edit') setView('both');
-    const el = document.querySelector(`#pages [data-sec="${CSS.escape(go.dataset.go)}"]`);
-    if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.eye) return hideSection(d.eye);
+  if (d.smore) return sectionMenu(b, d.smore, () => sideFocus('more:' + d.smore));
+  if (d.act === 'kids') { kidsOpen = !kidsOpen; memo.set('kidsOpen', kidsOpen); return sidebar(); }
+  if (d.act === 'sandbox') return toggleSandbox();
+  if (d.act === 'newins') return newInstructions(b);
+  if (d.go) {
+    if (webOpen) setWeb(false);
+    choose(d.go);
+    document.querySelector(`#pages [data-sec="${CSS.escape(d.go)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    sideFocus('go:' + d.go);
   }
 });
-function moveSection(from, to) {
-  if (to < 1 || to >= S.sections.length || from === to) return;   // the header stays first
-  S.sections.splice(to, 0, ...S.sections.splice(from, 1)); changed({ soft: true });
-  document.querySelector(`#secList [data-i="${to}"] [data-sgrip]`)?.focus();
+const quoted = (x) => `“${plain(nameOfSection(x))}”`;
+function hideSection(id, focus) { const x = S.sections.find((y) => y.id === id); x.hidden = !x.hidden; changed({ focus }); }
+function movedSection(r) { if (r) changed({ soft: true, ...(r === 'end' ? { toast: 'It now prints after the assignments’ instructions.', undo: true } : {}) }); }
+function deleteSection(id) {
+  const x = S.sections.find((y) => y.id === id), { kids, top } = treeOf(S), row = kids.includes(x) ? kids : top, i = row.indexOf(x), next = row[i + 1] || row[i - 1] || top[0];
+  const v = variantOf(offeringOf(D), D.at.v);
+  S.sections.splice(S.sections.indexOf(x), 1);
+  changed({ removed: id === cur, toast: `${quoted(x)} deleted${v ? ' from every version' : ''}.`, undo: true, undoTo: id === cur ? id : null });
+  sideFocus('go:' + next.id);
 }
-let sdrag = null;
-$('#secList').addEventListener('dragstart', (e) => { const g = e.target.closest('[data-sgrip]'); if (!g) return; sdrag = g.closest('.nv'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); try { e.dataTransfer.setDragImage(sdrag, 10, 14); } catch { /* fine */ } sdrag.classList.add('dragging'); });
-const sTarget = (e) => { const r = e.target.closest('.nv'); if (!sdrag || !r || r === sdrag) return null; const b = r.getBoundingClientRect(); return { r, after: e.clientY > b.top + b.height / 2 }; };
-$('#secList').addEventListener('dragover', (e) => { const t = sTarget(e); document.querySelectorAll('#secList .dropa,#secList .dropb').forEach((x) => x.classList.remove('dropa', 'dropb')); if (!t) return; e.preventDefault(); t.r.classList.add(t.after ? 'dropa' : 'dropb'); });
-$('#secList').addEventListener('drop', (e) => { const t = sTarget(e); if (!t) return; e.preventDefault(); const from = +sdrag.dataset.i; let to = +t.r.dataset.i + (t.after ? 1 : 0); if (to > from) to--; moveSection(from, to); });
-$('#secList').addEventListener('dragend', () => { sdrag?.classList.remove('dragging'); sdrag = null; document.querySelectorAll('#secList .dropa,#secList .dropb').forEach((x) => x.classList.remove('dropa', 'dropb')); });
-$('#secList').addEventListener('keydown', (e) => { const g = e.target.closest('[data-sgrip]'); if (!g || !/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault(); const i = +g.closest('.nv').dataset.i; moveSection(i, i + (e.key === 'ArrowUp' ? -1 : 1)); });
+function sectionMenu(btn, id, back) {
+  const x = S.sections.find((y) => y.id === id), move = (by) => () => { movedSection(stepSection(S, id, by)); back(); };
+  popup(btn, [{ label: x.hidden ? 'Show on the page' : 'Hide on the page', run: () => { hideSection(id); back(); } },
+    ...(canStep(S, id, -1) ? [{ label: 'Move up', run: move(-1) }] : []), ...(canStep(S, id, 1) ? [{ label: 'Move down', run: move(1) }] : []),
+    ...(x.kind === 'assignment' ? [{ label: 'Share this assignment…', run: () => askAssignment('moodle', id) }] : []),
+    { label: 'Delete section', danger: true, run: () => deleteSection(id) }]);
+}
+$('#edPane').addEventListener('click', (e) => { const b = e.target.closest('[data-act="secmore"]'); if (b) sectionMenu(b, cur, () => $('#edPane [data-act="secmore"]')?.focus()); });
+// Instructions for an assignment in the table that has none, or for something else.
+function newInstructions(btn) {
+  const { asg } = treeOf(S), places = placesOf(S), none = asg.groups.flatMap((g) => g.items).filter((it) => it.name?.trim() && it.ins !== null && !placeOf(it, places));
+  const make = (it) => { const was = cur, y = instructionsFor(S, it); kidsOpen = true; changed({ go: y.id, focus: it ? '.rte' : '[data-p="__title"]', toast: `${quoted(y)} added. It prints after the table and the schedule.`, undo: true, undoTo: was }); };
+  if (!none.length) return make(null);
+  popup(btn, [{ head: 'Instructions for' }, ...none.map((it) => ({ label: plain(it.name), run: () => make(it) })), { label: 'Something else…', run: () => make(null) }]);
+}
+let sdrag = null;   // the id of the section being dragged
+const undrop = () => document.querySelectorAll('#secList .dropa, #secList .dropb').forEach((x) => x.classList.remove('dropa', 'dropb'));
+$('#secList').addEventListener('dragstart', (e) => {
+  const r = e.target.closest('.nv[draggable="true"]'); if (!r) return;
+  sdrag = r.dataset.sec; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', '');
+  try { e.dataTransfer.setDragImage(r, 10, 14); } catch { /* fine */ }
+  r.classList.add('dragging');
+});
+// Where it would go: { id, after, el } (el: the row that shows the line). Instructions stay among instructions.
+function sTarget(e) {
+  const r = e.target.closest('.nv'); if (!sdrag || !r) return null;
+  const { kids } = treeOf(S), kid = kids.some((x) => x.id === sdrag), b = r.getBoundingClientRect(), under = r.dataset.under;
+  let id = r.dataset.sec, after = e.clientY > b.top + b.height / 2, el = r;
+  if (kid) { if (under !== treeOf(S).asg.id) return null; if (!id) { id = kids.at(-1).id; after = true; el = $(`#secList [data-sec="${CSS.escape(id)}"]`); } }
+  else {
+    if (under) { id = under; after = true; }
+    if (S.sections[0].id === id) after = true;   // (the header stays first)
+    if (after) el = [...document.querySelectorAll(`#secList [data-under="${CSS.escape(id)}"]`)].at(-1) || $(`#secList [data-sec="${CSS.escape(id)}"]`);
+  }
+  return id === sdrag ? null : { id, after, el };
+}
+$('#secList').addEventListener('dragover', (e) => { const t = sTarget(e); undrop(); if (!t) return; e.preventDefault(); t.el.classList.add(t.after ? 'dropa' : 'dropb'); });
+$('#secList').addEventListener('dragleave', (e) => { if (!$('#secList').contains(e.relatedTarget)) undrop(); });
+$('#secList').addEventListener('drop', (e) => { const t = sTarget(e), id = sdrag; undrop(); if (!t) return; e.preventDefault(); sdrag = null; movedSection(placeSection(S, id, t.id, t.after)); });
+$('#secList').addEventListener('dragend', () => { sdrag = null; undrop(); document.querySelectorAll('#secList .dragging').forEach((x) => x.classList.remove('dragging')); });
+$('#secList').addEventListener('keydown', (e) => { const g = e.target.closest('[data-sgrip]'); if (!g || !/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault(); movedSection(stepSection(S, g.closest('.nv').dataset.sec, e.key === 'ArrowUp' ? -1 : 1)); });
 
 // the page: a click chooses what was clicked (a week, a paragraph) in the editor
 $('#pages').addEventListener('click', (e) => {
   const hit = e.target.closest('[data-sec]'); if (!hit || e.target.closest('a')) return;
+  if (e.target.closest('.eg')) return goTo({ sec: hit.dataset.sec, sel: hit.dataset.sec !== 'header' ? (S.sections.find((x) => x.id === hit.dataset.sec)?.kind === 'schedule' ? '' : '.ef input, .ef textarea, .rte') : `[data-p="${e.target.closest('h1') ? 'course.code' : e.target.closest('.strip > :first-child') ? 'offering.instructor.name' : 'offering.meetings.time'}"]` });
   const w = e.target.closest('[data-w]'), b = e.target.closest('[data-i]'), a = e.target.closest('[data-a]');
   if (w) openWeek(S.sections.find((x) => x.id === hit.dataset.sec), w.dataset.w);
   choose(hit.dataset.sec, () => {
@@ -413,14 +558,14 @@ $('#pages').addEventListener('click', (e) => {
 
 // adding a section
 const NEW = {
-  text: ['Text', () => ({ kind: 'text', title: 'Text', text: '' })],
-  list: ['List', () => ({ kind: 'list', title: 'Learning objectives', items: [''] })],
-  policies: ['Policies', () => ({ kind: 'policies', title: 'Course policies', items: [{ title: '', text: '' }] })],
-  assignments: ['Assignments table', () => ({ kind: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })],
-  schedule: ['Schedule', () => ({ kind: 'schedule', title: 'Tentative schedule', lede: '', terms: [{ name: 'Fall Term', weeks: [] }] })],
-  scale: ['Grading scale', () => ({ kind: 'scale', title: 'Grading scale', text: '', rows: YORK_SCALE.map((r) => [...r]) })],
-  assignment: ['Assignment instructions', () => ({ kind: 'assignment', title: 'New assignment', blocks: [{ t: 'p', text: '' }] })],
-  details: ['Text with headings', () => ({ kind: 'details', title: 'More information', blocks: [{ t: 'p', text: '' }] })],
+  text: ['Text', 'A heading and a paragraph', () => ({ kind: 'text', title: 'Text', text: '' })],
+  list: ['List', 'Such as learning objectives', () => ({ kind: 'list', title: 'Learning objectives', items: [''] })],
+  policies: ['Policies', 'Each with a title', () => ({ kind: 'policies', title: 'Course policies', items: [{ title: '', text: '' }] })],
+  assignments: ['Assignment table', 'Names, due dates and weights', () => ({ kind: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })],
+  schedule: ['Schedule', 'Weeks, topics and readings', () => ({ kind: 'schedule', title: 'Tentative schedule', lede: '', terms: [{ name: 'Fall Term', weeks: [] }] })],
+  scale: ['Grading scale', 'York’s, to change as you like', () => ({ kind: 'scale', title: 'Grading scale', text: '', rows: YORK_SCALE.map((r) => [...r]) })],
+  assignment: ['Assignment instructions', 'The full text of one assignment', () => ({ kind: 'assignment', title: 'New assignment', blocks: [{ t: 'p', text: '' }] })],
+  details: ['Text with headings', 'Longer, with lists, tables and images', () => ({ kind: 'details', title: 'More information', blocks: [{ t: 'p', text: '' }] })],
 };
 function menu(btn, m, items, onPick) {
   if (!m.hidden) { m.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
@@ -436,19 +581,21 @@ function menu(btn, m, items, onPick) {
   document.addEventListener('pointerdown', out, true); document.addEventListener('keydown', key, true);
   m.onclick = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; close(); onPick(b.dataset.k); };
 }
-$('#addSecBtn').addEventListener('click', () => menu($('#addSecBtn'), $('#addSecMenu'), Object.entries(NEW).map(([k, [label]]) => ({ k, label })), (k) => {
-  const x = NEW[k][1](); x.id = newId(S, k); x.hidden = false;
-  const at = S.sections.findIndex((y) => y.id === cur);
-  S.sections.splice(at + 1, 0, x); cur = x.id; changed({});
+$('#addSecBtn').addEventListener('click', () => menu($('#addSecBtn'), $('#addSecMenu'), Object.entries(NEW).map(([k, [label, sub]]) => ({ k, label, sub })), (k) => {
+  const x = NEW[k][2](); x.id = newId(S, k); x.hidden = false;
+  addSection(S, x, cur); cur = x.id; memo.set('section', cur); if (k === 'assignment') kidsOpen = true;
+  changed({}); (visible('[data-p="__title"]') || visible('.ef [data-act="add"], .ef input'))?.focus();
 }));
 
 // ---- syllabi: open, import, blank, delete ---------------------------------------------------
-function blankSyllabus() {
-  const y = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
-  return normalize({ v: 1, dated: new Date().toISOString().slice(0, 10), course: { code: '', title: '', institution: 'York University' },
-    offering: { term: `Fall ${y}`, startYear: y, fullYear: false, website: '', instructor: { name: '', email: '', office: '' }, meetings: { time: '', room: '' } },
+const THIS_TERM = () => { const d = new Date(), m = d.getMonth(), y = d.getFullYear(); return m > 9 ? `Winter ${y + 1}` : m < 2 ? `Winter ${y}` : `Fall ${y}`; };
+function blankSyllabus({ code = '', title = '', term = THIS_TERM() } = {}) {
+  const y = +(/\d{4}/.exec(term)?.[0] || new Date().getFullYear()), fullYear = /full|year|\d{4}\s*-\s*\d/i.test(term), season = /winter|spring|summer|fall/i.exec(term)?.[0];
+  const names = fullYear ? ['Fall Term', 'Winter Term'] : [season ? `${season[0].toUpperCase()}${season.slice(1).toLowerCase()} Term` : ''];
+  return normalize({ v: 1, dated: new Date().toISOString().slice(0, 10), course: { code, title, institution: 'York University' },
+    offering: { term, startYear: y, fullYear, website: '', instructor: { name: '', email: '', office: '' }, meetings: { time: '', room: '' } },
     sections: [{ id: 'header', kind: 'header', title: 'Header' }, { id: 'description', kind: 'text', title: 'Course description', text: '' },
-      { id: 'objectives', kind: 'list', title: 'Learning objectives', items: [''] }, NEW.assignments[1](), NEW.policies[1](), NEW.schedule[1](), NEW.scale[1](), { ...NEW.assignment[1](), id: 'a-paper', title: 'Paper' }]
+      { id: 'objectives', kind: 'list', title: 'Learning objectives', items: [''] }, NEW.assignments[2](), NEW.policies[2](), { ...NEW.schedule[2](), terms: names.map((name) => ({ name, weeks: [] })) }, NEW.scale[2]()]
       .map((x) => ({ id: x.id || x.kind, ...x })),
     options: { schedule: { weeks: 'term', print: DEFAULT_PRINT.map((p) => ({ ...p })) } } });
 }
@@ -467,7 +614,7 @@ async function adopt(s, msg) {
       <div class="dlgb"><button class="b" data-x="new">A course of its own</button><button class="b pri" data-x="add">Add to ${esc(code)}</button></div>`, done));
     if (into === null) return;
   }
-  snap = null; cur = 'header';
+  snap = null; cur = 'header'; welcome = trial = false;
   try {
     if (into === 'add') {
       const r = await box.open(same.id); D = docFrom(r.s);
@@ -480,6 +627,7 @@ async function adopt(s, msg) {
     savedOk();
   } catch (e) { savedText('Not saved', 'warn'); toast('Couldn’t save it: ' + e.message); }
   drawAll(); if (msg) toast(msg, 6000);
+  return true;
 }
 async function openFile(file) {
   try {
@@ -489,7 +637,7 @@ async function openFile(file) {
     else if (/\.json$/i.test(file.name) || bytes[0] === 0x7b) {
       const j = JSON.parse(new TextDecoder().decode(bytes));
       s = j.v === 2 ? viewOf(docFrom(j)) : normalize(j);
-      if (j.v === 2) { if (dirty) await saveNow(); D = docFrom(j); S = viewOf(D); snap = null; cur = 'header'; resetUndo(); const r = await box.create(D); where = r.where; savedOk(); drawAll(); toast(`Opened ${file.name}: ${D.offerings.length} offering${D.offerings.length === 1 ? '' : 's'}.`); return; }
+      if (j.v === 2) { if (dirty) await saveNow(); D = docFrom(j); S = viewOf(D); snap = null; cur = 'header'; welcome = trial = false; resetUndo(); const r = await box.create(D); where = r.where; savedOk(); drawAll(); toast(`Opened ${file.name}: ${D.offerings.length} offering${D.offerings.length === 1 ? '' : 's'}.`); return; }
     } else s = await importDocx(bytes);
     if (!s.course || !s.sections) throw new Error('not a syllabus');
     const weeks = (s.sections.find((x) => x.kind === 'schedule')?.terms || []).reduce((a, t) => a + t.weeks.length, 0);
@@ -501,14 +649,46 @@ async function openId(id) {
   let old = false;
   try { const r = await box.open(id); old = r && r.s.v !== 2; D = r ? docFrom(r.s) : null; S = D ? viewOf(D) : null; where = r?.where || ''; }
   catch (e) { toast('Couldn’t open it: ' + e.message); return; }
-  snap = null;
+  snap = null; welcome = trial = false;
   if (old) setTimeout(saveSoon, 0);   // a stage-2 file: saved as a course file (and renamed)
   if (S && !S.sections.some((x) => x.id === cur)) cur = 'header';
   resetUndo(); savedText(S ? (box.kind === 'drive' ? 'In Drive' : 'In this browser') : ''); drawAll();
 }
 const pick = () => $('#fileIn').click();
-$('#emptyImport').addEventListener('click', pick);
-$('#emptyBlank').addEventListener('click', () => adopt(blankSyllabus(), 'A blank syllabus: start with the course and instructor.'));
+// ---- the first page: no syllabus yet, or "New syllabus…" ---------------------------------------
+const when = (t) => { const d = new Date(t), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(new Date()) - day(d)) / 86400000); return Number.isNaN(n) ? '' : n < 1 ? 'Edited today' : n < 2 ? 'Edited yesterday' : `Edited ${d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })}`; };
+async function drawWelcome() {
+  const inDrive = box?.kind === 'drive', back = S && welcome;
+  $('#empty').innerHTML = `${back ? `<button class="lnk back" data-w1="back">← Back to ${esc(S.course.code || S.course.title || 'your syllabus')}</button>` : ''}<h1 tabindex="-1">Start a syllabus</h1>
+    <p class="lead">Write it once: Syllabus lays out the pages, keeps the dates straight, and makes the PDF, the course website and next year’s version.</p>
+    <div class="ways"><section class="way"><h2>Bring in one you have</h2><p>It’s split into sections you can edit. The original isn’t changed.</p><div class="dz"><button class="b pri" data-w1="import">Choose a file…</button><span class="note">or drop it here: Word (.docx), LaTeX (.tex) or a Syllabus file</span></div></section>
+    <form class="way" id="newForm"><h2>Start a new one</h2><p>Leave out what you don’t know yet.</p><div class="g2"><label class="fld"><span>Course code</span><input id="nwCode" placeholder="PHIL 1000" autocomplete="off"></label><label class="fld"><span>Title</span><input id="nwTitle" placeholder="Introduction to Philosophy" autocomplete="off"></label></div><label class="fld"><span>Term</span><input id="nwTerm" value="${esc(THIS_TERM())}" autocomplete="off"></label><button class="b pri">Start</button></form></div>
+    <h2 class="oh">Or open</h2><div class="yours"><button data-w1="example"><b>An example</b><span>A made-up course, to look around and try things in</span></button></div>
+    <p class="note where">${inDrive ? `Kept in your Google Drive, in “${APP_FOLDER}”.` : 'Kept in this browser. <button class="lnk" data-w1="signin">Sign in with Google</button> to keep your syllabi in your Drive, on any computer.'}</p>`;
+  let files = []; try { files = await box.list(); } catch { /* the bar says what's wrong */ }
+  if (started() || $('#empty [data-w1^="open:"]')) return;
+  $('#empty .yours')?.insertAdjacentHTML('afterbegin', files.map((f) => `<button data-w1="open:${esc(f.id)}"><b>${esc(f.name)}</b><span class="r">${esc(when(f.modified))}</span></button>`).join(''));
+}
+$('#empty').addEventListener('click', (e) => {
+  const k = e.target.closest('[data-w1]')?.dataset.w1; if (!k) return;
+  if (k === 'back') return leaveWelcome();
+  if (k === 'import') pick();
+  if (k === 'example') openExample();
+  if (k === 'signin') $('#acctBtn').click();
+  if (k.startsWith('open:')) openId(k.slice(5));
+});
+$('#empty').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = (id) => $(id).value.trim(), f = { code: v('#nwCode'), title: v('#nwTitle'), term: v('#nwTerm') || undefined };
+  if (await adopt(blankSyllabus(f))) $(`#edPane [data-p="${!f.code ? 'course.code' : !f.title ? 'course.title' : 'offering.instructor.name'}"]`)?.focus();
+});
+function leaveWelcome() { welcome = false; drawAll(); $('#openBtn').focus(); }
+async function openWelcome() { if (webOpen) setWeb(false); welcome = true; drawAll(); $('#pagesWrap').scrollTop = 0; $('#empty h1').focus(); }
+async function openExample() {
+  if (dirty) await saveNow();
+  D = docFrom(exampleSyllabus()); S = viewOf(D); D.pool = S.pool = exampleSyllabus().pool; snap = null; cur = 'header'; welcome = false; trial = true;
+  resetUndo(); savedText(''); drawAll();
+}
 $('#fileIn').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); });
 $('#openBtn').addEventListener('click', async () => {
   const m = $('#openMenu');
@@ -516,16 +696,14 @@ $('#openBtn').addEventListener('click', async () => {
   let files = [];
   try { files = await box.list(); } catch (e) { toast('Couldn’t list your courses: ' + e.message); }
   menu($('#openBtn'), m, [{ head: box.kind === 'drive' ? `Courses in Drive › ${APP_FOLDER}` : 'Courses in this browser' },
-    ...files.map((f) => ({ k: 'open:' + f.id, label: f.name, on: f.id === box.id })),
+    ...files.map((f) => ({ k: 'open:' + f.id, label: f.name, on: f.id === box.id && !!S && !trial })),
     ...(files.length ? [] : [{ head: 'None yet' }]), '-',
-    { k: 'import', label: 'Import a syllabus…', sub: 'Word (.docx), LaTeX (.tex) or .json' }, { k: 'blank', label: 'Blank syllabus' },
-    ...(D ? ['-', { k: 'json', label: 'Download the course as .json' }, { k: 'delete', label: 'Delete this course…', danger: true }] : [])],
+    { k: 'new', label: 'New syllabus…', sub: 'Import one, or start from blank' },
+    ...(D && !trial && !welcome ? ['-', { k: 'delete', label: 'Delete this course…', danger: true }] : [])],
   async (k) => {
     if (k.startsWith('open:')) openId(k.slice(5));
-    if (k === 'import') pick();
-    if (k === 'blank') adopt(blankSyllabus(), 'A blank syllabus: start with the course and instructor.');
-    if (k === 'json') download(D, fileName(D).replace(/\.syllabus\.json$/, '.json'));
-    if (k === 'delete') dialog(`<h2 id="dlgH">Delete ${esc(fileName(D).replace(/\.syllabus\.json$/, ''))}?</h2><p>All ${D.offerings.length} of its offerings, with their variants and snapshots. ${box.kind === 'drive' ? 'It goes to Drive’s trash, where you can still restore it for 30 days.' : 'It’s removed from this browser and can’t be brought back. Download it as .json first to keep a copy.'}</p>
+    if (k === 'new') openWelcome();
+    if (k === 'delete') dialog(`<h2 id="dlgH">Delete ${esc(fileName(D).replace(/\.syllabus\.json$/, ''))}?</h2><p>All ${D.offerings.length} of its offerings, with their versions and kept copies. ${box.kind === 'drive' ? 'It goes to Drive’s trash, where you can still restore it for 30 days.' : 'It’s removed from this browser and can’t be brought back. To keep a copy, download the course file first (Share).'}</p>
       <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, async (x) => {
       if (x !== 'yes') return;
       clearTimeout(saveT); dirty = false;
@@ -547,48 +725,42 @@ function download(obj, name) {
 
 // ---- offerings, variants, snapshots -----------------------------------------------------------
 function refresh(o = {}) { S = viewOf(D); if (!S.sections.some((x) => x.id === cur)) cur = 'header'; if (o.undo !== false) remember(); drawAll(); saveSoon(); }
-function showChecks(title, items) {
-  dialog(`<h2 id="dlgH">${esc(title)}</h2>${items.length ? `<ul class="checks">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>Nothing to look at: weights add up, every week has a date and no reading is TBA.</p>'}
-    <div class="dlgb"><button class="b pri" data-x="ok">OK</button></div>`);
-}
 $('#offBtn').addEventListener('click', () => {
   const m = $('#offMenu');
   if (!m.hidden) return menu($('#offBtn'), m);
   const off = offeringOf(D), v = variantOf(off, D.at.v);
-  menu($('#offBtn'), m, [{ head: 'Offerings' },
+  menu($('#offBtn'), m, [{ k: 'next', label: 'Start next year’s from this one…', sub: 'A copy, with its dates moved a year on' }, '-', { head: 'This course' },
     ...D.offerings.map((o) => ({ k: 'off:' + o.id, label: termOf(o), on: o === off && !snap, sub: o.variants.length ? o.variants.map((x) => x.name).join(' · ') : '' })),
-    '-', { k: 'next', label: 'New offering from this one…', sub: 'Dates moved a year on' }, { k: 'check', label: 'Check this offering' },
-    '-', { head: 'Variants' }, { k: 'addv', label: off.variants.length ? 'Add a variant…' : 'Make variants…', sub: 'Per instructor or section' },
-    ...(v ? [{ k: 'renv', label: `Rename ${v.name}…` }, { k: 'delv', label: `Delete ${v.name}…`, danger: true }] : []),
-    '-', { head: 'Snapshots (as handed out)' },
-    ...off.snapshots.slice().reverse().map((x) => ({ k: 'snap:' + x.id, label: x.name, sub: x.date + (x.variant ? ' · ' + x.variant : ''), on: snap === x })),
-    { k: 'snap', label: 'Take a snapshot…' },
-    ...(D.offerings.length > 1 ? ['-', { k: 'deloff', label: 'Delete this offering…', danger: true }] : [])],
+    ...(off.snapshots.length ? ['-', { head: 'As handed out' }, ...off.snapshots.slice().reverse().map((x) => ({ k: 'snap:' + x.id, label: x.name, sub: x.date + (x.variant ? ' · ' + x.variant : ''), on: snap === x }))] : []),
+    '-', { k: 'snap', label: 'Keep a copy as handed out…', sub: 'Frozen, to look back at after later changes' },
+    ...(v ? ['-', { head: 'Versions of this syllabus' }, { k: 'addv', label: 'Add a version…', sub: 'For another instructor or section' }, { k: 'renv', label: `Rename ${v.name}…` }, { k: 'delv', label: `Delete ${v.name}…`, danger: true }]
+      : [{ k: 'addv', label: 'More than one instructor or section…', sub: 'Versions that share most of the syllabus' }]),
+    ...(D.offerings.length > 1 ? ['-', { k: 'deloff', label: `Delete ${termOf(off)}…`, danger: true }] : [])],
   async (k) => {
     if (k.startsWith('off:')) { snap = null; D.at = { o: k.slice(4), v: variantOf(offeringOf(D, k.slice(4)), null)?.id || null }; return refresh({ undo: false }); }
     if (k === 'next') {
-      snap = null;
-      const { off: n, checks } = newOffering(D); refresh();
-      showChecks(`New offering: ${termOf(n)}`, checks);
+      const was = termOf(off), term = await askName('Start next year’s', 'Term', nextTerm(was), 'Start it', `A copy of ${esc(was)}, with every date moved on 52 weeks, so classes stay on the same weekday. ${esc(was)} stays as it is.`);
+      if (!term) return;
+      snap = null; newOffering(D, term); leftOpen = true; memo.set('leftOpen', true); refresh();
+      toast(`${term} started. “What’s left”, under the sections, lists what to change.`, 8000);
     }
-    if (k === 'check') showChecks(`Check ${termOf(off)}${v ? ` (${v.name})` : ''}`, checksFor(S));
     if (k === 'addv') {
-      const first = off.variants.length ? null : await askName('Make variants', 'Name of this version', initials(S.offering.instructor?.name) || 'A', 'Next', 'Variants share the syllabus; each can have its own course and instructor details and its own copy of any section. First, name the version you have now.');
+      const first = off.variants.length ? null : await askName('More than one version', 'Name of this version', initials(S.offering.instructor?.name) || 'A', 'Next', 'For a course with several instructors or sections. Versions share the syllabus; each can have its own course and instructor details, and its own copy of any section. First, name the one you have now.');
       if (!off.variants.length && !first) return;
-      const name = await askName('Add a variant', 'Name of the new variant', '', 'Add', 'It starts as a copy of the one you’re on, e.g. another instructor’s section.');
+      const name = await askName('Add a version', 'Name of the new version', '', 'Add', 'It starts as a copy of the one you’re on, e.g. another instructor’s section.');
       if (!name) return;
       addVariant(D, name, first); refresh();
       toast(`${name} added. Its course and instructor details are its own; other sections are shared until you make one its own.`, 7000);
     }
-    if (k === 'renv') { const name = await askName('Rename variant', 'Name', v.name, 'Rename'); if (name) { v.name = name; refresh(); } }
-    if (k === 'delv') dialog(`<h2 id="dlgH">Delete ${esc(v.name)}?</h2><p>Its own details and sections go; shared sections stay with the others.${off.variants.length === 2 ? ' With one variant left, the offering has no variants again.' : ''} ⌘Z brings it back.</p>
+    if (k === 'renv') { const name = await askName('Rename version', 'Name', v.name, 'Rename'); if (name) { v.name = name; refresh(); } }
+    if (k === 'delv') dialog(`<h2 id="dlgH">Delete ${esc(v.name)}?</h2><p>Its own details and sections go; shared sections stay with the others.${off.variants.length === 2 ? ' With one left, there are no versions to choose from any more.' : ''} ⌘Z brings it back.</p>
       <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, (x) => { if (x === 'yes') { deleteVariant(D, v.id); refresh(); } });
     if (k === 'snap') {
-      const name = await askName('Take a snapshot', 'Name', 'Handed out', 'Take snapshot', `A frozen copy of ${esc(termOf(off))}${v ? ` (${esc(v.name)})` : ''} as it is now, to look back at after later changes.`);
-      if (name) { takeSnapshot(D, name); remember(); saveSoon(); toast(`Snapshot “${name}” taken.`); }
+      const name = await askName('Keep a copy as handed out', 'Name', 'Handed out', 'Keep it', `A frozen copy of ${esc(termOf(off))}${v ? ` (${esc(v.name)})` : ''} as it is now, to look back at after later changes.`);
+      if (name) { takeSnapshot(D, name); remember(); saveSoon(); toast(`“${name}” kept. It’s in the term’s menu.`); }
     }
     if (k.startsWith('snap:')) { snap = off.snapshots.find((x) => x.id === k.slice(5)); S = normalize(JSON.parse(JSON.stringify(snap.s))); drawAll(); }
-    if (k === 'deloff') dialog(`<h2 id="dlgH">Delete ${esc(termOf(off))}?</h2><p>This offering, with its variants and snapshots. ⌘Z brings it back.</p>
+    if (k === 'deloff') dialog(`<h2 id="dlgH">Delete ${esc(termOf(off))}?</h2><p>With its versions and kept copies. ⌘Z brings it back.</p>
       <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, (x) => {
       if (x !== 'yes') return;
       D.offerings.splice(D.offerings.indexOf(off), 1); D.at = { o: D.offerings.at(-1).id, v: D.offerings.at(-1).variants[0]?.id || null }; snap = null; refresh();
@@ -602,10 +774,13 @@ $('#varTabs').addEventListener('click', (e) => {
   D.at.v = b.dataset.v; refresh({ undo: false });
 });
 $('#snapBar').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-s]'); if (!b || !snap) return;
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  if (b.dataset.s === 'leave') { openId(); return; }
+  if (b.dataset.s === 'keep') { trial = false; box.create(D).then((r) => { where = r.where; savedOk(); drawAll(); toast('Kept, as a course of your own.'); }).catch((err) => { trial = true; toast('Couldn’t save it: ' + err.message); }); return; }
+  if (!snap) return;
   if (b.dataset.s === 'back') { snap = null; S = viewOf(D); drawAll(); }
   if (b.dataset.s === 'json') download(snap.s, `${D.course.code || 'syllabus'} ${termOf(offeringOf(D))} – ${snap.name}.json`.replace(/[\\/:*?"<>|]/g, '-'));
-  if (b.dataset.s === 'del') dialog(`<h2 id="dlgH">Delete the snapshot “${esc(snap.name)}”?</h2><p>⌘Z brings it back.</p><div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, (x) => {
+  if (b.dataset.s === 'del') dialog(`<h2 id="dlgH">Delete the copy “${esc(snap.name)}”?</h2><p>⌘Z brings it back.</p><div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, (x) => {
     if (x !== 'yes') return;
     const off = offeringOf(D); off.snapshots = off.snapshots.filter((y) => y !== snap); snap = null; refresh();
   });
@@ -624,7 +799,7 @@ function acct() {
   $('#acctBtn').title = on ? `Signed in${auth.email ? ' as ' + auth.email : ''}: syllabi are kept in Drive › ${APP_FOLDER}` : 'Sign in with Google to keep your syllabi in Drive';
 }
 async function useDrive(first) {
-  const local = D && box?.kind === 'local' ? D : null;
+  const local = D && !trial && box?.kind === 'local' ? D : null;
   if (dirty) await saveNow();
   box = makeDriveStorage(drive, memo); memo.set('drive', true); acct();
   savedText('Opening…');
@@ -654,11 +829,20 @@ $('#acctBtn').addEventListener('click', () => {
 $('#viewSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { setView(b.dataset.v); markCurrent(); } });
 $('#zoomSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-z]'); if (!b) return; zoom = b.dataset.z === 'fit' ? 'fit' : +b.dataset.z; memo.set('zoom', zoom); fitZoom(); });
 $('#undoBtn').addEventListener('click', () => undo());
-$('#printBtn').addEventListener('click', () => window.print());
+// ---- help ------------------------------------------------------------------------------------
+let helpOpen = false;
+function help() {
+  $('#help').hidden = !helpOpen; $('#helpBtn').setAttribute('aria-expanded', String(helpOpen));
+  if (helpOpen) drawHelp($('#help'), { has: (k) => started() && !snap && S.sections.some((x) => x.kind === k), close: () => setHelp(false),
+    go: (k) => { if (webOpen) setWeb(false); if (view === 'page') setView('both'); choose(S.sections.find((x) => x.kind === k).id); } });
+}
+function setHelp(v) { helpOpen = v; help(); (v ? $('#help [data-h="x"]') : $('#helpBtn')).focus(); }
+$('#helpBtn').addEventListener('click', () => setHelp(!helpOpen));
 window.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
-  if (mod && e.key === 'p' && S) { e.preventDefault(); window.print(); }
-  if (mod && e.key.toLowerCase() === 'z' && S) {
+  if (mod && e.key === 'p') { e.preventDefault(); if (started()) window.print(); }
+  if (e.key === 'Escape' && welcome && S && !helpOpen && $('#sheet').hidden && !document.querySelector('.menu:not([hidden])')) { leaveWelcome(); return; }
+  if (mod && e.key.toLowerCase() === 'z' && started()) {
     // In a field, the field's own undo first (Shift-⌘Z: redo); outside one, Syllabus's.
     if (e.target.closest?.('input,textarea') && !e.altKey) return;
     e.preventDefault(); undo(e.shiftKey);
@@ -668,8 +852,9 @@ window.addEventListener('keydown', (e) => {
 document.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); document.body.classList.add('dropping'); } });
 document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
 document.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (!f) return; e.preventDefault(); document.body.classList.remove('dropping'); openFile(f); });
-window.addEventListener('beforeprint', () => { printing = true; $('#pages').style.transform = 'none'; });
-window.addEventListener('afterprint', () => { printing = false; fitZoom(); });
+// (the grey examples aren't printed)
+window.addEventListener('beforeprint', () => { if (drawPages.ex && started()) render(S, $('#pages')); printing = true; $('#pages').style.transform = 'none'; });
+window.addEventListener('afterprint', () => { printing = false; if (drawPages.ex) drawPages(); else fitZoom(); });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fitZoom, 100); });
 
 // ---- start -----------------------------------------------------------------------------------

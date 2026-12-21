@@ -4,7 +4,7 @@
 //            undefined                       a guess, from the words of its name
 // Headings are matched without what's in brackets, so "(35%)" can change to "(40%)".
 
-import { plain } from './model.js?v=2026-12-21.05';
+import { plain, newId } from './model.js?v=2026-12-21.06';
 
 const bare = (t) => plain(t || '').replace(/\s*\(.*?\)/g, '').trim().toLowerCase();
 const words = (t) => [...new Set(bare(t).split(/[^\p{L}]+/u).filter((w) => w.length > 2 && !['and', 'the', 'for', 'per', 'min'].includes(w)).map((w) => w.slice(0, 5)))];
@@ -34,6 +34,14 @@ export function placeOf(it, places) {
 }
 export const linkTo = (p) => ({ s: p.x.id, h: p.i < 0 ? '' : p.text });
 export const placeName = (p) => (p.i < 0 ? plain(p.text) : `${plain(p.x.title || 'Untitled').replace(/\s*\(.*\)$/, '')} › ${plain(p.text)}`);
+
+// A section for the instructions of an assignment in the table (or of none), after the others.
+export function instructionsFor(s, it) {
+  const w = typeof it?.weight === 'number' ? ` (${it.weight}%)` : '', y = { id: newId(s, 'assignment'), kind: 'assignment', title: (plain(it?.name || '').trim() || 'New assignment') + w, hidden: false, blocks: [{ t: 'p', text: '' }] };
+  const last = s.sections.map((q) => q.kind).lastIndexOf('assignment'); s.sections.splice(last < 0 ? s.sections.length : last + 1, 0, y);
+  if (it) it.ins = { s: y.id, h: '' };
+  return y;
+}
 
 // ---- weights ------------------------------------------------------------------------------------
 const num = (w) => (typeof w === 'number' ? w : 0);

@@ -13,8 +13,8 @@
 // back. A variant's own sections (and its own course and instructor details) replace the
 // shared ones; adding, deleting or moving sections changes them for every variant.
 
-import { takeImages } from './images.js?v=2026-12-21.05';
-import { normalize, monthDay, readDue, looksDated, splitDetails } from './model.js?v=2026-12-21.05';
+import { takeImages } from './images.js?v=2026-12-21.06';
+import { normalize, monthDay, readDue, splitDetails } from './model.js?v=2026-12-21.06';
 
 export const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -123,34 +123,13 @@ export function shiftSyllabus(s, days) {
   s.dated = new Date().toISOString().slice(0, 10);
   return s;
 }
-// What to look at in a new offering.
-export function checksFor(s, from) {
-  const out = [];
-  const sch = s.sections.find((x) => x.kind === 'schedule');
-  if (from) out.push(`Dates moved 52 weeks on from ${from}, so each meeting keeps its weekday. Check the first meeting and the reading weeks against this year’s calendar; “Dates…” in the schedule sets a term’s dates again.`);
-  if (sch) {
-    const talks = sch.terms.flatMap((t) => t.weeks).filter((w) => w.kind === 'talk' || w.kind === 'prep');
-    if (talks.length && from) out.push(`${talks.length} talk or preparation weeks still name last year’s speakers.`);
-    const tba = sch.terms.flatMap((t) => t.weeks).filter((w) => w.tba).length;
-    if (tba) out.push(`${tba} week${tba === 1 ? '' : 's'} marked “Reading TBA”.`);
-    const undated = sch.terms.flatMap((t) => t.weeks).filter((w) => !w.date).length;
-    if (undated) out.push(`${undated} week${undated === 1 ? ' has' : 's have'} no date.`);
-  }
-  const a = s.sections.find((x) => x.kind === 'assignments');
-  if (a) {
-    const tot = a.groups.reduce((t, g) => t + (typeof g.weight === 'number' ? g.weight : g.items.reduce((u, it) => u + (typeof it.weight === 'number' ? it.weight : 0), 0)), 0);
-    if (tot !== 100) out.push(`Assignment weights add up to ${tot}%, not 100%.`);
-    const odd = a.groups.flatMap((g) => g.items).filter((it) => !it.dates?.length && looksDated(it.due));
-    if (odd.length) out.push(`Due dates not read as dates: ${odd.map((it) => `“${it.name}”`).join(', ')}.`);
-    if (from) out.push('Due dates moved with the schedule: check them against this year’s deadlines.');
-  }
-  if (from) out.push('Course website, office hours and room: still last year’s.');
-  return out;
-}
-export function newOffering(d) {
+// Named `term` if given. What came over from last year is listed in "What's left" (left.js), by options.from.
+export function newOffering(d, term) {
   const last = offeringOf(d);
   const s = clone(last.s), variants = clone(last.variants);
-  shiftSyllabus({ ...s, sections: s.sections }, 364);
+  shiftSyllabus(s, 364);
+  if (term) s.offering.term = term;
+  s.options = { ...s.options, from: termOf(last) }; delete s.options.fine;
   for (const v of variants) {
     v.id = rid('v');
     if (v.own.$details) { v.own.$details.term = s.offering.term; v.own.$details.startYear = s.offering.startYear; }
@@ -159,7 +138,7 @@ export function newOffering(d) {
   delete s.importNotes;
   const off = { id: rid('o'), s, variants, snapshots: [] };
   d.offerings.push(off); d.at = { o: off.id, v: variants[0]?.id || null };
-  return { off, checks: checksFor(view(d), termOf(last)) };
+  return off;
 }
 
 // An imported syllabus (model.js) as another offering of this course.

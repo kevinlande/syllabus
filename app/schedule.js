@@ -5,10 +5,10 @@
 //   revealWeek(sel)                       open the week a selector is about, before focusing in it
 // Which week is open, the assignment picker and the dates panel are kept here between drawings.
 
-import { esc, plain, monthDay, weekday, dateLabel, readDue } from './model.js?v=2026-12-21.05';
-import { weekNumbers, dueRow, dueRows, termOfRows, planTerm, applyPlan, moveWeek, closeGap } from './weeks.js?v=2026-12-21.05';
-import { printForm, wirePrint } from './printas.js?v=2026-12-21.05';
-import { field, select, addBtn, readingRow, popup, GRIP, X, MORE, INS } from './editor.js?v=2026-12-21.05';
+import { esc, plain, monthDay, weekday, dateLabel, readDue } from './model.js?v=2026-12-21.06';
+import { weekNumbers, dueRow, dueRows, termOfRows, planTerm, applyPlan, moveWeek, closeGap } from './weeks.js?v=2026-12-21.06';
+import { printForm, wirePrint } from './printas.js?v=2026-12-21.06';
+import { field, select, addBtn, readingRow, popup, GRIP, X, MORE, INS } from './editor.js?v=2026-12-21.06';
 
 const KINDS = { class: 'Class', prep: 'Preparation', talk: 'Talk', inclass: 'In class (presentations…)', off: 'No class' };
 const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];

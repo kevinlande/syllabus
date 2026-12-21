@@ -8,8 +8,8 @@
 //   "Assignment Details": headings, paragraphs, lists and boxed tips.
 // What it can't place is kept as a text section, so nothing is lost.
 
-import { docxLines } from './docx.js?v=2026-12-21.05';
-import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-21.05';
+import { docxLines } from './docx.js?v=2026-12-21.06';
+import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-21.06';
 
 export async function importDocx(bytes, { today = new Date() } = {}) {
   return importLines(await docxLines(bytes), { today });

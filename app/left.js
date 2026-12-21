@@ -1,0 +1,116 @@
+// What's left to do: everything missing from a syllabus, each with the place to fill it in; and the
+// grey examples the pages show where a section is still empty (on screen only).
+
+import { plain, monthDay } from './model.js?v=2026-12-21.06';
+import { totalOf, clashes, round } from './instructions.js?v=2026-12-21.06';
+import { needsAlt } from './figure.js?v=2026-12-21.06';
+import { nameOfSection } from './sections.js?v=2026-12-21.06';
+
+const filled = (v) => !!String(v ?? '').trim();
+const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
+const few = (l) => (l.length > 6 ? `${l.slice(0, 5).join(', ')} and ${l.length - 5} more` : l.join(', '));
+const HEAD = (s) => [[s.course.code, 'course code', 'course.code'], [s.course.title, 'course title', 'course.title'],
+  [s.offering.instructor?.name, 'instructor', 'offering.instructor.name'], [s.offering.instructor?.email, 'email', 'offering.instructor.email'],
+  [s.offering.instructor?.office, 'office hours', 'offering.instructor.office'], [s.offering.meetings?.time, 'meeting time', 'offering.meetings.time'], [s.offering.meetings?.room, 'room', 'offering.meetings.room']];
+
+export function isEmpty(x) {
+  if (x.kind === 'text') return !filled(x.text);
+  if (x.kind === 'list') return !x.items.some(filled);
+  if (x.kind === 'policies') return !x.items.some((p) => filled(p.text) || filled(p.title));
+  if (x.kind === 'assignments') return !x.groups.some((g) => filled(g.name) || g.items.some((it) => filled(it.name) || filled(it.due) || it.weight !== ''));
+  if (x.kind === 'schedule') return !x.terms.some((t) => t.weeks.length);
+  if (x.kind === 'assignment' || x.kind === 'details') return !x.blocks.some((b) => b.t === 'fig' || b.t === 'table' || filled(plain(b.text || '')));
+  return false;
+}
+
+// [{ id, what, sub, keys, ask, go }]
+//   ask    it may be fine as it is ("Worth a look")
+//   keys   what it's about (weeks, assignments…): marked fine, it isn't listed again until there's another
+//   go     { sec, sel (in the form), week: "term.week" } or { page: 1 }; none for a plain note
+// over: about how many lines page 1 runs over (0: it fits).
+export function whatsLeft(s, over = 0) {
+  const out = [], add = (id, what, sub, go, o = {}) => out.push({ id, what, sub: sub || '', go, ask: !!o.ask, keys: o.keys || [''] });
+  const at = (p) => ({ sec: 'header', sel: `[data-p="${p}"]` });
+  const miss = HEAD(s).filter(([v]) => !filled(v));
+  if (miss.length > 3) add('header', 'Course and instructor', `No ${miss.slice(0, 3).map((m) => m[1]).join(', ')} and ${miss.length - 3} more`, at(miss[0][2]), { keys: miss.map((m) => m[2]) });
+  else for (const [, n, p] of miss) add(p, `No ${n}`, '', at(p));
+
+  for (const x of s.sections) {
+    if (x.hidden || x.kind === 'header' || x.kind === 'scale') continue;
+    const n = plain(nameOfSection(x)), go = { sec: x.id };
+    if (isEmpty(x)) {
+      if (x.kind === 'schedule') add(x.id, 'The schedule has no dates yet', 'Set the first class, days and breaks', go);
+      else add(x.id, x.kind === 'assignment' ? `${n}: no instructions` : x.kind === 'assignments' ? 'No assignments yet' : `${n}: nothing yet`, '', { sec: x.id, sel: '.ef input, .ef textarea, .rte' });
+      continue;
+    }
+    if (x.kind === 'assignments') {
+      const its = x.groups.flatMap((g, gi) => g.items.map((it, i) => ({ it, sel: `[data-l="groups.${gi}.items"][data-i="${i}"]` }))).filter((y) => filled(y.it.name));
+      const tot = totalOf(x), first = (l, k) => ({ sec: x.id, sel: `${l[0].sel} [data-k="${k}"]` });
+      if (!tot && its.length) add('tot', 'The assignments have no weights yet', '', first(its, 'weight'));
+      else if (tot && tot !== 100) add('tot', `Weights add up to ${tot}%`, tot < 100 ? `${round(100 - tot)}% not given to anything` : `${round(tot - 100)}% too much`, its.length ? first(its, 'weight') : go, { keys: [String(tot)] });
+      const nd = its.filter((y) => !filled(y.it.due) && !y.it.dates?.length);
+      if (nd.length) add('due', nd.length === 1 ? `${plain(nd[0].it.name)}: no due date` : `${nd.length} assignments have no due date`, nd.length === 1 ? '' : few(nd.map((y) => plain(y.it.name))), first(nd, 'due'), { keys: nd.map((y) => y.it.name) });
+      const c = clashes(s, x);
+      if (c.length) add('clash', 'Weights disagree with the instructions', c.map((y) => `${plain(y.from)}, now ${y.n}%`).join('; '), { sec: x.id, sel: '[data-act="afix"]' }, { ask: true, keys: c.map((y) => y.from + y.n) });
+    }
+    if (x.kind === 'schedule') {
+      const all = x.terms.flatMap((t, ti) => t.weeks.map((w, wi) => ({ w, week: `${ti}.${wi}` })));
+      const list = (id, l, what, o) => { if (l.length) add(`${x.id}:${id}`, what(l.length), few(l.map((y) => (y.w.date ? monthDay(y.w.date) : y.w.topic || 'no date'))), { sec: x.id, week: l[0].week }, { ...o, keys: l.map((y) => y.w.date || y.w.topic || y.week) }); };
+      const meets = all.filter((y) => y.w.kind !== 'off');
+      list('nodate', all.filter((y) => !y.w.date), (k) => `${some(k, 'week')} with no date`);
+      list('topic', meets.filter((y) => ![y.w.topic, y.w.speaker, y.w.talk].some(filled)), (k) => `${some(k, 'week')} with no topic`);
+      list('tba', meets.filter((y) => y.w.tba && !y.w.readings?.length), (k) => `${some(k, 'reading')} to be announced`, { ask: true });
+      const guests = meets.filter((y) => filled(y.w.speaker));
+      if (s.options.from) list('guests', guests, (k) => `${some(k, 'week')} still ${k === 1 ? 'names' : 'name'} last year’s speakers`, { ask: true });
+    }
+    if (x.kind === 'assignment' || x.kind === 'details') {
+      const f = x.blocks.map((b, i) => ({ b, i })).filter(({ b }) => b.t === 'fig' && needsAlt(b));
+      if (f.length) add(`${x.id}:alt`, `${some(f.length, 'image')} with no description`, `In ${n}, for people who can’t see ${f.length === 1 ? 'it' : 'them'}`, { sec: x.id, sel: `.rte [data-bi="${f[0].i}"]` }, { keys: f.map((y) => y.b.img) });
+    }
+  }
+  // A new year's syllabus: what came over from the last one.
+  if (s.options.from) {
+    add('from:dates', 'Dates moved on 52 weeks', `From ${s.options.from}: check the first class, the breaks and the deadlines`, { sec: s.sections.find((x) => x.kind === 'schedule')?.id || 'header' }, { ask: true, keys: [s.options.from] });
+    add('from:details', 'Website, office hours and room', `Still from ${s.options.from}`, at('offering.website'), { ask: true, keys: [s.options.from] });
+  }
+  if (over) add('over', 'Page 1 runs over', `By about ${some(over, 'line')}. Hide a section or shorten the text.`, { page: 1 }, { ask: true });
+  for (const t of s.importNotes || []) {
+    const k = /email/i.test(t) ? 'email' : /^Week of/.test(t) ? 'schedule' : /due date/.test(t) ? 'assignments' : '', sec = s.sections.find((x) => x.kind === k);
+    add('import:' + t, t, 'From the import', k === 'email' ? at('offering.instructor.email') : sec ? { sec: sec.id } : null, { ask: true });
+  }
+  return out;
+}
+
+// ---- marked fine --------------------------------------------------------------------------------
+// options.fine = { id: keys }: not listed while it's about nothing more than what was marked.
+export const isFine = (s, y) => { const f = s.options.fine?.[y.id]; return !!f && y.keys.every((k) => f.includes(k)); };
+export function setFine(s, y, on = true) {
+  const f = (s.options.fine ??= {});
+  if (on) f[y.id] = y.keys; else delete f[y.id];
+  if (!Object.keys(f).length) delete s.options.fine;
+}
+
+// ---- grey examples ------------------------------------------------------------------------------
+// A copy of the syllabus with an example in each empty part, and where they are: { s, secs: [section
+// ids], head: ['title', 'ins', 'meet'] }; null when nothing is empty. A part marked fine stays empty.
+export function withExamples(s0) {
+  const fine = s0.options.fine || {}, secs = [], head = [];
+  const s = JSON.parse(JSON.stringify({ ...s0, pool: [] })), o = s.offering, off = (p) => (fine.header || []).includes(p) || fine[p];
+  if (!filled(s.course.code) && !filled(s.course.title) && !off('course.title')) { s.course.code = 'PHIL 1000'; s.course.title = 'Your course'; head.push('title'); }
+  if (!filled(o.instructor?.name) && !off('offering.instructor.name')) { o.instructor = { name: 'Your name', email: 'you@yorku.ca', office: 'Office and hours', ...clean(o.instructor) }; head.push('ins'); }
+  if (!filled(o.meetings?.time) && !filled(o.meetings?.room) && !off('offering.meetings.time')) { o.meetings = { time: 'Days and time', room: 'Room' }; head.push('meet'); }
+  const y = o.startYear || new Date().getFullYear(), winter = /winter/i.test(o.term), d = winter ? [`${y}-01-13`, `${y}-01-20`] : [`${y}-09-09`, `${y}-09-16`];
+  for (const x of s.sections) {
+    if (x.hidden || x.kind === 'details' || !isEmpty(x) || fine[x.id]) continue;
+    if (x.kind === 'text') x.text = 'What this part of the syllabus says. A paragraph is plenty.';
+    if (x.kind === 'text' && /descri/i.test(x.title)) x.text = 'What the course is about, and what students will do in it. A paragraph is plenty.';
+    if (x.kind === 'list') x.items = ['Explain the main positions on a question', 'Write a clear argumentative essay'];
+    if (x.kind === 'policies') x.items = [{ title: 'Late policy', text: 'What happens when work is late.' }, { title: 'Accommodations', text: 'How to ask, and who to ask.' }];
+    if (x.kind === 'assignments') { const it = (name, due, weight) => ({ name, due, dates: [], weight }); x.groups = [{ name: '', weight: '', items: winter ? [it('Short paper', 'Feb 12', 40), it('Final paper', 'Apr 9', 60)] : [it('Short paper', 'Oct 15', 40), it('Final paper', 'Dec 9', 60)] }]; }
+    if (x.kind === 'schedule') x.terms = [{ name: x.terms[0]?.name || '', weeks: [{ date: d[0], kind: 'class', topic: 'Introduction', readings: [] }, { date: d[1], kind: 'class', topic: 'First topic', readings: [{ a: 'Author', t: 'Title', y: 2020 }] }] }];
+    if (x.kind === 'assignment') x.blocks = [{ t: 'p', text: 'What to do, how long it should be, and how it’s marked.' }];
+    secs.push(x.id);
+  }
+  return secs.length || head.length ? { s, secs, head } : null;
+}
+const clean = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => filled(v)));

@@ -4,10 +4,10 @@
 //                                            what the editor's own handlers pass on (true: handled here)
 // A field shows the words as they print; while it's being edited, as they were typed.
 
-import { esc, plain, readDue, dueLabel, looksDated, newId } from './model.js?v=2026-12-21.05';
-import { placesOf, placeOf, placeName, linkTo, clashes, applyClashes, sumOf, totalOf, round, readWeight } from './instructions.js?v=2026-12-21.05';
-import { addBtn, field, popup, GRIP, MORE, INS } from './editor.js?v=2026-12-21.05';
-import { dueText } from './schedule.js?v=2026-12-21.05';
+import { esc, plain, readDue, dueLabel, looksDated } from './model.js?v=2026-12-21.06';
+import { instructionsFor, placesOf, placeOf, placeName, linkTo, clashes, applyClashes, sumOf, totalOf, round, readWeight } from './instructions.js?v=2026-12-21.06';
+import { addBtn, field, popup, GRIP, MORE, INS } from './editor.js?v=2026-12-21.06';
+import { dueText } from './schedule.js?v=2026-12-21.06';
 
 const ic = (d) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const BOX = '<path d="M3.5 10h17M8 2.8V7M16 2.8V7"/>';
@@ -126,9 +126,7 @@ export function wireAssign(host, s, x, onChange, put, gone) {
   };
 
   const write1 = (it, back) => {   // a section for its instructions, after the others
-    const w = typeof it.weight === 'number' ? ` (${it.weight}%)` : '', y = { id: newId(s, 'assignment'), kind: 'assignment', title: (plain(it.name || '').trim() || 'New assignment') + w, hidden: false, blocks: [{ t: 'p', text: '' }] };
-    const last = s.sections.map((q) => q.kind).lastIndexOf('assignment'); s.sections.splice(last < 0 ? s.sections.length : last + 1, 0, y);
-    it.ins = { s: y.id, h: '' };
+    const y = instructionsFor(s, it);
     onChange({ go: y.id, row: back, focus: '.rte', toast: `“${y.title}” has a section for its instructions. It’s printed after the table and the schedule.`, undoTo: x.id, undo: back });
   };
   const click = (act, b) => {

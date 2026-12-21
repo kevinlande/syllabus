@@ -5,14 +5,14 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-21.05';
-import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-21.05';
-import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-21.05';
-import { assignForm, wireAssign } from './assign.js?v=2026-12-21.05';
-import { YORK_SCALE } from './import.js?v=2026-12-21.05';
-import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-21.05';
-import { richEditor } from './rich.js?v=2026-12-21.05';
-import { rid } from './course.js?v=2026-12-21.05';
+import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-21.06';
+import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-21.06';
+import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-21.06';
+import { assignForm, wireAssign } from './assign.js?v=2026-12-21.06';
+import { YORK_SCALE } from './import.js?v=2026-12-21.06';
+import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-21.06';
+import { richEditor } from './rich.js?v=2026-12-21.06';
+import { rid } from './course.js?v=2026-12-21.06';
 
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
 export const GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></g></svg>';
@@ -136,7 +136,7 @@ function details(x, s) {
   const asg = x.kind === 'assignment';
   return `<div class="rtwrap" data-rich></div>
   ${asg ? `<div class="grid2 asgopts">${field('Heading above all the assignments', '__ahead', s.options.assignHeading, { ph: 'Assignment details', hint: 'Printed once, before the first assignment. Empty: none.' })}</div>` : ''}
-  <p class="hint">${asg ? 'The assignment’s title is the section title above; export it on its own with PDF or HTML at the top. ' : ''}Write as in a word processor: <b>⌘B</b> bold, <b>⌘I</b> italic, <b>⌘K</b> link, <b>Tab</b> / <b>Shift-Tab</b> to indent a list item. Starting a paragraph with <code>#</code>, <code>##</code>, <code>-</code>, <code>1.</code>, <code>(a)</code> or <code>&gt;</code> and a space makes a heading, list or tip. Click a paragraph on the page to find it here.</p>`;
+  <p class="hint">${asg ? 'The assignment’s title is the section title above; <b>Share</b> gives it on its own, for Moodle or as a PDF. ' : ''}Write as in a word processor: <b>⌘B</b> bold, <b>⌘I</b> italic, <b>⌘K</b> link, <b>Tab</b> / <b>Shift-Tab</b> to indent a list item. Starting a paragraph with <code>#</code>, <code>##</code>, <code>-</code>, <code>1.</code>, <code>(a)</code> or <code>&gt;</code> and a space makes a heading, list or tip. Click a paragraph on the page to find it here.</p>`;
 }
 
 // ---- drawing and editing -------------------------------------------------------------------
@@ -148,13 +148,12 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   const titleF = x.kind === 'header' || x.kind === 'schedule' || x.kind === 'assignments' ? '' : field('Section title', '__title', x.title, { wide: true });
   const body = { header: () => header(s), text: () => text(x), list: () => list(x), assignments: () => assignForm(s, x), policies: () => policies(x), schedule: () => scheduleForm(s, x), scale: () => scale(x), details: () => details(x, s), assignment: () => details(x, s) }[x.kind]?.() || '<p class="hint">This section has no form yet.</p>';
   const vnote = !vctx ? '' : vctx.owns
-    ? `<div class="vnote own">Only in <b>${esc(vctx.name)}</b>: edits here don’t change the other variants. <button class="b sm" data-act="share">Use the shared version</button></div>`
-    : `<div class="vnote">Shared by every variant: edits here change them all. <button class="b sm" data-act="own">Make it ${esc(vctx.name)}’s own</button></div>`;
+    ? `<div class="vnote own">Only in <b>${esc(vctx.name)}</b>: edits here don’t change the other versions. <button class="b sm" data-act="share">Use the shared version</button></div>`
+    : `<div class="vnote">Shared by every version: edits here change them all. <button class="b sm" data-act="own">Make it ${esc(vctx.name)}’s own</button></div>`;
   host.innerHTML = `<div class="ehead"><h2>${esc(x.kind === 'header' ? 'Course and instructor' : x.title)}</h2>
     ${x.kind === 'schedule' ? '<button class="b sm" data-act="schset" aria-controls="schSet" title="How readings print, week numbers, section title">Settings</button>' : x.kind === 'assignments' ? '<button class="b sm" data-act="aset" aria-controls="asgSet" title="Section title, note beside the heading">Settings</button>' : ''}
-    <button class="b sm" data-act="hide">${x.hidden ? 'Show on the page' : 'Hide on the page'}</button>
-    ${x.kind === 'assignment' ? `<span class="xgrp" role="group" aria-label="Export this assignment"><button class="b sm" data-act="export" data-as="pdf" title="This assignment alone, ready to save as a PDF">PDF</button><button class="b sm" data-act="export" data-as="html" title="This assignment alone, as a web page (.html) for a course site">HTML</button><button class="b sm" data-act="export" data-as="moodle" aria-haspopup="menu" title="This assignment, ready to paste into Moodle (eClass)">Moodle <span aria-hidden="true">▾</span></button></span>` : ''}
-    ${x.kind === 'header' ? '' : '<button class="b sm danger" data-act="delsec">Delete section</button>'}</div>
+    ${x.kind === 'header' ? '' : `<button class="ic" data-act="secmore" aria-haspopup="menu" aria-label="More for this section: hide, move, delete" title="Hide, move, delete">${MORE}</button>`}</div>
+    ${x.hidden ? '<p class="hidnote">Hidden: it isn’t on the page. <button class="lnk" data-act="hide">Show it</button></p>' : ''}
     ${x.kind === 'assignment' && s.sections.some((y) => y.kind === 'assignments') ? '<button class="lnk aback" data-act="aback">← Assignments table</button>' : ''}${vnote}${titleF}<div class="ef">${body}</div>`;
   host.dataset.sec = secId;
   const rw = host.querySelector('[data-rich]');
@@ -260,7 +259,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
       return vctx.setOwn(act === 'own');
     }
     if (act === 'aback') return onChange({ visit: s.sections.find((y) => y.kind === 'assignments').id, from: x.id });
-    if (act === 'hide') { x.hidden = !x.hidden; return onChange({ focus: '[data-act="hide"]' }); }
+    if (act === 'hide') { x.hidden = !x.hidden; return onChange({ focus: '[data-act="secmore"]' }); }
     if (act === 'note') { const np = b.dataset.np; openNote = openNote === np ? null : np; return onChange({ focus: openNote ? `[data-p="${np}.note"]` : null, look: true }); }
     if (act === 'notedone') { const np = openNote; openNote = null; return onChange({ look: true, focus: `[data-np="${np}"], ${rowSel(np)}` }); }
     if (act === 'ins' && r) return put(r.dataset.l, +r.dataset.i + 1, b.dataset.what);
@@ -276,7 +275,6 @@ export function drawEditor(host, s, secId, onChange, vctx) {
       l.splice(i, 1); it.id ??= rid('r'); s.pool.unshift(it); openNote = null;
       return onChange({ toast: `${it.a || it.raw || 'The reading'} is back in the sandbox.`, focus: l.length ? `[data-l="${r.dataset.l}"][data-i="${Math.min(i, l.length - 1)}"] > [data-grip]` : `[data-act="add"][data-l="${r.dataset.l}"]` });
     }
-    if (act === 'delsec') { s.sections.splice(s.sections.indexOf(x), 1); return onChange({ removed: true, focus: '[data-act="hide"]', toast: `“${x.title || 'Untitled'}” deleted${vctx ? ' from every variant' : ''}.`, undo: '[data-act="hide"]', undoTo: x.id }); }
     if (act === 'del' && r) {
       const l = r.dataset.l, i = +r.dataset.i, A = getAt(root, l); A.splice(i, 1);
       const name = b.getAttribute('aria-label').replace(/^Delete /, '');
