@@ -5,9 +5,10 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, parseDates, readingText, plain, splitAt } from './model.js?v=2026-12-21.01';
-import { readingOf, YORK_SCALE } from './import.js?v=2026-12-21.01';
-import { richEditor } from './rich.js?v=2026-12-21.01';
+import { esc, readDue, dueLabel, looksDated, monthDay, readingText, plain, splitAt } from './model.js?v=2026-12-21.02';
+import { moveWeek, insertWeek, closeGap, nextDate, weekly, meetingsAWeek, firstClass } from './weeks.js?v=2026-12-21.02';
+import { readingOf, YORK_SCALE } from './import.js?v=2026-12-21.02';
+import { richEditor } from './rich.js?v=2026-12-21.02';
 
 const KINDS = { class: 'Class', prep: 'Preparation', talk: 'Talk', inclass: 'In class (presentations…)', off: 'No class' };
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
@@ -49,7 +50,10 @@ const field = (label, p, v, { type = 'text', wide, ph = '', kind = '', area, row
 };
 const check = (label, p, v) => `<label class="chk"><input type="checkbox" data-p="${esc(p)}" data-t="bool" ${v ? 'checked' : ''}> ${esc(label)}</label>`;
 const select = (label, p, v, opts) => { const id = 'f' + ++uid; return `<label class="fld" for="${id}"><span>${esc(label)}</span><select id="${id}" data-p="${esc(p)}">${Object.entries(opts).map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`; };
-const row = (l, i, inner, cls = '', name = 'row') => `<div class="erow ${cls}" data-l="${esc(l)}" data-i="${i}"><button class="grip" data-grip draggable="true" aria-label="Move ${esc(name)} (drag, or ↑ ↓)" title="Drag to move (or focus and press ↑ ↓)">${GRIP}</button><div class="ebody">${inner}</div><button class="del" data-act="del" aria-label="Delete ${esc(name)}" title="Delete">${X}</button></div>`;
+const MORE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+// Rows with a name in ADDS can be added anywhere and duplicated: the ⋯ menu, and (with a mouse) a + between rows.
+const ADDS = ['week', 'assignment', 'group', 'policy', 'item', 'grade'];
+const row = (l, i, inner, cls = '', name = 'row') => `<div class="erow ${cls}" data-l="${esc(l)}" data-i="${i}"><button class="grip" data-grip draggable="true" aria-label="Move ${esc(name)} (drag, or ↑ ↓)" title="Drag to move (or focus and press ↑ ↓)">${GRIP}</button><div class="ebody">${inner}</div><button class="del" data-act="del" aria-label="Delete ${esc(name)}" title="Delete">${X}</button>${ADDS.includes(name) ? `<button class="more" data-act="more" data-what="${name}" aria-haspopup="menu" aria-label="More for this ${name}: add, duplicate" title="Add above or below, duplicate">${MORE}</button><button class="ins" data-act="ins" data-what="${name}" tabindex="-1" aria-hidden="true" title="Add ${name === 'assignment' || name === 'item' ? 'an' : 'a'} ${name} here"><span>+</span></button>` : ''}</div>`;
 const addBtn = (l, what, label) => `<button class="b sm add" data-act="add" data-l="${esc(l)}" data-what="${what}">+ ${esc(label)}</button>`;
 const weightText = (w) => (typeof w === 'number' ? w + '%' : w ?? '');
 export const readingLine = (r) => (r.rec ? '[Rec] ' : '') + (r.a && r.t ? readingText(r).replace(/\*/g, '') : r.raw || '');
@@ -105,16 +109,26 @@ function list(x) {
   return `<div class="rows">${x.items.map((t, i) => row('items', i, field(`Item ${i + 1}`, `items.${i}`, t, { area: true, rows: 2, wide: true }), '', 'item')).join('')}</div>${addBtn('items', 'item', 'Item')}<p class="hint">Printed as (1) … (2) … after the heading. ${mdHint}.</p>`;
 }
 
+const CAL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>';
+// Under an assignment: the due date as it was read, or what stops it from being one.
+function dueNote(it) {
+  if (it.dates?.length > 1 && it.seq) return `${esc(dueLabel(it))}. <span class="warnt">Only one date can go in the schedule.</span>`;
+  if (it.dates?.length) return `Due ${esc(dueLabel(it))}`;
+  if (looksDated(it.due)) return '<span class="warnt">Not read as a date: try “Oct 9” or “Nov 25 / Dec 2”.</span>';
+  if (it.seq) return '<span class="warnt">Needs a date to go in the schedule.</span>';
+  return '';
+}
+
 function assignments(x) {
   return `${field('Note beside the heading', 'note', x.note, { wide: true, ph: 'e.g. * = submitted on eClass' })}
   <div class="rows">${x.groups.map((g, gi) => row('groups', gi, `<div class="grp">
       <div class="grid2">${field('Group', `groups.${gi}.name`, g.name, { ph: 'e.g. Fall term, or Participation' })}${field('Group weight', `groups.${gi}.weight`, weightText(g.weight), { kind: 'weight', ph: 'e.g. 20%, or leave empty' })}</div>
       <div class="rows items">${g.items.map((it, ii) => row(`groups.${gi}.items`, ii, `<div class="itm">
         ${field('Assignment', `groups.${gi}.items.${ii}.name`, it.name)}
-        ${field('Due', `groups.${gi}.items.${ii}.due`, it.due, { kind: 'due', ph: 'Oct 9, W 9am, Once' })}
+        <div class="duef">${field('Due', `groups.${gi}.items.${ii}.due`, it.due, { kind: 'due', ph: 'Oct 9, W 9am, Once' })}<button type="button" class="calb" data-act="cal" aria-label="Choose the due date in a calendar" title="Choose in a calendar">${CAL}</button><input type="date" class="calin" data-cal tabindex="-1" aria-hidden="true" value="${esc(it.dates?.[0] || '')}"></div>
         ${field('Weight', `groups.${gi}.items.${ii}.weight`, weightText(it.weight), { kind: 'weight', ph: '%, req' })}
         <div class="chks">${check('Due date in the schedule', `groups.${gi}.items.${ii}.seq`, it.seq)}${check('Marked *', `groups.${gi}.items.${ii}.star`, it.star)}${check('Indented', `groups.${gi}.items.${ii}.sub`, it.sub)}</div>
-        ${it.due && !it.dates?.length && /\d/.test(it.due) && /^[A-Z][a-z]{2}/.test(it.due) ? '<small class="warnt">Not read as a date (try “Oct 9” or “Nov 25 / Dec 2”).</small>' : ''}
+        <small class="readas" data-read>${dueNote(it)}</small>
       </div>`, 'sub', 'assignment')).join('')}</div>
       ${addBtn(`groups.${gi}.items`, 'assignment', 'Assignment')}
     </div>`, 'group', 'group')).join('')}</div>
@@ -130,12 +144,12 @@ function policies(x) {
 function schedule(s, x) {
   return `${field('Note beside the heading', 'lede', x.lede, { wide: true, area: true, rows: 2 })}
   ${x.terms.map((t, ti) => `<div class="term">
-    <div class="termh">${field('Term', `terms.${ti}.name`, t.name, { ph: 'Fall Term' })}<button class="b sm" data-act="weekly" data-i="${ti}" title="Each week a week after the one before, from the first week’s date">Set dates weekly</button><button class="b sm" data-act="delterm" data-i="${ti}">Delete term</button></div>
+    <div class="termh">${field('Term', `terms.${ti}.name`, t.name, { ph: 'Fall Term' })}<button class="b sm" data-act="weekly" data-i="${ti}" title="From the first week’s date: a week apart, or in the first week’s pattern if it has more than one meeting">Set dates weekly</button><button class="b sm" data-act="delterm" data-i="${ti}">Delete term</button></div>
     <div class="rows">${t.weeks.map((w, wi) => row(`terms.${ti}.weeks`, wi, week(w, `terms.${ti}.weeks.${wi}`), 'wk', 'week')).join('')}</div>
     ${addBtn(`terms.${ti}.weeks`, 'week', 'Week')}
   </div>`).join('')}
   <button class="b sm" data-act="addterm">+ Term</button>
-  <p class="hint">Moving a week moves what happens in it; the dates stay where they are. Readings move between weeks by their handles (↑ ↓ past the first or last goes to the next week). Type or paste a reading as <i>Author, “Title” (year)</i>; Return adds another. Drag readings in from the sandbox on the right; the eye hides one from the page, the speech bubble keeps a note only you see.</p>`;
+  <p class="hint">Moving a week moves what happens in it; the dates, and weeks with no class, stay where they are. For a class that meets more than once a week, add a row for each meeting: they share a week number. Readings move between weeks by their handles (↑ ↓ past the first or last goes to the next week). Type or paste a reading as <i>Author, “Title” (year)</i>; Return adds another. Drag readings in from the sandbox on the right; the eye hides one from the page, the speech bubble keeps a note only you see.</p>`;
 }
 const wd = (iso) => (iso ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(iso + 'T12:00:00Z').getUTCDay()] : '');
 function week(w, p) {
@@ -144,7 +158,7 @@ function week(w, p) {
     : k === 'prep' ? field('Preparation for', p + '.speaker', w.speaker, { ph: 'speaker' }) : field('Topic', p + '.topic', w.topic, { wide: true });
   const rs = w.readings || [];
   return `<div class="wkf">
-    ${field('Date' + (w.date ? ` (${wd(w.date)})` : ''), p + '.date', w.date, { type: 'date' })}${field('Second date (if two)', p + '.also', w.also, { type: 'date' })}
+    ${field('Date' + (w.date ? ` (${wd(w.date)})` : ''), p + '.date', w.date, { type: 'date' })}${field('Second date', p + '.also', w.also, { type: 'date' })}
     ${select('Kind', p + '.kind', k, KINDS)}
     ${who}
     ${k === 'off' ? '' : `<div class="wide rdh"><span>Readings</span>${check('Reading TBA', p + '.tba', w.tba)}</div>
@@ -214,17 +228,45 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     if (el.type === 'date' && !v && p.endsWith('.also')) { const o = getAt(root, p.replace(/\.also$/, '')); delete o.also; return; }
     if (t === 'note' && !v.trim()) { const o = getAt(root, p.replace(/\.note$/, '')); delete o.note; return; }
     setAt(root, p, v);
-    if (t === 'due') { const it = getAt(root, p.replace(/\.due$/, '')); it.dates = parseDates(v, s.offering.startYear, s.offering.fullYear !== false); }
+    if (t === 'due') { const it = getAt(root, p.replace(/\.due$/, '')); it.dates = readDue(v, s.offering.startYear, s.offering.fullYear !== false).dates; }
     if (t === 'term') { const y = /(\d{4})/.exec(v); if (y) s.offering.startYear = +y[1]; s.offering.fullYear = /full|year|\d{4}\s*-\s*\d/i.test(v); }
+  };
+  const readAs = (el) => { const r = el.closest('.erow'), n = r?.querySelector('[data-read]'); if (n) n.innerHTML = dueNote(getAt(root, r.dataset.l)[+r.dataset.i]); };
+  // After rows went: say so, with Undo (and more, for weeks). The keyboard goes to the row now in that place.
+  const gone = (l, i, what, more = []) => {
+    const left = (getAt(root, l) || []).length, at = Math.min(i, left - 1);
+    onChange({ focus: left ? `[data-l="${l}"][data-i="${at}"] > [data-grip]` : `[data-act="add"][data-l="${l}"]`, toast: `${what} deleted.`, undo: `[data-l="${l}"][data-i="${i}"] > [data-grip]`, actions: more });
+  };
+  // A row put in at a place: a new one, or a copy.
+  const put = (l, at, what, it) => {
+    const A = getAt(root, l), first = what === 'assignment' ? ' input' : '';
+    let msg = it ? 'Duplicated.' : '', undo = !!it;
+    it ??= blank(what, A);
+    if (what === 'week') {
+      const r = insertWeek(A, at, it); at = r.at;
+      if (r.shifted) { msg = `${it.date ? `Week added on ${monthDay(it.date)}` : 'Week added'}. The classes after it moved down a date.`; undo = true; }
+    } else A.splice(at, 0, it);
+    const sel = `[data-l="${l}"][data-i="${at}"]`;
+    onChange({ focus: sel + first, flash: sel, ...(msg ? { toast: msg, undo: undo ? `[data-l="${l}"][data-i="${Math.max(0, at - 1)}"] > [data-grip]` : null } : {}) });
   };
   host.oninput = (e) => {
     const el = e.target.closest('[data-p]'); if (!el || el.tagName === 'SELECT' || el.type === 'checkbox') return;
-    set(el); onChange({ soft: true, key: el.dataset.p });
+    set(el); if (el.dataset.t === 'due') readAs(el);
+    onChange({ soft: true, key: el.dataset.p });
   };
   host.onchange = (e) => {
+    if (e.target.matches('[data-cal]')) {   // chosen in the calendar: written in the Due field, keeping a time
+      const f = e.target.closest('.duef').querySelector('[data-t="due"]'); if (!e.target.value) return;
+      const { rest } = readDue(f.value, s.offering.startYear, s.offering.fullYear !== false);
+      const it = getAt(root, f.dataset.p.replace(/\.due$/, ''));
+      f.value = monthDay(e.target.value) + (rest ? (rest.startsWith('(') ? ' ' : ', ') + rest : '');
+      it.due = f.value; it.dates = [e.target.value]; readAs(f);
+      return onChange({ soft: true, key: f.dataset.p });
+    }
     const el = e.target.closest('[data-p]'); if (!el) return;
-    if (el.tagName === 'SELECT' || el.type === 'checkbox') { set(el); onChange({ soft: el.type === 'checkbox' }); }
-    else if (el.type === 'date') onChange({});   // (the weekday beside the date)
+    if (el.tagName === 'SELECT' || el.type === 'checkbox') { set(el); if (el.type === 'checkbox') readAs(el); onChange({ soft: el.type === 'checkbox', focus: `[data-p="${el.dataset.p}"]` }); }
+    // The weekday beside the date, in place: drawing the form again would interrupt typing a date.
+    else if (el.type === 'date' && /\.date$/.test(el.dataset.p)) { const l = el.closest('.fld')?.querySelector('span'); if (l) l.textContent = 'Date' + (el.value ? ` (${wd(el.value)})` : ''); }
   };
   // Readings: Return adds one after; pasting several lines adds one each.
   const readingList = (el) => { const p = el.dataset.p, i = +p.split('.').pop(); return { lp: p.slice(0, p.lastIndexOf('.')), i }; };
@@ -253,42 +295,55 @@ export function drawEditor(host, s, secId, onChange, vctx) {
       if (act === 'share' && !confirm(`Use the shared version of “${x.kind === 'header' ? 'Course and instructor' : x.title}” in ${vctx.name}? Its own changes here are dropped (⌘Z brings them back).`)) return;
       return vctx.setOwn(act === 'own');
     }
-    if (act === 'hide') { x.hidden = !x.hidden; return onChange({}); }
+    if (act === 'hide') { x.hidden = !x.hidden; return onChange({ focus: '[data-act="hide"]' }); }
     if (act === 'note') { const np = b.dataset.np; openNote = openNote === np ? null : np; return onChange({ focus: openNote ? `[data-p="${np}.note"]` : null, look: true }); }
-    if (act === 'notedone') { openNote = null; return onChange({ look: true }); }
+    if (act === 'notedone') { const np = openNote; openNote = null; return onChange({ look: true, focus: `[data-np="${np}"]` }); }
+    if (act === 'cal') { const c = b.parentElement.querySelector('[data-cal]'); try { c.showPicker(); } catch { b.parentElement.querySelector('[data-t="due"]').focus(); } return; }
+    if (act === 'ins' && r) return put(r.dataset.l, +r.dataset.i + 1, b.dataset.what);
+    if (act === 'more' && r) {
+      const l = r.dataset.l, i = +r.dataset.i, what = b.dataset.what, it = getAt(root, l)[i];
+      const copy = () => { const c = JSON.parse(JSON.stringify(it)); for (const q of c?.readings || []) delete q.id; return c; };
+      return popup(b, [{ label: `Add ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} above`, run: () => put(l, i, what) }, { label: `Add ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} below`, run: () => put(l, i + 1, what) }, { label: 'Duplicate', run: () => put(l, i + 1, what, copy()) }]);
+    }
     if ((act === 'rhide' || act === 'aside') && r) {
       const l = getAt(root, r.dataset.l), i = +r.dataset.i, it = l[i];
       if (act === 'rhide') { it.hidden = !it.hidden; if (!it.hidden) delete it.hidden; return onChange({ focus: `[data-l="${r.dataset.l}"][data-i="${i}"] [data-act="rhide"]` }); }
       if (!s.pool) return;
       l.splice(i, 1); s.pool.unshift(it); openNote = null;
-      return onChange({ toast: `${it.a || it.raw || 'The reading'} is back in the sandbox.` });
+      return onChange({ toast: `${it.a || it.raw || 'The reading'} is back in the sandbox.`, focus: l.length ? `[data-l="${r.dataset.l}"][data-i="${Math.min(i, l.length - 1)}"] > [data-grip]` : `[data-act="add"][data-l="${r.dataset.l}"]` });
     }
-    if (act === 'delsec') { if (!confirm(`Delete the section “${x.title}”${vctx ? ' from every variant' : ''}? (⌘Z brings it back.)`)) return; s.sections.splice(s.sections.indexOf(x), 1); return onChange({ removed: true }); }
-    if (act === 'del' && r) { getAt(root, r.dataset.l).splice(+r.dataset.i, 1); return onChange({}); }
+    if (act === 'delsec') { s.sections.splice(s.sections.indexOf(x), 1); return onChange({ removed: true, focus: '[data-act="hide"]', toast: `“${x.title || 'Untitled'}” deleted${vctx ? ' from every variant' : ''}.`, undo: '[data-act="hide"]', undoTo: x.id }); }
+    if (act === 'del' && r) {
+      const l = r.dataset.l, i = +r.dataset.i, A = getAt(root, l), [w] = A.splice(i, 1);
+      if (/\.weeks$/.test(l)) {
+        const later = w.date && A.slice(i).some((y) => y.kind !== 'off');
+        return gone(l, i, w.date ? `Week of ${monthDay(w.date)}` : 'Week', later ? [{ label: 'Move later classes up a date', run: () => { closeGap(A, i, { date: w.date, also: w.also }); onChange({ focus: `[data-l="${l}"][data-i="${Math.min(i, A.length - 1)}"] > [data-grip]`, toast: 'The later classes moved up a date.', undo: `[data-l="${l}"][data-i="0"] > [data-grip]` }); } }] : []);
+      }
+      const name = b.getAttribute('aria-label').replace(/^Delete /, '');
+      return gone(l, i, name[0].toUpperCase() + name.slice(1));
+    }
     if (act === 'add') {
       let l = getAt(root, b.dataset.l); if (!l) { l = []; setAt(root, b.dataset.l, l); }
       l.push(blank(b.dataset.what, l));
       const sel = b.dataset.what === 'reading' ? `[data-p="${b.dataset.l}.${l.length - 1}"]` : `[data-l="${b.dataset.l}"][data-i="${l.length - 1}"]`;
       onChange({ focus: sel }); return;
     }
-    if (act === 'addterm') { x.terms.push({ name: x.terms.length ? 'Winter Term' : 'Fall Term', weeks: [] }); return onChange({}); }
-    if (act === 'delterm') { const t = x.terms[+b.dataset.i]; if (t.weeks.length && !confirm(`Delete ${t.name || 'this term'} and its ${t.weeks.length} weeks?`)) return; x.terms.splice(+b.dataset.i, 1); return onChange({}); }
+    if (act === 'addterm') { x.terms.push({ name: x.terms.length ? 'Winter Term' : 'Fall Term', weeks: [] }); return onChange({ focus: `[data-p="terms.${x.terms.length - 1}.name"]` }); }
+    if (act === 'delterm') { const t = x.terms[+b.dataset.i]; x.terms.splice(+b.dataset.i, 1); return onChange({ focus: '[data-act="addterm"]', toast: `${t.name || 'The term'}${t.weeks.length ? ` and its ${t.weeks.length} week${t.weeks.length === 1 ? '' : 's'}` : ''} deleted.`, undo: `[data-p="terms.${b.dataset.i}.name"]` }); }
     if (act === 'weekly') {
-      const t = x.terms[+b.dataset.i], first = t.weeks[0]?.date;
+      const t = x.terms[+b.dataset.i], first = firstClass(t.weeks);
       if (!first) { alert('Give the first week a date first.'); return; }
-      if (!confirm(`Date every week of ${t.name || 'this term'} a week after the one before, from ${first}? (A week with two dates takes two weeks.)`)) return;
+      const k = meetingsAWeek(t.weeks);
       weekly(t);
-      return onChange({});
+      return onChange({ focus: `[data-act="weekly"][data-i="${b.dataset.i}"]`, toast: k > 1 ? `Dated ${k} meetings a week, as in the first week, from ${monthDay(first)}.` : `Dated a week apart, from ${monthDay(first)}.`, undo: `[data-act="weekly"][data-i="${b.dataset.i}"]` });
     }
-    if (act === 'york') { x.rows = YORK_SCALE.map((r) => [...r]); return onChange({}); }
+    if (act === 'york') { x.rows = YORK_SCALE.map((r) => [...r]); return onChange({ focus: '[data-act="york"]' }); }
   };
-  // Weeks swap what happens in them and keep their dates; anything else moves as it is.
+  // Weeks swap what happens in them and keep their dates (weeks.js); anything else moves as it is.
   rowMoves(host, (fl, from, tl, to) => {
     const A = getAt(root, fl);
     if (/\.weeks$/.test(fl) && fl === tl) {
-      const slots = A.map((w) => ({ date: w.date, also: w.also }));
-      A.splice(to, 0, ...A.splice(from, 1));
-      A.forEach((w, i) => { w.date = slots[i].date; if (slots[i].also) w.also = slots[i].also; else delete w.also; });
+      to = moveWeek(A, from, to); if (to === from) return;
     } else {
       let B = getAt(root, tl); if (!B) { B = []; setAt(root, tl, B); }
       const [it] = A.splice(from, 1); B.splice(to, 0, it);
@@ -298,11 +353,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   });
 }
 
-export function weekly(t) {
-  let d = t.weeks[0]?.date; if (!d) return;
-  const add = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 7 * 86400000).toISOString().slice(0, 10);
-  for (const w of t.weeks) { w.date = d; if (w.also) { w.also = add(d, 1); d = add(d, 2); } else d = add(d, 1); }
-}
+export { weekly };
 
 function blank(what, l) {
   if (what === 'item') return '';
@@ -313,9 +364,7 @@ function blank(what, l) {
   if (what === 'grade') return ['', '', ''];
   if (what === 'block') return { t: 'p', text: '' };
   if (what === 'week') {
-    const last = [...l].reverse().find((w) => w.date);
-    let date = '';
-    if (last) { const d = new Date(last.also || last.date); d.setUTCDate(d.getUTCDate() + 7); date = d.toISOString().slice(0, 10); }
+    const date = nextDate(l);
     return { date, kind: 'class', topic: '', readings: [] };
   }
   return {};

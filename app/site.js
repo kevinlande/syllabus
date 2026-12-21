@@ -14,10 +14,11 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, totalWeight } from './model.js?v=2026-12-21.01';
-import { blocksToHtml } from './rich.js?v=2026-12-21.01';
-import { FIG_CSS } from './figure.js?v=2026-12-21.01';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.01';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.02';
+import { weekNumbers } from './weeks.js?v=2026-12-21.02';
+import { blocksToHtml } from './rich.js?v=2026-12-21.02';
+import { FIG_CSS } from './figure.js?v=2026-12-21.02';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.02';
 
 export const YORK_PROXY = 'https://ezproxy.library.yorku.ca/login?url=';
 
@@ -48,15 +49,14 @@ const paras = (t) => String(t || '').split(/\n\s*\n/).map((p) => p.trim()).filte
 // The syllabus's meetings, numbered as the printed schedule numbers them, with what's due.
 function meetings(S, x) {
   const opt = S.options.schedule, dues = duesFor(S), out = [];
-  let n = 0;
+  const nums = weekNumbers(x.terms, opt.weeks);
   x.terms.forEach((term, ti) => {
-    if (opt.weeks === 'term') n = 0;
     term.weeks.forEach((w, wi) => {
       const next = term.weeks[wi + 1]?.date || x.terms[ti + 1]?.weeks[0]?.date || '9999';
       const due = w.date ? dues.filter((d) => d.date >= w.date && d.date < next) : [];
       const readings = (w.readings || []).filter((r) => !r.hidden);
       let num = '';
-      if (w.kind !== 'off') { const first = n + 1; n += w.also ? 2 : 1; num = opt.weeks === 'off' ? '' : first + (w.also ? '–' + n : ''); }
+      if (opt.weeks !== 'off') num = nums[ti][wi].num;
       out.push({ term: term.name, ti, w, num, due, readings, next: next === '9999' ? '' : next });
     });
   });
@@ -197,7 +197,7 @@ ${facts.length ? `<dl class="s-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>
   // ---- assignments ----
   if (on.assignments) {
     const w = (v) => (typeof v === 'number' ? `${v}%` : v === 'req' ? 'Required' : esc(v || ''));
-    const due = (it) => (it.dates?.length ? it.dates.map((d) => `${weekday(d)} ${monthDay(d)}`).join(' & ') : esc(it.due || ''));
+    const due = (it) => esc(dueLabel(it));
     const cards = asgs.map((x) => { const first = x.blocks.find((b) => b.t === 'p' && plain(b.text).trim()); const sum = first ? plain(first.text).replace(/^[^:]{1,40}:\s*/, '') : ''; return `<li><a class="s-card" href="${assignmentFile(x).replace('assignments/', '')}"><b>${md(x.title)}</b>${sum ? `<span>${esc(sum.length > 160 ? sum.slice(0, 157).replace(/\s+\S*$/, '') + '…' : sum)}</span>` : ''}</a></li>`; }).join('');
     const tbl = table ? `<h2>${esc(table.title || 'Assignments and grading')}</h2>${table.note ? `<p>${md(table.note)}</p>` : ''}
 <table class="s-tbl"><thead><tr><th scope="col">Assignment</th><th scope="col">Due</th><th scope="col" class="s-r">Weight</th></tr></thead><tbody>${table.groups.map((g) =>

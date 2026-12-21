@@ -13,8 +13,8 @@
 // back. A variant's own sections (and its own course and instructor details) replace the
 // shared ones; adding, deleting or moving sections changes them for every variant.
 
-import { takeImages } from './images.js?v=2026-12-21.01';
-import { normalize, monthDay, parseDates, splitDetails } from './model.js?v=2026-12-21.01';
+import { takeImages } from './images.js?v=2026-12-21.02';
+import { normalize, monthDay, readDue, looksDated, splitDetails } from './model.js?v=2026-12-21.02';
 
 export const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -115,9 +115,9 @@ export function shiftSyllabus(s, days) {
     if (x.kind === 'schedule') for (const t of x.terms) for (const w of t.weeks) { w.date = shiftIso(w.date, days); if (w.also) w.also = shiftIso(w.also, days); }
     if (x.kind === 'assignments') for (const g of x.groups) for (const it of g.items) {
       if (!it.dates?.length) continue;
-      const wasAll = parseDates(it.due, s.offering.startYear - years, s.offering.fullYear !== false).join() === it.dates.join();
+      const was = readDue(it.due, s.offering.startYear - years, s.offering.fullYear !== false), wasAll = was.dates.join() === it.dates.join();
       it.dates = it.dates.map((dd) => shiftIso(dd, days));
-      if (wasAll) it.due = it.dates.map(monthDay).join(' / ');
+      if (wasAll) it.due = it.dates.map(monthDay).join(' / ') + (was.rest ? (was.rest.startsWith('(') ? ' ' : ', ') + was.rest : '');
     }
   }
   s.dated = new Date().toISOString().slice(0, 10);
@@ -140,7 +140,7 @@ export function checksFor(s, from) {
   if (a) {
     const tot = a.groups.reduce((t, g) => t + (typeof g.weight === 'number' ? g.weight : g.items.reduce((u, it) => u + (typeof it.weight === 'number' ? it.weight : 0), 0)), 0);
     if (tot !== 100) out.push(`Assignment weights add up to ${tot}%, not 100%.`);
-    const odd = a.groups.flatMap((g) => g.items).filter((it) => it.due && /^[A-Z][a-z]{2}\.? \d/.test(it.due) && !it.dates?.length);
+    const odd = a.groups.flatMap((g) => g.items).filter((it) => !it.dates?.length && looksDated(it.due));
     if (odd.length) out.push(`Due dates not read as dates: ${odd.map((it) => `“${it.name}”`).join(', ')}.`);
     if (from) out.push('Due dates moved with the schedule: check them against this year’s deadlines.');
   }

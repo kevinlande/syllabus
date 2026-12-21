@@ -6,18 +6,19 @@
 //   drawSandbox(host, ctx)   ctx = { S, sched (the schedule section), changed(o), toast(msg),
 //                                    linden: { count(), load(), search(q), match(r) } }
 
-import { esc, readingOfEntry } from './model.js?v=2026-12-21.01';
-import { readingOf } from './import.js?v=2026-12-21.01';
-import { getAt, popup, ICON, noteHTML, lindenLink, readingLine, editorDrag, setOpenNote } from './editor.js?v=2026-12-21.01';
-import { rid } from './course.js?v=2026-12-21.01';
+import { esc, readingOfEntry } from './model.js?v=2026-12-21.02';
+import { readingOf } from './import.js?v=2026-12-21.02';
+import { getAt, popup, ICON, noteHTML, lindenLink, readingLine, editorDrag, setOpenNote } from './editor.js?v=2026-12-21.02';
+import { rid } from './course.js?v=2026-12-21.02';
+import { weekNumbers } from './weeks.js?v=2026-12-21.02';
 
 let filter = 'unused', query = '', openNote = null, poolDrag = null, ctxNow = null, lindenMsg = '';
 const ALL = 'In the schedule';
 
 // Every reading in the schedule: { r, l (its list's path in the section), i, ti, wi, n (week no.) }
 function placed(sched) {
-  const out = []; let n = 0;
-  (sched?.terms || []).forEach((t, ti) => { n = 0; t.weeks.forEach((w, wi) => { if (w.kind !== 'off') n++; (w.readings || []).forEach((r, i) => out.push({ r, l: `terms.${ti}.weeks.${wi}.readings`, i, ti, wi, n, w, t })); }); });
+  const out = [], nums = weekNumbers(sched?.terms);
+  (sched?.terms || []).forEach((t, ti) => { t.weeks.forEach((w, wi) => { const n = nums[ti][wi].num; (w.readings || []).forEach((r, i) => out.push({ r, l: `terms.${ti}.weeks.${wi}.readings`, i, ti, wi, n, w, t })); }); });
   return out;
 }
 const weekName = (w, n) => `Week ${n}${w.date ? ' · ' + new Date(w.date + 'T12:00:00Z').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : ''}`;
@@ -178,8 +179,9 @@ function wire(host, ctx) {
 
 function weekItems(ctx, k) {
   const at = find(ctx, k), items = [{ head: 'Move to' }];
-  (ctx.sched?.terms || []).forEach((t, ti) => { let n = 0; t.weeks.forEach((w, wi) => {
-    if (w.kind === 'off') return; n++;
+  const nums = weekNumbers(ctx.sched?.terms);
+  (ctx.sched?.terms || []).forEach((t, ti) => { t.weeks.forEach((w, wi) => {
+    if (w.kind === 'off') return; const n = nums[ti][wi].num;
     const l = `terms.${ti}.weeks.${wi}.readings`; if (at && !at.pool && at.l === l) return;
     items.push({ label: `${weekName(w, n)}: ${w.topic || w.speaker || w.talk || ''}`.replace(/: $/, ''), run: () => moveReading(ctx, k, l) });
   }); });
@@ -203,7 +205,7 @@ function more(btn, ctx, k, at) {
   } else items.push({ label: 'Back to the sandbox', run: () => moveReading(ctx, k, null) });
   if (r.key) items.push({ label: 'Open in Linden', run: () => window.open(lindenLink(r.key), '_blank', 'noopener') });
   else items.push({ label: 'Find it in Linden', run: () => { const m = ctx.linden.match(r); if (m) { r.key = m.k; if (m.f?.doi) r.doi = m.f.doi; ctx.changed({ toast: 'Found in Linden: linked.' }); } else ctx.toast(ctx.linden.count() ? 'Not found in Linden by author, year and title.' : 'Search your Linden library first (type in the field above).'); } });
-  if (at.pool) items.push({ label: 'Delete from the sandbox', danger: true, run: () => { take(ctx, at); ctx.changed({ toast: `${label(r)} deleted (⌘Z brings it back).` }); } });
+  if (at.pool) items.push({ label: 'Delete from the sandbox', danger: true, run: () => { take(ctx, at); ctx.changed({ toast: `${label(r)} deleted.`, undo: true }); } });
   popup(btn, items.filter((it, i, a) => !(it.head === '' && (i === a.length - 1))));
 }
 

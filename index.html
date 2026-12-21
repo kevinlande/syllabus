@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="syllabus-version" content="2026-12-21.01">
+<meta name="syllabus-version" content="2026-12-21.02">
 <title>Syllabus</title>
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-21.01">
+<link rel="stylesheet" href="app/style.css?v=2026-12-21.02">
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-21.01"></script>
+<script type="module" src="app/main.js?v=2026-12-21.02"></script>
 </head>
 <body class="v-both">
 <a class="skip" href="#pagesWrap">Skip to the pages</a>
 <header class="bar">
-  <div class="brand"><img class="logo" src="app/favicon.svg" width="22" height="22" alt="">Syllabus</div>
+  <div class="brand"><img class="logo" src="app/favicon.svg" width="22" height="22" alt=""><span>Syllabus</span></div>
   <div class="menuwrap"><button class="crumb" id="openBtn" aria-haspopup="menu" aria-expanded="false"><span id="crumb">No syllabus</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="menu" id="openMenu" role="menu" hidden></div></div>
   <div class="menuwrap" id="offWrap" hidden><span class="faint" aria-hidden="true">›</span><button class="crumb" id="offBtn" aria-haspopup="menu" aria-expanded="false" title="Offerings, variants and snapshots"><span id="offName"></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -24,9 +24,8 @@
   <span class="saved" id="saved" aria-live="polite"></span>
   <span class="sp"></span>
   <div class="seg" role="group" aria-label="View" id="viewSeg"><button data-v="edit">Edit</button><button data-v="both">Both</button><button data-v="page">Page</button></div>
-  <div class="seg" role="group" aria-label="Zoom" id="zoomSeg"><button data-z="0.6">60%</button><button data-z="0.8">80%</button><button data-z="1">100%</button></div>
   <button class="b" id="undoBtn" aria-label="Undo" title="Undo (⌘Z)" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-  <button class="b pri" id="printBtn" disabled>Print / PDF</button>
+  <button class="b pri" id="printBtn" disabled><span>Print<span class="wideonly"> / PDF</span></span></button>
   <button class="b acct" id="acctBtn">Sign in</button>
   <input type="file" id="fileIn" accept=".docx,.tex,.json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json" hidden>
 </header>
@@ -51,6 +50,7 @@
   <aside class="sbpane" id="sbPane" aria-label="Readings sandbox" hidden></aside>
   <section class="webpane" id="webPane" aria-label="Website" hidden></section>
   <main class="pagewrap" id="pagesWrap" tabindex="-1">
+    <div class="ptools" id="ptools" hidden><div class="seg" role="group" aria-label="Zoom" id="zoomSeg"><button data-z="fit" title="As wide as there’s room for">Fit</button><button data-z="0.6">60%</button><button data-z="0.8">80%</button><button data-z="1">100%</button></div></div>
     <div id="empty" class="empty" hidden>
       <h2>Start a syllabus</h2>
       <p>Import a syllabus in Word (.docx) or LaTeX (.tex), or one saved from here (.json), or start from a blank one. You can also drop a file on this page.</p>

@@ -22,7 +22,7 @@
 // }
 // Text is Markdown (bold, italic, links), as Vita keeps it.
 
-import { takeImages } from './images.js?v=2026-12-21.01';
+import { takeImages } from './images.js?v=2026-12-21.02';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -36,21 +36,53 @@ const monthNo = (w) => MONTHS.findIndex((m) => w.slice(0, 3).toLowerCase() === m
 // The year a month falls in: an academic year starting in startYear runs from about August.
 export const yearOf = (m, startYear, fullYear = true) => (fullYear && m < 7 ? startYear + 1 : startYear);
 
-// "Oct 9", "Nov 25 / Dec 2", "Mar 10/17", "Mar 24 & 31", "Nov 25 & Dec 2" -> ['2026-10-09', …];
-// [] when it isn't a date ("W 9am", "Once").
-export function parseDates(text, startYear, fullYear = true) {
-  const out = [];
-  let month = -1;
-  for (const part of String(text).split(/\s*(?:\/|&|,|and)\s*/)) {
-    const m = /^([A-Za-z]{3,9})\.?\s+(\d{1,2})$/.exec(part.trim()) || /^(\d{1,2})$/.exec(part.trim());
-    if (!m) return out.length ? out : [];
-    if (m.length === 3) { month = monthNo(m[1]); if (month < 0) return []; }
-    if (month < 0) return [];
-    const d = +(m.length === 3 ? m[2] : m[1]);
-    out.push(iso(yearOf(month, startYear, fullYear), month, d));
+// "Oct 9", "Nov 25 / Dec 2", "Mar 10/17", "Fri Oct 9 at 5pm", "9 Oct", "10/9" (month first), "2026-10-09"
+// -> { dates: ['2026-10-09', …], rest: '5pm' }: the dates, and what's said after them (a time, or a
+// remark after a comma or in brackets). No dates when it isn't one ("W 9am", "Once", "Oct 9-13").
+const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const DAYNO = '(\\d{1,2})(?:st|nd|rd|th)?(?![\\w:%])', YEAR = '(?:,?\\s+(20\\d\\d)\\b)?';
+const D = {
+  weekday: /^(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+/i,
+  iso: /^(20\d\d)-(\d{1,2})-(\d{1,2})(?!\d)/,
+  md: new RegExp(`^${MONTH}\\.?\\s+${DAYNO}${YEAR}`, 'i'),
+  dm: new RegExp(`^${DAYNO}\\s+(?:of\\s+)?${MONTH}\\b\\.?${YEAR}`, 'i'),
+  num: /^(\d{1,2})\/(\d{1,2})(?:\/(20\d\d|\d\d))?(?![\d/])/,
+  day: new RegExp(`^${DAYNO}(?!\\s*(?:[ap]\\.?m\\b|noon|o.clock))`, 'i'),
+  sep: /^\s*(?:\/|&|,|and\b)\s*/i,
+};
+export function readDue(text, startYear, fullYear = true) {
+  let t = String(text ?? '').trim(), month = -1, numeric = false, end = t;
+  const dates = [], none = { dates: [], rest: '' };
+  while (t) {
+    const u = t.replace(D.weekday, '');
+    let m, y, mo, d;
+    if ((m = D.iso.exec(u))) [y, mo, d] = [+m[1], m[2] - 1, +m[3]];
+    else if ((m = D.md.exec(u))) [mo, d, y] = [monthNo(m[1]), +m[2], +m[3]];
+    else if ((m = D.dm.exec(u))) [d, mo, y] = [+m[1], monthNo(m[2]), +m[3]];
+    else if ((!dates.length || numeric) && (m = D.num.exec(u))) { numeric = true; [mo, d, y] = [m[1] - 1, +m[2], m[3] ? 2000 + (m[3] % 100) : 0]; if (mo > 11) [mo, d] = [d - 1, mo + 1]; }
+    else if (month >= 0 && !numeric && (m = D.day.exec(u))) [mo, d] = [month, +m[1]];
+    else break;
+    if (mo < 0 || mo > 11) return none;
+    y ||= yearOf(mo, startYear, fullYear);
+    if (d < 1 || d > new Date(y, mo + 1, 0).getDate()) return none;
+    dates.push(iso(y, mo, d)); month = mo;
+    end = u.slice(m[0].length);
+    const s = D.sep.exec(end); if (!s) break;
+    t = end.slice(s[0].length);
   }
-  return out;
+  if (!dates.length) return none;
+  if (end && !/^\s*[,;/&(]|^\s*(?:and|at|by|before|in|on|@|noon|midnight)(?=\W)|^\s*(?:noon|midnight)$|^\s+\d{1,2}(?::\d\d|\s*[ap]\.?m)/i.test(end)) return none;
+  return { dates, rest: end.replace(/^[\s,;/&]+/, '').replace(/^(?:at|@)\s*(?=\d|noon|midnight)/i, '').trim() };
 }
+export const parseDates = (text, startYear, fullYear = true) => readDue(text, startYear, fullYear).dates;
+// An assignment's due date as the page has it: "Fri Oct 9", "Wed Nov 25 & Dec 2", "Fri Oct 9, 5pm".
+export function dueLabel(it) {
+  if (!it.dates?.length) return it.due || '';
+  const { rest } = readDue(it.due, parseIso(it.dates[0]).getFullYear(), false);
+  return it.dates.map((d, i) => (i === 0 ? `${weekday(d)} ` : '') + monthDay(d)).join(' & ').replace(/^(\w+ (\w+) \d+) & \2 (\d+)$/, '$1 & $3') + (rest ? (rest.startsWith('(') ? ' ' : ', ') + rest : '');
+}
+// Something that looks meant as a date but isn't read as one ("Oct 9-13", "Feb 30").
+export const looksDated = (t) => new RegExp(`\\b${MONTH}\\b\\.?\\s*\\d|\\d\\s*${MONTH}\\b|\\b\\d{1,2}/\\d{1,2}\\b|\\b20\\d\\d-\\d`, 'i').test(String(t || ''));
 
 // Two dates as one label: "Nov 25 & Dec 2", "Mar 10 & 17".
 export function dateLabel(date, also) {

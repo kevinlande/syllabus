@@ -7,9 +7,10 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, totalWeight } from './model.js?v=2026-12-21.01';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-21.01';
-import { figureHtml } from './figure.js?v=2026-12-21.01';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.02';
+import { weekNumbers } from './weeks.js?v=2026-12-21.02';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-21.02';
+import { figureHtml } from './figure.js?v=2026-12-21.02';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -136,7 +137,7 @@ function header(s) {
     </div>`;
 }
 
-const dueCell = (it) => (it.dates?.length ? it.dates.map((d, i) => (i === 0 ? `${weekday(d)} ` : '') + monthDay(d)).join(' &amp; ').replace(/^(\w+ (\w+) \d+) &amp; \2 (\d+)$/, '$1 &amp; $3') : esc(it.due || ''));
+const dueCell = (it) => esc(dueLabel(it));
 function assignments(s, x) {
   const w = (v) => (typeof v === 'number' ? `${v}%` : esc(v || ''));
   const tot = totalWeight(x);
@@ -185,7 +186,7 @@ function schedule(s, x, flow) {
     t.dataset.sec = x.id; tbody = h('tbody'); t.append(tbody); flow.cur.body.append(t); return t;
   };
   table();
-  let n = 0, termName = '';
+  let termName = '';
   const row = (tr, isHead) => {
     tbody.append(tr);
     if (flow.cur.body.scrollHeight <= flow.cur.body.clientHeight + 1) return;
@@ -199,8 +200,8 @@ function schedule(s, x, flow) {
     else if (!isHead && termName) tbody.append(h('tr', 'tmr', `<td colspan="${ncol}">${esc(termName)} <span>(continued)</span></td>`));
     tbody.append(tr);
   };
+  const nums = weekNumbers(x.terms, opt.weeks);
   x.terms.forEach((term, ti) => {
-    if (opt.weeks === 'term') n = 0;
     termName = term.name;
     if (term.name) row(h('tr', 'tmr', `<td colspan="${ncol}">${esc(term.name)}</td>`), true);
     term.weeks.forEach((w, wi) => {
@@ -210,8 +211,8 @@ function schedule(s, x, flow) {
       const due = mine.map((d) => `${md(d.name.replace(/\s*\(.*\)$/, ''))}<br><span>${weekday(d.date)} ${monthDay(d.date)}</span>`).join('<br>');
       const tag = (tr) => { tr.dataset.w = ti + '.' + wi; return tr; };
       if (w.kind === 'off') { row(tag(h('tr', 'offr', `${wk ? '<td></td>' : ''}<td class="dt">${w.date ? monthDay(w.date) : ''}</td><td colspan="2">${esc(w.topic)}</td><td class="dc">${due}</td>`))); return; }
-      const first = n + 1; n += w.also ? 2 : 1;
-      const num = wk ? `<td class="wn">${first}${w.also ? '–' + n : ''}</td>` : '';
+      const { num: wn, same } = nums[ti][wi];
+      const num = wk ? `<td class="wn">${same ? '' : wn}</td>` : '';   // (once for the meetings of one week)
       const topic = w.kind === 'talk' ? `<b>Talk:</b> ${esc(w.speaker)}${w.aff ? ` (${esc(w.aff)})` : ''}${w.talk ? `<br><i>${esc(w.talk)}</i>` : ''}`
         : w.kind === 'prep' ? `<b>Preparation for ${esc(w.speaker)}</b>` : `<b>${md(w.topic)}</b>`;
       const rd = (w.readings || []).filter((r) => !r.hidden).map((r) => `<div class="r">${r.rec ? '<i>Rec.</i> ' : ''}${md(readingText(r, opt.print))}</div>`).join('') || (w.tba ? '<i>Reading TBA</i>' : '');
