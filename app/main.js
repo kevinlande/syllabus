@@ -3,21 +3,22 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.02';
-import { render } from './render.js?v=2026-12-21.02';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-21.02';
-import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-21.02';
-import { importTex } from './importtex.js?v=2026-12-21.02';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-21.02';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.02';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.02';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.02';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.02';
-import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.02';
-import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.02';
-import { withImages } from './images.js?v=2026-12-21.02';
-import { zip } from './zip.js?v=2026-12-21.02';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.02';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.03';
+import { render } from './render.js?v=2026-12-21.03';
+import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-21.03';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.03';
+import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-21.03';
+import { importTex } from './importtex.js?v=2026-12-21.03';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-21.03';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.03';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.03';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.03';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.03';
+import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.03';
+import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.03';
+import { withImages } from './images.js?v=2026-12-21.03';
+import { zip } from './zip.js?v=2026-12-21.03';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.03';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -59,7 +60,8 @@ const resetUndo = () => { past = []; future = []; lastJson = JSON.stringify(D); 
 function changed(o = {}) {
   if (snap) return;
   if (!o.look) toastDone();
-  if (o.toast) toast(o.toast, 0, [...(o.undo ? [{ label: 'Undo', run: () => { if (o.undoTo) { cur = o.undoTo; memo.set('section', cur); } undo(); focusIn(o.undo === true ? null : o.undo); } }] : []), ...(o.actions || [])]);
+  if (o.focus && !o.soft) revealWeek(o.focus, S.sections.find((x) => x.id === cur));
+  if (o.toast) toast(o.toast, 0, [...(o.undo ? [{ label: 'Undo', run: () => { if (o.undoTo) { cur = o.undoTo; memo.set('section', cur); } undo(); if (o.undo !== true && !$('#edPane').querySelector(o.undo)) { revealWeek(o.undo, S.sections.find((x) => x.id === cur)); drawEditorPane(); } focusIn(o.undo === true ? null : o.undo); } }] : []), ...(o.actions || [])]);
   if (o.look) { const sc = $('#edPane').scrollTop; drawEditorPane(); $('#edPane').scrollTop = sc; focusIn(o.focus, o.caret); return; }   // (a note opened or closed)
   absorb(D, S);
   if (o.fresh) S = viewOf(D);   // (the doc changed under the view: variants, offerings)
@@ -339,7 +341,6 @@ function sidebar() {
     <button class="t" data-go="${esc(x.id)}" ${x.id === cur ? 'aria-current="true"' : ''}>${esc(x.kind === 'header' ? 'Course and instructor' : x.title || 'Untitled')}</button>
     <span class="cnt">${sectionCount(x) || ''}</span>
     <button class="eye" data-eye="${esc(x.id)}" aria-pressed="${!x.hidden}" aria-label="${x.hidden ? 'Show' : 'Hide'} ${esc(x.title)} on the page" title="${x.hidden ? 'Show' : 'Hide'} on the page">${x.hidden ? EYE_OFF : EYE}</button></div>`).join('');
-  for (const b of document.querySelectorAll('#weeksSeg button')) b.setAttribute('aria-pressed', String(S.options.schedule.weeks === b.dataset.v));
   const notes = S.importNotes || [];
   $('#notes').innerHTML = notes.length ? `<div class="lbl">From the import</div><ul class="inotes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
 }
@@ -379,6 +380,7 @@ $('#secList').addEventListener('keydown', (e) => { const g = e.target.closest('[
 $('#pages').addEventListener('click', (e) => {
   const hit = e.target.closest('[data-sec]'); if (!hit || e.target.closest('a')) return;
   const w = e.target.closest('[data-w]'), b = e.target.closest('[data-i]');
+  if (w) openWeek(S.sections.find((x) => x.id === hit.dataset.sec), w.dataset.w);
   choose(hit.dataset.sec, () => {
     if (view === 'page') return;
     let row = null;
@@ -388,7 +390,7 @@ $('#pages').addEventListener('click', (e) => {
     row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1400);
     if (row.nodeName === 'FIGURE') { row.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
     if (row.closest('.rte')) { const ed = row.closest('.rte'); ed.focus({ preventScroll: true }); const r = document.createRange(); r.selectNodeContents(row); r.collapse(true); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
-    else row.querySelector('textarea,input')?.focus({ preventScroll: true });
+    else (row.querySelector('.wf [data-p$=".topic"], .wf [data-p$=".speaker"]') || row.querySelector('textarea,input'))?.focus({ preventScroll: true });
   });
 });
 
@@ -634,7 +636,6 @@ $('#acctBtn').addEventListener('click', () => {
 // ---- the rest of the bar ---------------------------------------------------------------------
 $('#viewSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { setView(b.dataset.v); markCurrent(); } });
 $('#zoomSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-z]'); if (!b) return; zoom = b.dataset.z === 'fit' ? 'fit' : +b.dataset.z; memo.set('zoom', zoom); fitZoom(); });
-$('#weeksSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b || !S) return; S.options.schedule.weeks = b.dataset.v; changed({ soft: true }); });
 $('#undoBtn').addEventListener('click', () => undo());
 $('#printBtn').addEventListener('click', () => window.print());
 window.addEventListener('keydown', (e) => {

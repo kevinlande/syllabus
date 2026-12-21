@@ -13,8 +13,8 @@
 // back. A variant's own sections (and its own course and instructor details) replace the
 // shared ones; adding, deleting or moving sections changes them for every variant.
 
-import { takeImages } from './images.js?v=2026-12-21.02';
-import { normalize, monthDay, readDue, looksDated, splitDetails } from './model.js?v=2026-12-21.02';
+import { takeImages } from './images.js?v=2026-12-21.03';
+import { normalize, monthDay, readDue, looksDated, splitDetails } from './model.js?v=2026-12-21.03';
 
 export const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -127,7 +127,7 @@ export function shiftSyllabus(s, days) {
 export function checksFor(s, from) {
   const out = [];
   const sch = s.sections.find((x) => x.kind === 'schedule');
-  if (from) out.push(`Dates moved 52 weeks on from ${from}, so each meeting keeps its weekday. Check the first meeting and the reading weeks against this year’s calendar; “Set dates weekly” in the schedule re-dates a term from its first meeting.`);
+  if (from) out.push(`Dates moved 52 weeks on from ${from}, so each meeting keeps its weekday. Check the first meeting and the reading weeks against this year’s calendar; “Dates…” in the schedule sets a term’s dates again.`);
   if (sch) {
     const talks = sch.terms.flatMap((t) => t.weeks).filter((w) => w.kind === 'talk' || w.kind === 'prep');
     if (talks.length && from) out.push(`${talks.length} talk or preparation weeks still name last year’s speakers.`);

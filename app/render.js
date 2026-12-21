@@ -7,10 +7,10 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.02';
-import { weekNumbers } from './weeks.js?v=2026-12-21.02';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-21.02';
-import { figureHtml } from './figure.js?v=2026-12-21.02';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.03';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.03';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-21.03';
+import { figureHtml } from './figure.js?v=2026-12-21.03';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -200,14 +200,13 @@ function schedule(s, x, flow) {
     else if (!isHead && termName) tbody.append(h('tr', 'tmr', `<td colspan="${ncol}">${esc(termName)} <span>(continued)</span></td>`));
     tbody.append(tr);
   };
-  const nums = weekNumbers(x.terms, opt.weeks);
+  const nums = weekNumbers(x.terms, opt.weeks), under = dueRows(x.terms, dues);
   x.terms.forEach((term, ti) => {
     termName = term.name;
     if (term.name) row(h('tr', 'tmr', `<td colspan="${ncol}">${esc(term.name)}</td>`), true);
     term.weeks.forEach((w, wi) => {
       // due dates from the assignments: under the last meeting on or before them
-      const next = term.weeks[wi + 1]?.date || x.terms[ti + 1]?.weeks[0]?.date || '9999';
-      const mine = w.date ? dues.filter((d) => d.date >= w.date && d.date < next) : [];
+      const mine = under[ti][wi];
       const due = mine.map((d) => `${md(d.name.replace(/\s*\(.*\)$/, ''))}<br><span>${weekday(d.date)} ${monthDay(d.date)}</span>`).join('<br>');
       const tag = (tr) => { tr.dataset.w = ti + '.' + wi; return tr; };
       if (w.kind === 'off') { row(tag(h('tr', 'offr', `${wk ? '<td></td>' : ''}<td class="dt">${w.date ? monthDay(w.date) : ''}</td><td colspan="2">${esc(w.topic)}</td><td class="dc">${due}</td>`))); return; }

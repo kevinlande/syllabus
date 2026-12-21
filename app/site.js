@@ -14,11 +14,11 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.02';
-import { weekNumbers } from './weeks.js?v=2026-12-21.02';
-import { blocksToHtml } from './rich.js?v=2026-12-21.02';
-import { FIG_CSS } from './figure.js?v=2026-12-21.02';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.02';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.03';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.03';
+import { blocksToHtml } from './rich.js?v=2026-12-21.03';
+import { FIG_CSS } from './figure.js?v=2026-12-21.03';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.03';
 
 export const YORK_PROXY = 'https://ezproxy.library.yorku.ca/login?url=';
 
@@ -49,11 +49,11 @@ const paras = (t) => String(t || '').split(/\n\s*\n/).map((p) => p.trim()).filte
 // The syllabus's meetings, numbered as the printed schedule numbers them, with what's due.
 function meetings(S, x) {
   const opt = S.options.schedule, dues = duesFor(S), out = [];
-  const nums = weekNumbers(x.terms, opt.weeks);
+  const nums = weekNumbers(x.terms, opt.weeks), under = dueRows(x.terms, dues);
   x.terms.forEach((term, ti) => {
     term.weeks.forEach((w, wi) => {
       const next = term.weeks[wi + 1]?.date || x.terms[ti + 1]?.weeks[0]?.date || '9999';
-      const due = w.date ? dues.filter((d) => d.date >= w.date && d.date < next) : [];
+      const due = under[ti][wi];
       const readings = (w.readings || []).filter((r) => !r.hidden);
       let num = '';
       if (opt.weeks !== 'off') num = nums[ti][wi].num;

@@ -2,7 +2,7 @@
 // "no class" week (reading week, a holiday) stays on its own date while the classes flow around it.
 // Every function changes the array in place.
 
-import { iso, parseIso } from './model.js?v=2026-12-21.02';
+import { iso, parseIso } from './model.js?v=2026-12-21.03';
 
 const DAY = 86400000;
 const isOff = (w) => w.kind === 'off';
@@ -69,28 +69,78 @@ export function closeGap(weeks, i, slot) {
   lay(weeks, slots, pins, weeks.filter((w) => !isOff(w)));
 }
 
-// Date a whole term from its first class: a week apart, or in the first week's pattern where a class
-// meets more than once a week. A row with two dates takes two meetings. A "no class" row keeps its
-// date, and classes skip it: that day, or its whole calendar week if the class meets once a week or
-// the row says it's a week or a break ("Reading week"). Undated ones are left where they are.
-export function meetingsAWeek(weeks) {
-  const cs = weeks.filter((w) => !isOff(w)), first = cs[0]?.date; if (!first || cs[0].also) return 1;
-  let k = 1; while (cs[k]?.date && !cs[k].also && cs[k].date > cs[k - 1].date && gap(first, cs[k].date) < 7) k++;
-  return k;
+// ---- a term's dates -----------------------------------------------------------------------------
+const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const dow = (s) => parseIso(s).getDay();
+const blank = (w) => !isOff(w) && !w.topic && !w.speaker && !w.talk && !w.note && !w.tba && !(w.readings || []).length;
+
+// What a term's rows say about its dates: { first, days: [1..5], weeks, breaks: [{ name, from, to }] }.
+// time: the course's "Wed 11:30-2:30", for a term with no dates yet.
+export function termOfRows(weeks, time = '') {
+  const cs = weeks.filter((w) => !isOff(w) && w.date), first = cs[0]?.date || '';
+  let days = [];
+  if (first) {
+    days = [dow(first)];
+    if (!cs[0].also) for (let k = 1; cs[k] && !cs[k].also && cs[k].date > cs[k - 1].date && gap(first, cs[k].date) < 7; k++) days.push(dow(cs[k].date));
+  } else days = DOW.map((d, i) => (new RegExp(`\\b${d}`, 'i').test(time) ? i : 0)).filter(Boolean);
+  const breaks = weeks.filter((w) => isOff(w) && w.date).map((w) => (/week|break/i.test(w.topic || '')
+    ? { name: w.topic, from: monday(w.date), to: addDays(monday(w.date), 4) } : { name: w.topic || '', from: w.date, to: w.date }));
+  return { first, days: [...new Set(days)].sort(), weeks: new Set(cs.flatMap((w) => [w.date, w.also]).filter(Boolean).map(monday)).size || 12, breaks };
 }
-export const firstClass = (weeks) => weeks.find((w) => !isOff(w))?.date || '';
-export function weekly(t) {
-  const cs = t.weeks.filter((w) => !isOff(w)), first = firstClass(t.weeks); if (!first) return;
-  const k = meetingsAWeek(t.weeks), offs = cs.slice(0, k).map((w) => gap(first, w.date));
-  const days = new Set(), whole = new Set();
-  for (const w of t.weeks) if (isOff(w) && w.date) { days.add(w.date); if (k === 1 || /week|break/i.test(w.topic || '')) whole.add(monday(w.date)); }
-  let j = 0;
-  const next = () => { for (;;) { const d = addDays(first, 7 * Math.floor(j / k) + offs[j % k]); j++; if (j === 1 || !(days.has(d) || whole.has(monday(d)))) return d; } };
-  for (const w of cs) { w.date = next(); if (w.also) w.also = next(); }
-  // In order of date; an undated row stays after the row it followed.
-  let at = ''; const keyed = t.weeks.map((w) => { if (w.date) at = w.date; return [at, w]; });
-  keyed.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-  t.weeks.splice(0, t.weeks.length, ...keyed.map(([, w]) => w));
+
+// The dated rows a term would have: [{ date, off?: name }]. A week with every meeting off isn't
+// counted among the weeks; a break is noted once, on the first meeting it takes (or its first day).
+export function planTerm({ first, days, weeks, breaks }) {
+  if (!first || !days.length || !(weeks > 0)) return [];
+  const out = [], bs = breaks.filter((b) => b.from).map((b) => ({ ...b, to: b.to && b.to >= b.from ? b.to : b.from })), noted = new Set();
+  const mon = monday(first), ds = [...days].map((d) => (d + 6) % 7).sort((a, b) => a - b);
+  for (let k = 0, n = 0; n < Math.min(weeks, 60) && k < 120; k++) {
+    let any = false;
+    for (const d of ds) {
+      const date = addDays(mon, 7 * k + d); if (date < first) continue;
+      const b = bs.find((y) => date >= y.from && date <= y.to);
+      if (!b) { any = true; out.push({ date }); } else if (!noted.has(b)) { noted.add(b); out.push({ date, off: b.name || 'No class' }); }
+    }
+    if (any) n++;
+  }
+  for (const b of bs) if (!noted.has(b)) { let d = b.from; for (let i = 0; i < 7 && addDays(b.from, i) <= b.to; i++) if (days.includes(dow(addDays(b.from, i)))) { d = addDays(b.from, i); break; } out.push({ date: d, off: b.name || 'No class' }); }
+  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+// Give a term those dates. What's in its classes is kept, in order (a row with two dates takes two);
+// dates left over get empty rows, and classes left over stay at the end without a date (empty ones
+// at the end just go). Returns { added, undated }.
+export function applyPlan(weeks, plan) {
+  const slots = plan.filter((p) => !p.off).map((p) => p.date), olds = weeks.filter(isOff), cs = weeks.filter((w) => !isOff(w));
+  const need = () => cs.reduce((n, w) => n + (w.also ? 2 : 1), 0);
+  while (cs.length && need() > slots.length && blank(cs.at(-1))) cs.pop();
+  let j = 0, undated = 0;
+  for (const w of cs) {
+    w.date = slots[j++] || ''; if (!w.date) undated++;
+    if (w.also) { const d = w.date && slots[j++]; if (d) w.also = d; else delete w.also; }
+  }
+  const added = Math.max(0, slots.length - j);
+  for (; j < slots.length; j++) cs.push({ date: slots[j], kind: 'class', topic: '', readings: [] });
+  const offs = plan.filter((p) => p.off).map((p) => {
+    const k = olds.findIndex((w) => (w.topic || 'No class') === p.off), w = k < 0 ? { kind: 'off', topic: p.off } : olds.splice(k, 1)[0];
+    w.date = p.date; delete w.also; return w;
+  });
+  const key = (w) => w.date || '9999';
+  weeks.splice(0, weeks.length, ...[...cs, ...offs].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)));
+  return { added, undated };
+}
+
+// Which row each due date is under: the last dated one on or before it. dues: [{ date, … }] ->
+// for each term, for each row, the dues there.
+export function dueRows(terms, dues) {
+  const out = (terms || []).map((t) => t.weeks.map(() => []));
+  for (const d of dues) { const at = dueRow(terms, d.date); if (at) out[at[0]][at[1]].push(d); }
+  return out;
+}
+export function dueRow(terms, date) {
+  let at = null, best = '';
+  (terms || []).forEach((t, ti) => t.weeks.forEach((w, wi) => { if (w.date && w.date <= date && w.date >= best) { best = w.date; at = [ti, wi]; } }));
+  return at;
 }
 
 // Week numbers for the schedule: for each term, for each row { num, same }. Meetings in one calendar

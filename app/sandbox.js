@@ -6,11 +6,11 @@
 //   drawSandbox(host, ctx)   ctx = { S, sched (the schedule section), changed(o), toast(msg),
 //                                    linden: { count(), load(), search(q), match(r) } }
 
-import { esc, readingOfEntry } from './model.js?v=2026-12-21.02';
-import { readingOf } from './import.js?v=2026-12-21.02';
-import { getAt, popup, ICON, noteHTML, lindenLink, readingLine, editorDrag, setOpenNote } from './editor.js?v=2026-12-21.02';
-import { rid } from './course.js?v=2026-12-21.02';
-import { weekNumbers } from './weeks.js?v=2026-12-21.02';
+import { esc, readingOfEntry } from './model.js?v=2026-12-21.03';
+import { readingOf } from './import.js?v=2026-12-21.03';
+import { getAt, popup, ICON, noteHTML, lindenLink, readingLine, editorDrag, setOpenNote } from './editor.js?v=2026-12-21.03';
+import { rid } from './course.js?v=2026-12-21.03';
+import { weekNumbers } from './weeks.js?v=2026-12-21.03';
 
 let filter = 'unused', query = '', openNote = null, poolDrag = null, ctxNow = null, lindenMsg = '';
 const ALL = 'In the schedule';
@@ -97,7 +97,7 @@ function find(ctx, k) {
 }
 function take(ctx, at) { if (at.pool) ctx.S.pool.splice(at.i, 1); else at.list.splice(at.i, 1); return at.r; }
 // Into a week (its readings list l, at place `to`), or back into the sandbox (l null).
-export function moveReading(ctx, k, l, to) {
+export function moveReading(ctx, k, l, to, dragged) {
   const at = find(ctx, k); if (!at) return;
   if (l && !at.pool && at.l === l && to > at.i) to--;
   const r = take(ctx, at);
@@ -106,7 +106,7 @@ export function moveReading(ctx, k, l, to) {
   list.splice(to ?? list.length, 0, r);
   const w = getAt(ctx.sched, l.replace(/\.readings$/, '')); if (w.tba) w.tba = false;
   const wk = placed(ctx.sched).find((x) => x.r === r);
-  ctx.changed({ toast: `${label(r)} → ${weekName(wk.w, wk.n)}${r.hidden ? ' (hidden: not printed)' : ''}`, focus: `[data-l="${l}"][data-i="${list.indexOf(r)}"] > [data-grip]` });
+  ctx.changed({ toast: `${label(r)} → ${weekName(wk.w, wk.n)}${r.hidden ? ' (hidden: not printed)' : ''}`, undo: true, ...(dragged ? { flash: `[data-rlp="${l}"]` } : { focus: `[data-l="${l}"][data-i="${list.indexOf(r)}"] > [data-grip]` }) });
 }
 
 function wire(host, ctx) {
@@ -132,7 +132,7 @@ function wire(host, ctx) {
       return;
     }
     const go = e.target.closest('[data-go]');
-    if (go) { const row = document.querySelector(`#edPane .erow.wk:has(> .ebody [data-rl="${CSS.escape(go.dataset.go)}"])`); row?.scrollIntoView({ block: 'center', behavior: 'smooth' }); row?.classList.add('flash'); setTimeout(() => row?.classList.remove('flash'), 1500); return; }
+    if (go) { const row = document.querySelector(`#edPane .erow.wk[data-rlp="${CSS.escape(go.dataset.go)}"]`); row?.scrollIntoView({ block: 'center', behavior: 'smooth' }); row?.classList.add('flash'); setTimeout(() => row?.classList.remove('flash'), 1500); return; }
     const b = e.target.closest('[data-sa]'); if (!b) return;
     const act = b.dataset.sa, k = b.dataset.k || b.closest('[data-k]')?.dataset.k || b.closest('.card')?.querySelector('[data-k]')?.dataset.k;
     if (act === 'close') return ctx.close();
@@ -215,12 +215,12 @@ export function sandboxDrops(ed) {
     if (!poolDrag || !ctxNow) return null;
     const rd = e.target.closest('.erow.rd'), wk = e.target.closest('.erow.wk');
     if (!wk) return null;
-    const rl = wk.querySelector('[data-rl]'); if (!rl) return null;
+    if (!wk.dataset.rlp) return null;
     if (rd) { const b = rd.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2; return { l: rd.dataset.l, to: +rd.dataset.i + (after ? 1 : 0), mark: rd, cls: after ? 'dropa' : 'dropb' }; }
-    return { l: rl.dataset.rl, to: rl.querySelectorAll(':scope > .erow').length, mark: wk, cls: 'dropin' };
+    return { l: wk.dataset.rlp, mark: wk, cls: 'dropin' };
   };
   ed.addEventListener('dragover', (e) => { const s = spot(e); clearDrop(); if (!s) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; s.mark.classList.add(s.cls); });
-  ed.addEventListener('drop', (e) => { const s = spot(e); clearDrop(); if (!s) return; e.preventDefault(); const k = poolDrag; poolDrag = null; moveReading(ctxNow, k, s.l, s.to); });
+  ed.addEventListener('drop', (e) => { const s = spot(e); clearDrop(); if (!s) return; e.preventDefault(); const k = poolDrag; poolDrag = null; moveReading(ctxNow, k, s.l, s.to, true); });
 }
 function clearDrop() { document.querySelectorAll('#edPane .dropb, #edPane .dropa, #edPane .dropin').forEach((x) => x.classList.remove('dropb', 'dropa', 'dropin')); }
 export const sandboxCount = (S) => S?.pool?.length || 0;
