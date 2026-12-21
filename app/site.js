@@ -14,11 +14,11 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.03';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.03';
-import { blocksToHtml } from './rich.js?v=2026-12-21.03';
-import { FIG_CSS } from './figure.js?v=2026-12-21.03';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.03';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.04';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.04';
+import { blocksToHtml } from './rich.js?v=2026-12-21.04';
+import { FIG_CSS } from './figure.js?v=2026-12-21.04';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.04';
 
 export const YORK_PROXY = 'https://ezproxy.library.yorku.ca/login?url=';
 
@@ -201,7 +201,7 @@ ${facts.length ? `<dl class="s-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>
     const cards = asgs.map((x) => { const first = x.blocks.find((b) => b.t === 'p' && plain(b.text).trim()); const sum = first ? plain(first.text).replace(/^[^:]{1,40}:\s*/, '') : ''; return `<li><a class="s-card" href="${assignmentFile(x).replace('assignments/', '')}"><b>${md(x.title)}</b>${sum ? `<span>${esc(sum.length > 160 ? sum.slice(0, 157).replace(/\s+\S*$/, '') + '…' : sum)}</span>` : ''}</a></li>`; }).join('');
     const tbl = table ? `<h2>${esc(table.title || 'Assignments and grading')}</h2>${table.note ? `<p>${md(table.note)}</p>` : ''}
 <table class="s-tbl"><thead><tr><th scope="col">Assignment</th><th scope="col">Due</th><th scope="col" class="s-r">Weight</th></tr></thead><tbody>${table.groups.map((g) =>
-      (g.name ? `<tr class="s-grp"><th scope="rowgroup" colspan="2">${esc(g.name)}</th><td class="s-r">${w(g.weight)}</td></tr>` : '') + g.items.map((it) => `<tr><td${it.sub || it.follow ? ' class="s-in"' : ''}>${md(it.name)}${it.star ? '*' : ''}</td><td>${due(it)}</td><td class="s-r">${w(it.weight)}</td></tr>`).join('')).join('')}
+      (g.name ? `<tr class="s-grp"><th scope="rowgroup" colspan="2">${esc(g.name)}</th><td class="s-r">${w(g.weight)}</td></tr>` : '') + g.items.filter((it) => it.name || it.due || it.weight !== '').map((it) => `<tr><td${it.sub || it.follow ? ' class="s-in"' : ''}>${md(it.name)}${it.star ? '*' : ''}</td><td>${due(it)}</td><td class="s-r">${w(it.weight)}</td></tr>`).join('')).join('')}
 ${totalWeight(table) ? `<tr class="s-tot"><td colspan="2">Total</td><td class="s-r">${totalWeight(table)}%</td></tr>` : ''}</tbody></table>` : '';
     const sc = scale && scale.rows?.length ? `<h2>${esc(scale.title || 'Grading scale')}</h2>${scale.text ? `<p>${md(scale.text)}</p>` : ''}
 <table class="s-tbl s-scale"><thead><tr><th scope="col">Grade</th><th scope="col">Percent</th><th scope="col">Meaning</th></tr></thead><tbody>${scale.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2] || '')}</td></tr>`).join('')}</tbody></table>` : '';

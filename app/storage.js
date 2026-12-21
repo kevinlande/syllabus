@@ -9,7 +9,7 @@
 // marked again when next saved); a daily backup in "Syllabi backups" (30 kept).
 // Browser (not signed in): the same in localStorage.
 
-import { withImages, imageOf, imagesIn, takeImages } from './images.js?v=2026-12-21.03';
+import { withImages, imageOf, imagesIn, takeImages } from './images.js?v=2026-12-21.04';
 
 const MARK = { syllabus: 'course' }, FOLDER_MARK = { syllabus: 'folder' }, BACKUP_MARK = { syllabus: 'backup' };
 export const APP_FOLDER = 'Syllabi';

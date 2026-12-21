@@ -3,22 +3,22 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.03';
-import { render } from './render.js?v=2026-12-21.03';
-import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-21.03';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.03';
-import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-21.03';
-import { importTex } from './importtex.js?v=2026-12-21.03';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-21.03';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.03';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.03';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.03';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.03';
-import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.03';
-import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.03';
-import { withImages } from './images.js?v=2026-12-21.03';
-import { zip } from './zip.js?v=2026-12-21.03';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.03';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.04';
+import { render } from './render.js?v=2026-12-21.04';
+import { normalize, esc, newId, DEFAULT_PRINT } from './model.js?v=2026-12-21.04';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.04';
+import { drawEditor, sectionCount, popup } from './editor.js?v=2026-12-21.04';
+import { importTex } from './importtex.js?v=2026-12-21.04';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, checksFor } from './course.js?v=2026-12-21.04';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.04';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.04';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.04';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.04';
+import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.04';
+import { loadLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.04';
+import { withImages } from './images.js?v=2026-12-21.04';
+import { zip } from './zip.js?v=2026-12-21.04';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.04';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -60,6 +60,7 @@ const resetUndo = () => { past = []; future = []; lastJson = JSON.stringify(D); 
 function changed(o = {}) {
   if (snap) return;
   if (!o.look) toastDone();
+  if (o.visit) return visit(o);
   if (o.focus && !o.soft) revealWeek(o.focus, S.sections.find((x) => x.id === cur));
   if (o.toast) toast(o.toast, 0, [...(o.undo ? [{ label: 'Undo', run: () => { if (o.undoTo) { cur = o.undoTo; memo.set('section', cur); } undo(); if (o.undo !== true && !$('#edPane').querySelector(o.undo)) { revealWeek(o.undo, S.sections.find((x) => x.id === cur)); drawEditorPane(); } focusIn(o.undo === true ? null : o.undo); } }] : []), ...(o.actions || [])]);
   if (o.look) { const sc = $('#edPane').scrollTop; drawEditorPane(); $('#edPane').scrollTop = sc; focusIn(o.focus, o.caret); return; }   // (a note opened or closed)
@@ -67,7 +68,7 @@ function changed(o = {}) {
   if (o.fresh) S = viewOf(D);   // (the doc changed under the view: variants, offerings)
   remember(o.key);
   if (o.removed) cur = 'header';
-  if (o.go) { cur = o.go; memo.set('section', cur); }
+  if (o.go) { cur = o.go; memo.set('section', cur); visited = o.row || ''; }
   if (!o.soft) { const sc = $('#edPane').scrollTop; drawEditorPane(); $("#edPane").scrollTop = o.go ? 0 : sc; focusIn(o.focus, o.caret); if (o.flash) $('#edPane').querySelector(o.flash)?.classList.add('flash'); }
   if (!o.quiet && !(o.soft && o.key && /\.note$/.test(o.key))) drawSandboxPane();
   if (webOpen && !(o.key && o.key.startsWith('site.'))) drawWebPane();
@@ -77,10 +78,22 @@ function changed(o = {}) {
   saveSoon();
 }
 
+// From an assignment in the table to its instructions, and back to it: nothing changes.
+let visited = '';   // the row it was opened from
+function visit({ visit: id, block, from, row }) {
+  if (!from) visited = row || '';
+  choose(id, () => {
+    if (from) { focusIn(visited && $('#edPane').querySelector(visited) ? visited : '[data-act="aset"]'); visited = ''; return; }
+    const e = $('#edPane').querySelector(block >= 0 ? `.rte [data-bi="${block}"]` : '.ehead'); if (!e) return;
+    if (block >= 0) { e.scrollIntoView({ block: 'center' }); e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 1400); }
+    $('#edPane').querySelector('[data-act="aback"]')?.focus({ preventScroll: true });
+  });
+}
+
 function focusIn(sel, caret) {
   if (!sel) return;
   const el = $('#edPane').querySelector(sel);
-  const f = el?.matches('button,input,textarea,select,a') ? el : el?.querySelector('input,textarea,select');
+  const f = el?.matches('button,input,textarea,select,a,.rte') ? el : el?.querySelector('input,textarea,select');
   if (!f) return;
   f.focus({ preventScroll: true });
   if (caret != null && f.setSelectionRange) try { f.setSelectionRange(caret, caret); } catch { /* not a text field */ }
@@ -379,12 +392,13 @@ $('#secList').addEventListener('keydown', (e) => { const g = e.target.closest('[
 // the page: a click chooses what was clicked (a week, a paragraph) in the editor
 $('#pages').addEventListener('click', (e) => {
   const hit = e.target.closest('[data-sec]'); if (!hit || e.target.closest('a')) return;
-  const w = e.target.closest('[data-w]'), b = e.target.closest('[data-i]');
+  const w = e.target.closest('[data-w]'), b = e.target.closest('[data-i]'), a = e.target.closest('[data-a]');
   if (w) openWeek(S.sections.find((x) => x.id === hit.dataset.sec), w.dataset.w);
   choose(hit.dataset.sec, () => {
     if (view === 'page') return;
     let row = null;
     if (w) { const [ti, wi] = w.dataset.w.split('.'); row = $('#edPane').querySelector(`[data-l="terms.${ti}.weeks"][data-i="${wi}"]`); }
+    else if (a) { const [g, i] = a.dataset.a.split('.'); row = $('#edPane').querySelector(`[data-l="groups.${g}.items"][data-i="${i}"]`); }
     else if (b && b.dataset.sec === hit.dataset.sec) row = $('#edPane').querySelector(`[data-l="blocks"][data-i="${b.dataset.i}"], .rte [data-bi="${b.dataset.i}"]`);
     if (!row) return;
     row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1400);
@@ -399,10 +413,10 @@ const NEW = {
   text: ['Text', () => ({ kind: 'text', title: 'Text', text: '' })],
   list: ['List', () => ({ kind: 'list', title: 'Learning objectives', items: [''] })],
   policies: ['Policies', () => ({ kind: 'policies', title: 'Course policies', items: [{ title: '', text: '' }] })],
-  assignments: ['Assignments', () => ({ kind: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })],
+  assignments: ['Assignments table', () => ({ kind: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })],
   schedule: ['Schedule', () => ({ kind: 'schedule', title: 'Tentative schedule', lede: '', terms: [{ name: 'Fall Term', weeks: [] }] })],
   scale: ['Grading scale', () => ({ kind: 'scale', title: 'Grading scale', text: '', rows: YORK_SCALE.map((r) => [...r]) })],
-  assignment: ['Assignment', () => ({ kind: 'assignment', title: 'New assignment', blocks: [{ t: 'p', text: '' }] })],
+  assignment: ['Assignment instructions', () => ({ kind: 'assignment', title: 'New assignment', blocks: [{ t: 'p', text: '' }] })],
   details: ['Text with headings', () => ({ kind: 'details', title: 'More information', blocks: [{ t: 'p', text: '' }] })],
 };
 function menu(btn, m, items, onPick) {

@@ -5,12 +5,13 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, readDue, dueLabel, looksDated, monthDay, weekday, readingText, plain, splitAt } from './model.js?v=2026-12-21.03';
-import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-21.03';
-import { scheduleForm, wireSchedule, keepWeek, revealWeek, dueText } from './schedule.js?v=2026-12-21.03';
-import { readingOf, YORK_SCALE } from './import.js?v=2026-12-21.03';
-import { richEditor } from './rich.js?v=2026-12-21.03';
-import { rid } from './course.js?v=2026-12-21.03';
+import { esc, monthDay, weekday, readingText, plain, splitAt } from './model.js?v=2026-12-21.04';
+import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-21.04';
+import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-21.04';
+import { assignForm, wireAssign } from './assign.js?v=2026-12-21.04';
+import { readingOf, YORK_SCALE } from './import.js?v=2026-12-21.04';
+import { richEditor } from './rich.js?v=2026-12-21.04';
+import { rid } from './course.js?v=2026-12-21.04';
 
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
 export const GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></g></svg>';
@@ -58,7 +59,6 @@ const ADDS = ['week', 'assignment', 'group', 'policy', 'item', 'grade'];
 export const INS = (name) => `<button class="ins" data-act="ins" data-what="${name}" tabindex="-1" aria-hidden="true" title="Add ${name === 'assignment' || name === 'item' ? 'an' : 'a'} ${name} here"><span>+</span></button>`;
 const row = (l, i, inner, cls = '', name = 'row') => `<div class="erow ${cls}" data-l="${esc(l)}" data-i="${i}"><button class="grip" data-grip draggable="true" aria-label="Move ${esc(name)} (drag, or ↑ ↓)" title="Drag to move (or focus and press ↑ ↓)">${GRIP}</button><div class="ebody">${inner}</div><button class="del" data-act="del" aria-label="Delete ${esc(name)}" title="Delete">${X}</button>${ADDS.includes(name) ? `<button class="more" data-act="more" data-what="${name}" aria-haspopup="menu" aria-label="More for this ${name}: add, duplicate" title="Add above or below, duplicate">${MORE}</button>${INS(name)}` : ''}</div>`;
 export const addBtn = (l, what, label) => `<button class="b sm add" data-act="add" data-l="${esc(l)}" data-what="${what}">+ ${esc(label)}</button>`;
-const weightText = (w) => (typeof w === 'number' ? w + '%' : w ?? '');
 export const readingLine = (r) => (r.rec ? '[Rec] ' : '') + (r.a && r.t ? readingText(r).replace(/\*/g, '') : r.raw || '');
 
 // A small menu beside a button: [{label, run}].
@@ -112,33 +112,6 @@ function list(x) {
   return `<div class="rows">${x.items.map((t, i) => row('items', i, field(`Item ${i + 1}`, `items.${i}`, t, { area: true, rows: 2, wide: true }), '', 'item')).join('')}</div>${addBtn('items', 'item', 'Item')}<p class="hint">Printed as (1) … (2) … after the heading. ${mdHint}.</p>`;
 }
 
-const CAL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>';
-// Under an assignment: the due date as it was read, or what stops it from being one.
-function dueNote(it) {
-  if (it.dates?.length > 1 && it.seq) return `${esc(dueLabel(it))}. <span class="warnt">Only one date can go in the schedule.</span>`;
-  if (it.dates?.length) return `Due ${esc(dueLabel(it))}`;
-  if (looksDated(it.due)) return '<span class="warnt">Not read as a date: try “Oct 9” or “Nov 25 / Dec 2”.</span>';
-  if (it.seq) return '<span class="warnt">Needs a date to go in the schedule.</span>';
-  return '';
-}
-
-function assignments(x) {
-  return `${field('Note beside the heading', 'note', x.note, { wide: true, ph: 'e.g. * = submitted on eClass' })}
-  <div class="rows">${x.groups.map((g, gi) => row('groups', gi, `<div class="grp">
-      <div class="grid2">${field('Group', `groups.${gi}.name`, g.name, { ph: 'e.g. Fall term, or Participation' })}${field('Group weight', `groups.${gi}.weight`, weightText(g.weight), { kind: 'weight', ph: 'e.g. 20%, or leave empty' })}</div>
-      <div class="rows items">${g.items.map((it, ii) => row(`groups.${gi}.items`, ii, `<div class="itm">
-        ${field('Assignment', `groups.${gi}.items.${ii}.name`, it.name)}
-        <div class="duef">${field('Due', `groups.${gi}.items.${ii}.due`, it.due, { kind: 'due', ph: 'Oct 9, W 9am, Once' })}<button type="button" class="calb" data-act="cal" aria-label="Choose the due date in a calendar" title="Choose in a calendar">${CAL}</button><input type="date" class="calin" data-cal tabindex="-1" aria-hidden="true" value="${esc(it.dates?.[0] || '')}"></div>
-        ${field('Weight', `groups.${gi}.items.${ii}.weight`, weightText(it.weight), { kind: 'weight', ph: '%, req' })}
-        <div class="chks">${check('Due date in the schedule', `groups.${gi}.items.${ii}.seq`, it.seq)}${check('Marked *', `groups.${gi}.items.${ii}.star`, it.star)}${check('Indented', `groups.${gi}.items.${ii}.sub`, it.sub)}</div>
-        <small class="readas" data-read>${dueNote(it)}</small>
-      </div>`, 'sub', 'assignment')).join('')}</div>
-      ${addBtn(`groups.${gi}.items`, 'assignment', 'Assignment')}
-    </div>`, 'group', 'group')).join('')}</div>
-  ${addBtn('groups', 'group', 'Group')}
-  <p class="hint">An assignment with one date and “Due date in the schedule” is printed in the schedule’s Due column, in the week before it’s due. “Marked *” prints a star after its name; say what the star means in the note beside the heading. Each assignment’s instructions are a section of their own (+ Section › Assignment).</p>`;
-}
-
 function policies(x) {
   return `<div class="rows">${x.items.map((p, i) => row('items', i, `${field('Title', `items.${i}.title`, p.title, { ph: 'Late policy' })}${field('Text', `items.${i}.text`, p.text, { area: true, rows: 4, wide: true })}`, '', 'policy')).join('')}</div>
   ${addBtn('items', 'policy', 'Policy')}<p class="hint">A line starting “- ” is a list item. ${mdHint}. The York policy library comes in a later stage.</p>`;
@@ -175,17 +148,17 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   const x = s.sections.find((y) => y.id === secId);
   if (!x) { host.innerHTML = '<p class="hint pad">Choose a section on the left.</p>'; return; }
   const root = x.kind === 'header' ? s : x;
-  const titleF = x.kind === 'header' || x.kind === 'schedule' ? '' : field('Section title', '__title', x.title, { wide: true });
-  const body = { header: () => header(s), text: () => text(x), list: () => list(x), assignments: () => assignments(x), policies: () => policies(x), schedule: () => scheduleForm(s, x), scale: () => scale(x), details: () => details(x, s), assignment: () => details(x, s) }[x.kind]?.() || '<p class="hint">This section has no form yet.</p>';
+  const titleF = x.kind === 'header' || x.kind === 'schedule' || x.kind === 'assignments' ? '' : field('Section title', '__title', x.title, { wide: true });
+  const body = { header: () => header(s), text: () => text(x), list: () => list(x), assignments: () => assignForm(s, x), policies: () => policies(x), schedule: () => scheduleForm(s, x), scale: () => scale(x), details: () => details(x, s), assignment: () => details(x, s) }[x.kind]?.() || '<p class="hint">This section has no form yet.</p>';
   const vnote = !vctx ? '' : vctx.owns
     ? `<div class="vnote own">Only in <b>${esc(vctx.name)}</b>: edits here don’t change the other variants. <button class="b sm" data-act="share">Use the shared version</button></div>`
     : `<div class="vnote">Shared by every variant: edits here change them all. <button class="b sm" data-act="own">Make it ${esc(vctx.name)}’s own</button></div>`;
   host.innerHTML = `<div class="ehead"><h2>${esc(x.kind === 'header' ? 'Course and instructor' : x.title)}</h2>
-    ${x.kind === 'schedule' ? '<button class="b sm" data-act="schset" aria-controls="schSet" title="Section title, note beside the heading, week numbers">Settings</button>' : ''}
+    ${x.kind === 'schedule' ? '<button class="b sm" data-act="schset" aria-controls="schSet" title="Section title, note beside the heading, week numbers">Settings</button>' : x.kind === 'assignments' ? '<button class="b sm" data-act="aset" aria-controls="asgSet" title="Section title, note beside the heading">Settings</button>' : ''}
     <button class="b sm" data-act="hide">${x.hidden ? 'Show on the page' : 'Hide on the page'}</button>
     ${x.kind === 'assignment' ? `<span class="xgrp" role="group" aria-label="Export this assignment"><button class="b sm" data-act="export" data-as="pdf" title="This assignment alone, ready to save as a PDF">PDF</button><button class="b sm" data-act="export" data-as="html" title="This assignment alone, as a web page (.html) for a course site">HTML</button><button class="b sm" data-act="export" data-as="moodle" aria-haspopup="menu" title="This assignment, ready to paste into Moodle (eClass)">Moodle <span aria-hidden="true">▾</span></button></span>` : ''}
     ${x.kind === 'header' ? '' : '<button class="b sm danger" data-act="delsec">Delete section</button>'}</div>
-    ${vnote}${titleF}<div class="ef">${body}</div>`;
+    ${x.kind === 'assignment' && s.sections.some((y) => y.kind === 'assignments') ? '<button class="lnk aback" data-act="aback">← Assignments table</button>' : ''}${vnote}${titleF}<div class="ef">${body}</div>`;
   host.dataset.sec = secId;
   const rw = host.querySelector('[data-rich]');
   if (rw) richEditor(rw, x, { label: x.kind === 'assignment' ? `${x.title || 'Assignment'}: instructions` : x.title || 'Text', onChange,
@@ -196,7 +169,6 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     if (p === '__ahead') { s.options.assignHeading = el.value; return; }
     if (p === '__title') { x.title = el.value; document.querySelector(`#secList [data-sec="${CSS.escape(x.id)}"] .t`)?.replaceChildren(el.value || 'Untitled'); host.querySelector('.ehead h2').textContent = el.value; return; }
     let v = el.type === 'checkbox' ? el.checked : el.value;
-    if (t === 'weight') { const m = /^\s*(\d+(?:\.\d+)?)\s*%?\s*$/.exec(v); v = m ? +m[1] : /^req/i.test(v.trim()) ? 'req' : v.trim(); }
     if (p.endsWith('.level')) v = +v;
     if (t === 'reading') {
       const old = getAt(root, p) || {}; const r = readingOf(v); v = { ...r, rec: r.rec || !!old.rec };
@@ -206,11 +178,9 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     if (el.type === 'date' && !v && p.endsWith('.also')) { const o = getAt(root, p.replace(/\.also$/, '')); delete o.also; return; }
     if (t === 'note' && !v.trim()) { const o = getAt(root, p.replace(/\.note$/, '')); delete o.note; return; }
     setAt(root, p, v);
-    if (t === 'due') { const it = getAt(root, p.replace(/\.due$/, '')); it.dates = readDue(v, s.offering.startYear, s.offering.fullYear !== false).dates; }
     if (t === 'term') { const y = /(\d{4})/.exec(v); if (y) s.offering.startYear = +y[1]; s.offering.fullYear = /full|year|\d{4}\s*-\s*\d/i.test(v); }
   };
-  let sch = null;   // the schedule's own handlers (schedule.js)
-  const readAs = (el) => { const r = el.closest('.erow'), n = r?.querySelector('[data-read]'); if (n) n.innerHTML = dueNote(getAt(root, r.dataset.l)[+r.dataset.i]); };
+  let sch = null;   // the schedule's or the assignments' own handlers (schedule.js, assign.js)
   // After rows went: say so, with Undo (and more, for weeks). The keyboard goes to the row now in that place.
   const gone = (l, i, what, more = []) => {
     const left = (getAt(root, l) || []).length, at = Math.min(i, left - 1);
@@ -218,7 +188,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   };
   // A row put in at a place: a new one, or a copy.
   const put = (l, at, what, it) => {
-    const A = getAt(root, l), first = what === 'assignment' ? ' input' : '';
+    const A = getAt(root, l), first = what === 'assignment' ? ' textarea' : '';
     let msg = it ? 'Duplicated.' : '', undo = !!it;
     it ??= blank(what, A);
     if (what === 'week') {
@@ -230,23 +200,18 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     onChange({ focus: what === 'week' ? `${sel} .wf [data-p$=".topic"], ${sel} .wf [data-p$=".speaker"]` : sel + first, flash: sel, ...(msg ? { toast: msg, undo: undo ? `[data-l="${l}"][data-i="${Math.max(0, at - 1)}"] > [data-grip]` : null } : {}) });
   };
   if (x.kind === 'schedule') sch = wireSchedule(host, s, x, onChange, put, gone);
+  if (x.kind === 'assignments') sch = wireAssign(host, s, x, onChange, put, gone);
+  for (const k of ['focusin', 'focusout']) { if (host['_' + k]) host.removeEventListener(k, host['_' + k]); host['_' + k] = (e) => sch?.[k]?.(e.target); host.addEventListener(k, host['_' + k]); }
   host.oninput = (e) => {
     if (sch?.input(e.target)) return;
     const el = e.target.closest('[data-p]'); if (!el || el.tagName === 'SELECT' || el.type === 'checkbox') return;
-    set(el); if (el.dataset.t === 'due') readAs(el);
+    set(el);
     onChange({ soft: true, key: el.dataset.p });
-    sch?.paint();
+    sch?.paint?.();
   };
   host.onchange = (e) => {
-    if (e.target.matches('[data-cal]')) {   // chosen in the calendar: written in the Due field, keeping a time
-      const f = e.target.closest('.duef').querySelector('[data-t="due"]'); if (!e.target.value) return;
-      const it = getAt(root, f.dataset.p.replace(/\.due$/, ''));
-      f.value = dueText(e.target.value, f.value, s.offering.startYear, s.offering.fullYear !== false);
-      it.due = f.value; it.dates = [e.target.value]; readAs(f);
-      return onChange({ soft: true, key: f.dataset.p });
-    }
     const el = e.target.closest('[data-p]'); if (!el) return;
-    if (el.tagName === 'SELECT' || el.type === 'checkbox') { set(el); if (el.type === 'checkbox') readAs(el); onChange({ soft: el.type === 'checkbox', focus: `[data-p="${el.dataset.p}"]` }); sch?.paint(); }
+    if (el.tagName === 'SELECT' || el.type === 'checkbox') { set(el); onChange({ soft: el.type === 'checkbox', focus: `[data-p="${el.dataset.p}"]` }); sch?.paint?.(); }
     // The weekday beside the date, in place: drawing the form again would interrupt typing a date.
     else if (el.type === 'date' && /\.(date|also)$/.test(el.dataset.p)) { const l = el.closest('.fld')?.querySelector('span'); if (l) l.textContent = (/also$/.test(el.dataset.p) ? 'Also on' : 'Date') + (el.value ? ` (${weekday(el.value)})` : ''); }
   };
@@ -263,6 +228,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   host.addEventListener('keydown', host._rk);
 
   host.onpaste = (e) => {
+    if (sch?.paste?.(e)) return;
     const el = e.target.closest('[data-t="reading"]'); if (!el) return;
     const lines = (e.clipboardData?.getData('text') || '').split(/\r?\n/).map((l) => l.replace(/^\s*[•*\-–]\s*/, '').trim()).filter(Boolean);
     if (lines.length < 2) return;
@@ -279,10 +245,10 @@ export function drawEditor(host, s, secId, onChange, vctx) {
       if (act === 'share' && !confirm(`Use the shared version of “${x.kind === 'header' ? 'Course and instructor' : x.title}” in ${vctx.name}? Its own changes here are dropped (⌘Z brings them back).`)) return;
       return vctx.setOwn(act === 'own');
     }
+    if (act === 'aback') return onChange({ visit: s.sections.find((y) => y.kind === 'assignments').id, from: x.id });
     if (act === 'hide') { x.hidden = !x.hidden; return onChange({ focus: '[data-act="hide"]' }); }
     if (act === 'note') { const np = b.dataset.np; openNote = openNote === np ? null : np; return onChange({ focus: openNote ? `[data-p="${np}.note"]` : null, look: true }); }
     if (act === 'notedone') { const np = openNote; openNote = null; return onChange({ look: true, focus: `[data-np="${np}"]` }); }
-    if (act === 'cal') { const c = b.parentElement.querySelector('[data-cal]'); try { c.showPicker(); } catch { b.parentElement.querySelector('[data-t="due"]').focus(); } return; }
     if (act === 'ins' && r) return put(r.dataset.l, +r.dataset.i + 1, b.dataset.what);
     if (act === 'more' && r) {
       const l = r.dataset.l, i = +r.dataset.i, what = b.dataset.what, it = getAt(root, l)[i];
@@ -320,7 +286,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
       let B = getAt(root, tl); if (!B) { B = []; setAt(root, tl, B); }
       const [it] = A.splice(from, 1); B.splice(to, 0, it);
       if (/\.readings$/.test(tl)) { const w = getAt(root, tl.replace(/\.readings$/, '')); if (w.tba) w.tba = false; }
-      if (dragged && fl !== tl) {   // dropped on another week: the open one stays open
+      if (dragged && fl !== tl && /\.readings$/.test(tl)) {   // dropped on another week: the open one stays open
         const wk = tl.split('.'), sel = `[data-l="terms.${wk[1]}.weeks"][data-i="${wk[3]}"]`, w = getAt(root, tl.replace(/\.readings$/, ''));
         return onChange({ flash: sel, toast: `${it.a || it.raw || 'The reading'} moved to ${w.date ? monthDay(w.date) : 'that week'}.`, undo: true });
       }
@@ -346,13 +312,14 @@ function blank(what, l) {
   return {};
 }
 
-// Drag a row by its handle within its list, or a reading into another week (or ↑/↓ on the
-// focused handle; a reading past either end of its week goes to the week before or after).
+// Drag a row by its handle within its list, or a reading into another week, or an assignment into
+// another group (or ↑/↓ on the focused handle: past either end it goes to the list before or after).
 let drag = null;
 // The reading being dragged out of the editor (for the sandbox to take): { l, i } or null.
 export const editorDrag = () => (drag && /\.readings$/.test(drag.dataset.l) ? { l: drag.dataset.l, i: +drag.dataset.i } : null);
 function rowMoves(host, list, move) {
-  const isRd = (l) => /\.readings$/.test(l || '');
+  const kin = (l) => (/\.readings$/.test(l || '') ? 'r' : /^groups\.\d+\.items$/.test(l || '') ? 'a' : '');   // rows that can change lists
+  const same = (a, b) => a === b || (kin(a) && kin(a) === kin(b));
   const clear = () => host.querySelectorAll('.dropb,.dropa,.dropin').forEach((x) => x.classList.remove('dropb', 'dropa', 'dropin'));
   host.ondragstart = (e) => {
     const g = e.target.closest('[data-grip]'); if (!g) return;
@@ -364,8 +331,8 @@ function rowMoves(host, list, move) {
   const target = (e) => {
     if (!drag) return null;
     let r = e.target.closest('.erow');
-    while (r && !(r.dataset.l === drag.dataset.l || (isRd(drag.dataset.l) && isRd(r.dataset.l)))) {
-      if (isRd(drag.dataset.l) && r.classList.contains('wk') && r.dataset.rlp) return { week: r };
+    while (r && !same(drag.dataset.l, r.dataset.l)) {
+      if (r.dataset.rlp && kin(drag.dataset.l) === kin(r.dataset.rlp)) return { week: r };
       r = r.parentElement.closest('.erow');
     }
     if (!r || r === drag || drag.contains(r)) return null;
@@ -393,7 +360,7 @@ function rowMoves(host, list, move) {
     const r = g.closest('.erow'), l = r.dataset.l, n = r.parentElement.querySelectorAll(':scope > .erow').length;
     const from = +r.dataset.i, up = e.key === 'ArrowUp', to = from + (up ? -1 : 1);
     if (to >= 0 && to < n) return move(l, from, l, to);
-    if (!isRd(l)) return;
+    if (!kin(l)) return;
     const lists = [...host.querySelectorAll('[data-rlp]')].map((y) => y.dataset.rlp), next = lists[lists.indexOf(l) + (up ? -1 : 1)];
     if (next) move(l, from, next, up ? list(next).length : 0);
   };
