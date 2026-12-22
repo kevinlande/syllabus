@@ -14,11 +14,11 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-21.07';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.07';
-import { blocksToHtml } from './rich.js?v=2026-12-21.07';
-import { FIG_CSS } from './figure.js?v=2026-12-21.07';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.07';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-21.08';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.08';
+import { blocksToHtml } from './rich.js?v=2026-12-21.08';
+import { FIG_CSS } from './figure.js?v=2026-12-21.08';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.08';
 
 export const YORK_PROXY = 'https://ezproxy.library.yorku.ca/login?url=';
 

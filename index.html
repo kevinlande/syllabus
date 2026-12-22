@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="syllabus-version" content="2026-12-21.07">
+<meta name="syllabus-version" content="2026-12-21.08">
 <title>Syllabus</title>
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-21.07">
+<link rel="stylesheet" href="app/style.css?v=2026-12-21.08">
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-21.07"></script>
+<script type="module" src="app/main.js?v=2026-12-21.08"></script>
 </head>
 <body class="v-both">
 <a class="skip" href="#pagesWrap">Skip to the pages</a>
@@ -32,7 +32,9 @@
 </header>
 <div id="needBar" class="needbar" role="status" hidden></div>
 <div id="snapBar" class="snapbar" role="status" hidden></div>
+<header id="phTop" class="phonly"></header>
 <div class="ws">
+  <section id="phMain" class="phonly" aria-label="Syllabus" tabindex="-1"></section>
   <nav class="side" aria-label="Sections">
     <div id="secList" role="list"></div>
     <div class="menuwrap"><button class="b sm addsec" id="addSecBtn" aria-haspopup="menu" aria-expanded="false">+ Section</button><div class="menu" id="addSecMenu" role="menu" hidden></div></div>
@@ -50,6 +52,7 @@
   </main>
   <aside class="help" id="help" aria-label="Help" hidden></aside>
 </div>
+<nav id="phTabs" class="phonly" aria-label="Views"></nav>
 <div id="sheet" class="sheetbg" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgH"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 </body>

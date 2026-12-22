@@ -3,29 +3,30 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.07';
-import { render } from './render.js?v=2026-12-21.07';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT } from './model.js?v=2026-12-21.07';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.07';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-21.07';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-21.07';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-21.07';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-21.07';
-import { exampleSyllabus } from './example.js?v=2026-12-21.07';
-import { drawHelp } from './help.js?v=2026-12-21.07';
-import { importTex } from './importtex.js?v=2026-12-21.07';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-21.07';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.07';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.07';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-21.07';
-import { fixLib, mergeLib, policiesIn } from './policylib.js?v=2026-12-21.07';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.07';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.07';
-import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.07';
-import { loadLinden, onNeedLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.07';
-import { withImages } from './images.js?v=2026-12-21.07';
-import { zip } from './zip.js?v=2026-12-21.07';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.07';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.08';
+import { render } from './render.js?v=2026-12-21.08';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT } from './model.js?v=2026-12-21.08';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.08';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-21.08';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-21.08';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-21.08';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-21.08';
+import { exampleSyllabus } from './example.js?v=2026-12-21.08';
+import { drawHelp } from './help.js?v=2026-12-21.08';
+import { importTex } from './importtex.js?v=2026-12-21.08';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-21.08';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.08';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.08';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-21.08';
+import { fixLib, mergeLib, policiesIn } from './policylib.js?v=2026-12-21.08';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.08';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.08';
+import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.08';
+import { loadLinden, onNeedLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.08';
+import { withImages } from './images.js?v=2026-12-21.08';
+import { zip } from './zip.js?v=2026-12-21.08';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-21.08';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.08';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -83,7 +84,7 @@ function changed(o = {}) {
   if (!o.quiet && !(o.soft && o.key && /\.note$/.test(o.key))) drawSandboxPane();
   if (webOpen && !(o.key && o.key.startsWith('site.'))) drawWebPane();
   webDot();
-  sidebar();
+  sidebar(); phone();
   clearTimeout(changed.t); changed.t = setTimeout(drawPages, o.soft ? 350 : 0);
   saveSoon();
 }
@@ -134,7 +135,7 @@ function webDot() {
     if (webBehind) { b.title = 'The website has changes not yet published'; b.setAttribute('aria-label', 'Share (the website has changes not yet published)'); } else { b.removeAttribute('title'); b.removeAttribute('aria-label'); }
   }, 800);
 }
-function setWeb(v) { webOpen = v; drawWebPane(); if (!v) { if (drawPages.later) { drawPages.later = false; drawPages(); } else fitZoom(); $('#shareBtn').focus(); } }
+function setWeb(v) { webOpen = v; drawWebPane(); if (!v) { fitZoom(); $('#shareBtn').focus(); } }
 
 // ---- the readings sandbox ----------------------------------------------------------------------
 let lindenTried = false;
@@ -317,7 +318,7 @@ $('#shareBtn').addEventListener('click', () => {
 
 // ---- saving ----------------------------------------------------------------------------------
 let saveT = null, saving = null, dirty = false;
-const savedText = (t, cls = '') => { const e = $('#saved'); e.textContent = t; e.className = 'saved ' + cls; };
+const savedText = (t, cls = '') => { const e = $('#saved'); e.textContent = t; e.className = 'saved ' + cls; phoneSaved(); };
 function saveSoon() { if (trial) return; dirty = true; savedText('Edited'); clearTimeout(saveT); saveT = setTimeout(saveNow, 1200); }
 async function saveNow(force) {
   if (!D || !box || trial) return;
@@ -384,8 +385,32 @@ function drawAll() {
   if (!has) drawWelcome();
   crumbs();
   document.title = has ? `${S.course.code || S.course.title || 'Untitled'} — Syllabus` : 'Syllabus';
-  sidebar(); drawEditorPane(); drawSandboxPane(); drawPages(); drawWebPane(); webDot(); help();
+  sidebar(); drawEditorPane(); drawSandboxPane(); drawPages(); drawWebPane(); webDot(); help(); phone();
 }
+// ---- on a phone (phone.js) -------------------------------------------------------------------
+const small = window.matchMedia('(max-width: 640px), (max-height: 480px) and (pointer: coarse)');
+function phone() {
+  if (!small.matches || !box) return;
+  drawPhone({
+    S, D, changed, toast, undo, canUndo: !snap && past.length > 0, listed, readOnly: !!snap, welcome, at: S ? `${trial ? 'example' : box.id} ${D.at.o} ${D.at.v || ''} ${snap?.id || ''}` : '',
+    account: box.kind === 'drive' ? (auth.email || 'Google') : '', site: S?.offering.site?.gh?.published?.url || '', behind: webBehind,
+    fine: (id) => { const y = whatsLeft(S, over, lib).find((z) => z.id === id); if (y) { setFine(S, y, true); changed({ soft: true, toast: 'Not listed any more.', undo: true }); } },
+    print: () => window.print(), shareOne: () => askAssignment('moodle'), start: openWelcome, acct: account,
+    async courses() {
+      let files = []; try { files = await box.list(); } catch (e) { toast('Couldn’t list your courses: ' + e.message); }
+      const off = offeringOf(D), to = (o, v) => () => { snap = null; D.at = { o, v }; refresh({ undo: false }); };
+      return { files: files.map((f) => ({ k: 'open:' + f.id, label: f.name, sub: when(f.modified), on: f.id === box.id && !trial, run: () => { if (f.id !== box.id || trial) openId(f.id); } })),
+        offerings: D.offerings.length > 1 || snap ? D.offerings.map((o) => ({ k: 'off:' + o.id, label: termOf(o), on: o === off && !snap, run: to(o.id, variantOf(o, null)?.id || null) })) : [],
+        versions: off.variants.map((v) => ({ k: 'var:' + v.id, label: v.name, on: v.id === D.at.v && !snap, run: to(off.id, v.id) })) };
+    },
+  });
+}
+function phoneOr() {
+  document.body.classList.toggle('phone', small.matches);
+  if (small.matches) { if (webOpen) setWeb(false); if (helpOpen) { helpOpen = false; help(); } phone(); } else leavePhone();
+  fitZoom();
+}
+wirePhone(); small.addEventListener('change', () => { phoneOr(); if (!small.matches && S) drawAll(); });
 function drawEditorPane() {
   if (!S) { $('#edPane').innerHTML = ''; return; }
   const off = offeringOf(D), v = variantOf(off, D.at.v);
@@ -397,10 +422,9 @@ function drawEditorPane() {
 }
 async function drawPages() {
   if (!S) { $('#pages').innerHTML = ''; return; }
-  if (webOpen) { drawPages.later = true; return; }   // (hidden behind the website panel: measured when it closes)
   await document.fonts.ready;
   if (!S) return;
-  const top = $('#pagesWrap').scrollTop;
+  const top = $('#pagesWrap').scrollTop, was = over;
   const r = render(S, $('#pages')); room = roomLeft();
   const ex = drawPages.ex = snap ? null : withExamples(S);   // (measured without the examples)
   if (ex) { render(ex.s, $('#pages')); markExamples(ex); }
@@ -409,6 +433,7 @@ async function drawPages() {
   markCurrent();
   $('#status').innerHTML = `${r.pages} page${r.pages === 1 ? '' : 's'} · ${over ? `<span class="warn">page 1 runs over by about ${over} line${over === 1 ? '' : 's'}</span>` : 'page 1 fits'}${ex ? ' · grey text is an example, not printed' : ''}`;
   crumbs(); drawLeft(); if (!$('#libPane').hidden) drawLibPane();
+  if (small.matches && was !== over) phone();   // (What’s left says when page 1 runs over)
 }
 let over = 0;   // about how many lines page 1 runs over
 // About how many more lines of policies page 1 has room for; null when they aren't on it (or it isn't shown).
@@ -444,7 +469,7 @@ function fitZoom() {
   const wrap = $('#pagesWrap'), inner = $('#pages'), b = $('#pagesBox');
   for (const x of document.querySelectorAll('#zoomSeg button')) x.setAttribute('aria-pressed', String(x.dataset.z === String(zoom)));
   if (printing || !wrap.clientWidth || !inner.offsetWidth) return;
-  const z = zoom === 'fit' ? Math.max(0.3, Math.min(1, (wrap.clientWidth - 40) / inner.offsetWidth)) : zoom;
+  const z = zoom === 'fit' ? Math.max(0.3, Math.min(1, (wrap.clientWidth - (small.matches ? 16 : 40)) / inner.offsetWidth)) : zoom;
   const top = wrap.scrollTop, was = scale; scale = z;
   inner.style.transform = `scale(${z})`;
   b.style.height = inner.offsetHeight * z + 'px'; b.style.width = inner.offsetWidth * z + 'px';
@@ -609,6 +634,7 @@ $('#secList').addEventListener('keydown', (e) => { const g = e.target.closest('[
 // the page: a click chooses what was clicked (a week, a paragraph) in the editor
 $('#pages').addEventListener('click', (e) => {
   const hit = e.target.closest('[data-sec]'); if (!hit || e.target.closest('a')) return;
+  if (small.matches) return phoneTap(e.target, hit.dataset.sec);
   if (e.target.closest('.eg')) return goTo({ sec: hit.dataset.sec, sel: hit.dataset.sec !== 'header' ? (S.sections.find((x) => x.id === hit.dataset.sec)?.kind === 'schedule' ? '' : '.ef input, .ef textarea, .rte') : `[data-p="${e.target.closest('h1') ? 'course.code' : e.target.closest('.strip > :first-child') ? 'offering.instructor.name' : 'offering.meetings.time'}"]` });
   const w = e.target.closest('[data-w]'), b = e.target.closest('[data-i]'), a = e.target.closest('[data-a]'), q = e.target.closest('[data-q]');
   if (q) openPolicy(S.sections.find((x) => x.id === hit.dataset.sec)?.items?.[q.dataset.q]);
@@ -754,7 +780,7 @@ $('#empty').addEventListener('submit', async (e) => {
   const v = (id) => $(id).value.trim(), f = { code: v('#nwCode'), title: v('#nwTitle'), term: v('#nwTerm') || undefined };
   if (await adopt(blankSyllabus(f))) $(`#edPane [data-p="${!f.code ? 'course.code' : !f.title ? 'course.title' : 'offering.instructor.name'}"]`)?.focus();
 });
-function leaveWelcome() { welcome = false; drawAll(); $('#openBtn').focus(); }
+function leaveWelcome() { welcome = false; drawAll(); $(small.matches ? '#phTop button' : '#openBtn').focus(); }
 async function openWelcome() { if (webOpen) setWeb(false); welcome = true; drawAll(); $('#pagesWrap').scrollTop = 0; $('#empty h1').focus(); }
 async function openExample() {
   if (dirty) await saveNow();
@@ -887,17 +913,19 @@ async function useDrive(first) {
     await openId();
   } catch (e) { savedText('Not opened', 'warn'); toast('Couldn’t reach Drive: ' + e.message, 6000); }
 }
+async function signOut() {
+  if (dirty) await saveNow();
+  auth.signOut(); memo.set('drive', null); box = makeLocalStorage(memo); acct(); await openId(); toast('Signed out. Your syllabi are still in Drive.');
+}
 $('#acctBtn').addEventListener('click', () => {
-  if (box?.kind === 'drive') {
-    return menu($('#acctBtn'), $('#openMenu'), [{ head: auth.email || 'Signed in' }, { k: 'out', label: 'Sign out', sub: 'Syllabi stay in Drive' }], async (k) => {
-      if (k !== 'out') return;
-      if (dirty) await saveNow();
-      auth.signOut(); memo.set('drive', null); box = makeLocalStorage(memo); acct(); await openId(); toast('Signed out. Your syllabi are still in Drive.');
-    });
-  }
+  if (box?.kind === 'drive' && !small.matches) return menu($('#acctBtn'), $('#openMenu'), [{ head: auth.email || 'Signed in' }, { k: 'out', label: 'Sign out', sub: 'Syllabi stay in Drive' }], (k) => { if (k === 'out') signOut(); });
+  account();
+});
+function account() {
+  if (box?.kind === 'drive') return signOut();
   if (!cfg.clientId || !window.google?.accounts) { toast('Google sign-in didn’t load. Are you online?'); return; }
   auth.ask(); auth.getToken().then(() => { needBar(null); useDrive(true); });
-});
+}
 
 // ---- the rest of the bar ---------------------------------------------------------------------
 $('#viewSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { setView(b.dataset.v); markCurrent(); } });
@@ -937,7 +965,7 @@ async function start() {
   if (q.has('fresh')) for (const k of Object.keys(localStorage)) if (k.startsWith('syllabus.')) localStorage.removeItem(k);
   auth = makeAuth({ clientId: cfg.clientId, onNeed: needBar });
   drive = makeDrive(auth);
-  setView(view);
+  setView(view); phoneOr();
   if (memo.get('drive') && !q.has('local')) { box = makeDriveStorage(drive, memo); acct(); savedText('Opening…'); try { await openId(); } catch (e) { toast(e.message); } }
   else { box = makeLocalStorage(memo); acct(); await openId(); }
   // Tests, on this computer only: ?import=<a file on this server> imports it.
