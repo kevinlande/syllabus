@@ -18,17 +18,17 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.05';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.05';
-import { blocksToHtml } from './rich.js?v=2026-12-22.05';
-import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.05';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.05';
-import { courseIcs } from './ics.js?v=2026-12-22.05';
-import { toRis, toBib } from './readingfile.js?v=2026-12-22.05';
-import { proxyOf, lmsOf } from './university.js?v=2026-12-22.05';
-import { siteLook, COLORS } from './styles.js?v=2026-12-22.05';
-import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-22.05';
-import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-22.05';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.06';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.06';
+import { blocksToHtml } from './rich.js?v=2026-12-22.06';
+import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.06';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.06';
+import { courseIcs } from './ics.js?v=2026-12-22.06';
+import { toRis, toBib } from './readingfile.js?v=2026-12-22.06';
+import { proxyOf, lmsOf } from './university.js?v=2026-12-22.06';
+import { siteLook, COLORS } from './styles.js?v=2026-12-22.06';
+import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-22.06';
+import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-22.06';
 
 // The website's settings, kept with the offering (S.offering.site), filled in where missing.
 export function siteOptions(S) {

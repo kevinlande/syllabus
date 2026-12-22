@@ -13,8 +13,8 @@
 // back. A variant's own sections (and its own course and instructor details) replace the
 // shared ones; adding, deleting or moving sections changes them for every variant.
 
-import { takeImages } from './images.js?v=2026-12-22.05';
-import { normalize, monthDay, readDue, splitDetails, todayIso } from './model.js?v=2026-12-22.05';
+import { takeImages } from './images.js?v=2026-12-22.06';
+import { normalize, monthDay, readDue, splitDetails, todayIso } from './model.js?v=2026-12-22.06';
 
 export const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
 const clone = (x) => JSON.parse(JSON.stringify(x));

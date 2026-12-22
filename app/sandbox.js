@@ -6,12 +6,12 @@
 //   drawSandbox(host, ctx)   ctx = { S, sched (the schedule section), changed(o), toast(msg),
 //                                    importList(file), linden: { on (there may be one), count(), load(), search(q), match(r) } }
 
-import { esc, plain, readingOfEntry } from './model.js?v=2026-12-22.05';
-import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-22.05';
-import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-22.05';
-import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.05';
-import { rid } from './course.js?v=2026-12-22.05';
-import { weekNumbers } from './weeks.js?v=2026-12-22.05';
+import { esc, plain, readingOfEntry } from './model.js?v=2026-12-22.06';
+import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-22.06';
+import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-22.06';
+import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.06';
+import { rid } from './course.js?v=2026-12-22.06';
+import { weekNumbers } from './weeks.js?v=2026-12-22.06';
 
 let filter = 'unused', query = '', openNote = null, poolDrag = null, ctxNow = null, lindenMsg = '';
 const lindenHere = () => !!ctxNow?.linden.count();
@@ -77,7 +77,7 @@ export function drawSandbox(host, ctx) {
       <p>Possible readings for ${esc(S.course.code || 'this course')}, kept for every offering. Not printed: drag one onto a week to use it.</p>
       <div class="find"><input id="sbQ" type="search" value="${esc(query)}" placeholder="${ctx.linden.on ? 'Filter, or find in Linden to add…' : 'Filter, or type a reading to add…'}" aria-label="${ctx.linden.on ? 'Filter the sandbox, or find a reading in Linden to add' : 'Filter the sandbox, or type a reading to add'}" autocomplete="off"></div>
       ${lindenBox}
-      ${ctx.linden.on ? `<div class="lbar"><button type="button" class="b sm" data-sa="refresh" title="Pick up corrections made in Linden">Refresh from Linden${ctx.linden.corrected() ? ` <span class="nn">${ctx.linden.corrected()}<span class="sr"> corrected</span></span>` : ''}</button><button type="button" class="b sm" data-sa="papers" title="The schedule’s PDFs, named by week, in a Drive folder or a .zip">Get the PDFs…</button></div>` : ''}
+      ${ctx.linden.on ? `<div class="lbar"><button type="button" class="b sm" data-sa="refresh" title="Pick up corrections made in Linden">Refresh from Linden${ctx.linden.corrected() ? ` <span class="nn">${ctx.linden.corrected()}<span class="sr"> corrected</span></span>` : ''}</button><button type="button" class="b sm" data-sa="papers" title="The schedule’s PDFs, named by week, in a Drive folder or a .zip">Get the PDFs…</button><button type="button" class="b sm" data-sa="group" title="The schedule’s readings, together in a group in Linden">Linden group…</button></div>` : ''}
       <button type="button" class="lnk imp" data-sa="implist" title="A .bib or .ris file, or CSL JSON: Zotero, Mendeley, EndNote and Linden make them">Import a reading list…</button><input type="file" id="sbFile" accept=".bib,.ris,.json,.txt" hidden>
       ${linkable.length ? `<button type="button" class="b sm linkall" data-sa="linkall" title="Readings typed or imported that Linden has (same first author, year and title)">Link ${linkable.length} reading${linkable.length === 1 ? '' : 's'} to Linden</button>` : ''}
       <div class="chips" role="group" aria-label="Show">${[['unused', 'Not yet used'], ['all', 'All'], ['notes', 'With notes'], ['hidden', 'Hidden']].map(([f, t]) => `<button type="button" class="chip" data-f="${f}" aria-pressed="${filter === f}">${t}</button>`).join('')}</div>
@@ -144,6 +144,7 @@ function wire(host, ctx) {
     if (act === 'implist') return fi.click();
     if (act === 'refresh') return ctx.linden.refresh();
     if (act === 'papers') return ctx.linden.papers();
+    if (act === 'group') return ctx.linden.group();
     if (act === 'loadlinden') {
       lindenMsg = ''; b.disabled = true; b.innerHTML = '<b>⌕</b> Opening your Linden library…';
       try { await ctx.linden.load(); } catch (err) { lindenMsg = err.message; }

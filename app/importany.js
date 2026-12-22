@@ -5,9 +5,9 @@
 //   weeksFrom(table), assignmentsFrom(table), scaleFrom(table)   a table as one of those, or null
 //   foundIn(s)               what an import found, for the review after it (main.js)
 
-import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.05';
-import { readTyped } from './citation.js?v=2026-12-22.05';
-import { YORK_SCALE } from './university.js?v=2026-12-22.05';
+import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.06';
+import { readTyped } from './citation.js?v=2026-12-22.06';
+import { YORK_SCALE } from './university.js?v=2026-12-22.06';
 
 // ---- blocks ---------------------------------------------------------------------------------
 const CAP = /^\W*(table|figure|fig\.?)\s*\d+\s*[.:–—-]\s*/i;

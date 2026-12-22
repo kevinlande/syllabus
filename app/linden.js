@@ -13,12 +13,14 @@ const gunzip = async (buf) => JSON.parse(await new Response(new Blob([buf]).stre
 function use(data) {
   const entries = data.entries || [];
   const byDoi = new Map(); for (const e of entries) { const d = doi(e.f?.doi); if (d) byDoi.set(d, byDoi.has(d) ? null : e); }   // (null: two have it)
-  lib = { entries, byDoi, byKey: new Map(entries.map((e) => [e.k, e])),
+  lib = { entries, byDoi, groups: data.groups || [], byKey: new Map(entries.map((e) => [e.k, e])),
     index: entries.map((e) => ({ e, last: norm((e.a?.[0] || e.e?.[0] || [''])[0]),
       hay: norm([...(e.a || []).map((n) => n.join(' ')), ...(e.e || []).map((n) => n.join(' ')), e.f?.title, e.f?.year, e.f?.journal, e.f?.booktitle, e.k].filter(Boolean).join(' ')) })) };
 }
 
 export const lindenCount = () => lib?.entries.length || 0;
+// A static group's cite keys, or null if there's no group of that name.
+export const groupKeys = (name) => lib?.groups.find((g) => g.name === name)?.keys || null;
 export const entryOf = (key) => lib?.byKey.get(key) || null;
 
 // The library, for whoever needs it: main.js says how to open it (signed in, or a test file).

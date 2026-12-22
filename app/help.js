@@ -12,7 +12,7 @@ const topics = ({ york, linden }) => [
   ['The schedule', ['<b>Dates…</b> sets the first class, the days you meet and the breaks, and makes a row for each class.',
     'Click a week to edit it. Moving a week moves what’s in it; the dates stay put.',
     '<b>+ Assignment due</b> puts an assignment under its week.'], 'schedule'],
-  [linden ? 'Readings and Linden' : 'Readings', [linden ? 'Type an author or title to find it in Linden, or paste a reference or a DOI. In the readings sandbox, + Add to Linden opens Linden’s Add form for a reading it doesn’t have, Refresh from Linden picks up corrections, and Get the PDFs copies the schedule’s PDFs, without your marks, named by week.' : 'Type or paste a reference, or a DOI. (Signed in with Google, you can also search a <a href="https://www.kevinlande.com/linden/" target="_blank" rel="noopener">Linden</a> library.)',
+  [linden ? 'Readings and Linden' : 'Readings', [linden ? 'Type an author or title to find it in Linden, or paste a reference or a DOI. In the readings sandbox, + Add to Linden opens Linden’s Add form for a reading it doesn’t have, Refresh from Linden picks up corrections, Get the PDFs copies the schedule’s PDFs, without your marks, named by week, and Linden group puts the schedule’s readings in a group there.' : 'Type or paste a reference, or a DOI. (Signed in with Google, you can also search a <a href="https://www.kevinlande.com/linden/" target="_blank" rel="noopener">Linden</a> library.)',
     '<b>Import a reading list</b>, in the sandbox, takes a .bib or .ris file from Zotero, Mendeley or EndNote.',
     'Keep possible readings in the <b>readings sandbox</b>, and drag one onto a week when you choose it.',
     'The schedule’s <b>Settings</b> set how readings print.'], 'schedule'],
@@ -30,7 +30,7 @@ const topics = ({ york, linden }) => [
     '<b>Keep a copy as handed out</b> freezes the syllabus as it is, to look back at.']],
 ];
 // What's new, newest first; a few lines, for someone who used it last month.
-const NEWS = ['Five more styles, printed and on the website, in six colours: <b>Style</b>, above the pages.', '<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
+const NEWS = ['A <b>Linden group</b> for a course’s readings, from the readings sandbox.', 'Five more styles, printed and on the website, in six colours: <b>Style</b>, above the pages.', '<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
   'Tables and pictures come in from Word; tables from LaTeX. Captions can be numbered.',
   'Any university: set yours under the course’s name, at the top.', 'Two more layouts: Compact and Classic.', 'Reading lists from Zotero, Mendeley and EndNote.'];
 const KEYS = [['<kbd>⌘P</kbd>', 'Print'], ['<kbd>⌘Z</kbd>', 'Undo'], ['<kbd>Enter</kbd>', 'Next reading or assignment'], ['<kbd>↑</kbd> <kbd>↓</kbd>', 'Move a section or row, on its handle'], ['<kbd>Esc</kbd>', 'Close the open week, a menu or this help']];

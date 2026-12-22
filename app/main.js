@@ -3,40 +3,41 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-22.05';
-import { render } from './render.js?v=2026-12-22.05';
-import { LAYOUTS, lookOf } from './styles.js?v=2026-12-22.05';
-import { loadFonts } from './fonts.js?v=2026-12-22.05';
-import { drawStyles } from './stylepick.js?v=2026-12-22.05';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.05';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.05';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.05';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.05';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.05';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.05';
-import { exampleSyllabus } from './example.js?v=2026-12-22.05';
-import { drawHelp } from './help.js?v=2026-12-22.05';
-import { startTour } from './tour.js?v=2026-12-22.05';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.05';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.05';
-import { readList } from './readingfile.js?v=2026-12-22.05';
-import { importTex } from './importtex.js?v=2026-12-22.05';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.05';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.05';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.05';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.05';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.05';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.05';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.05';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.05';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-22.05';
-import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.05';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.05';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.05';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.05';
-import { zip } from './zip.js?v=2026-12-22.05';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.05';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.05';
+import { importDocx } from './import.js?v=2026-12-22.06';
+import { render } from './render.js?v=2026-12-22.06';
+import { LAYOUTS, lookOf } from './styles.js?v=2026-12-22.06';
+import { loadFonts } from './fonts.js?v=2026-12-22.06';
+import { drawStyles } from './stylepick.js?v=2026-12-22.06';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.06';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.06';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.06';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.06';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.06';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.06';
+import { exampleSyllabus } from './example.js?v=2026-12-22.06';
+import { drawHelp } from './help.js?v=2026-12-22.06';
+import { startTour } from './tour.js?v=2026-12-22.06';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.06';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.06';
+import { readList } from './readingfile.js?v=2026-12-22.06';
+import { importTex } from './importtex.js?v=2026-12-22.06';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.06';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.06';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.06';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.06';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.06';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.06';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.06';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.06';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-22.06';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.06';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.06';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.06';
+import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-22.06';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.06';
+import { zip } from './zip.js?v=2026-12-22.06';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.06';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.06';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -228,7 +229,7 @@ function drawSandboxPane() {
   if (b) { b.setAttribute('aria-pressed', String(!!(sched && sbOpen()))); b.nextElementSibling.textContent = sandboxCount(S) || ''; }
   if (!show) return;
   const ctx = { S, sched, changed, toast, close: () => { memo.set('sandbox', false); drawSandboxPane(); },
-    importList: importReadings, linden: { on: lindenCan(), count: lindenCount, search: searchLinden, match: matchEntry, load: lindenLoad, corrected: () => corrected(S), refresh: refreshLinden, papers: getPapers } };
+    importList: importReadings, linden: { on: lindenCan(), count: lindenCount, search: searchLinden, match: matchEntry, load: lindenLoad, corrected: () => corrected(S), refresh: refreshLinden, papers: getPapers, group: lindenGroup } };
   drawSandbox($('#sbPane'), ctx);
   // Linden's library, once, in the background (signed in, or a test library on this computer).
   if (!lindenTried && !lindenCount() && lindenCan()) {
@@ -318,6 +319,15 @@ async function getPapers() {
     });
   };
   dialog(papersHtml(rows, box?.kind === 'drive'), (x) => { if (x === 'folder' || x === 'zip') run(x); });
+  for (const b of document.querySelectorAll('#sheet [data-addl]')) b.addEventListener('click', () => { addToLinden(rows[+b.dataset.addl].r); b.textContent = 'Opened in Linden'; });
+}
+// The schedule's readings as a group in Linden, which is opened to make it or bring it up to date.
+async function lindenGroup() {
+  toast('Checking Linden…', 60000);
+  try { await lindenLoad(); } catch (e) { toast(e.message, 9000); return; }
+  $('#toast').hidden = true;
+  const rows = papersIn(S, entryOf, matchEntry), off = offeringOf(D), name = groupName(S, termOf(off), variantOf(off, D.at.v)?.name), plan = groupPlan(rows, groupKeys(name));
+  dialog(groupHtml(name, plan, rows), (x) => { if (x === 'ok') { window.open(groupUrl(name, plan.keys), '_blank', 'noopener'); } });
   for (const b of document.querySelectorAll('#sheet [data-addl]')) b.addEventListener('click', () => { addToLinden(rows[+b.dataset.addl].r); b.textContent = 'Opened in Linden'; });
 }
 function toggleSandbox() {
