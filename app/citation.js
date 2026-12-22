@@ -2,7 +2,7 @@
 //   a: "Fodor & Pylyshyn", "Nuñez et al."; j: journal, book or publisher; pp: what to read of it.
 // readTyped() is what the editor uses: the syllabus's own style first (import.js), then the others.
 
-import { readingOf } from './import.js?v=2026-12-22.02';
+import { readingOf } from './import.js?v=2026-12-22.03';
 
 const Y = '(?:c\\.\\s*)?(?:\\d{4}[a-z]?(?:/\\d{4})?|forthcoming|forth\\.?|in press|in prep(?:aration|\\.)?|n\\.d\\.?)';
 const DOI = /\b10\.\d{4,9}\/[^\s"“”<>]+/i;

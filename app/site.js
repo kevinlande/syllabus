@@ -17,14 +17,14 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.02';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.02';
-import { blocksToHtml } from './rich.js?v=2026-12-22.02';
-import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.02';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.02';
-import { courseIcs } from './ics.js?v=2026-12-22.02';
-import { toRis, toBib } from './readingfile.js?v=2026-12-22.02';
-import { proxyOf, lmsOf } from './university.js?v=2026-12-22.02';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.03';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.03';
+import { blocksToHtml } from './rich.js?v=2026-12-22.03';
+import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.03';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.03';
+import { courseIcs } from './ics.js?v=2026-12-22.03';
+import { toRis, toBib } from './readingfile.js?v=2026-12-22.03';
+import { proxyOf, lmsOf } from './university.js?v=2026-12-22.03';
 
 // The website's settings, kept with the offering (S.offering.site), filled in where missing.
 export function siteOptions(S) {
@@ -49,7 +49,7 @@ export function defaultFolder(S) {
 }
 // What the printed pages depend on, as a short code: whether an attached PDF is older than the syllabus.
 export function printStamp(S) {
-  const { site, ...offering } = S.offering, s = JSON.stringify([S.course, offering, S.options, S.sections.filter((x) => !x.hidden)], (k, v) => (['key', 'oa', 'url', 'id', 'fine', 'from'].includes(k) ? undefined : v));
+  const { site, ...offering } = S.offering, s = JSON.stringify([S.course, offering, S.options, S.sections.filter((x) => !x.hidden)], (k, v) => (['key', 'lb', 'oa', 'url', 'id', 'fine', 'from'].includes(k) ? undefined : v));
   let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(36);
 }

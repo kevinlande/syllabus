@@ -11,7 +11,7 @@ const topics = ({ york, linden }) => [
   ['The schedule', ['<b>Dates…</b> sets the first class, the days you meet and the breaks, and makes a row for each class.',
     'Click a week to edit it. Moving a week moves what’s in it; the dates stay put.',
     '<b>+ Assignment due</b> puts an assignment under its week.'], 'schedule'],
-  [linden ? 'Readings and Linden' : 'Readings', [linden ? 'Type an author or title to find it in Linden, or paste a reference or a DOI.' : 'Type or paste a reference, or a DOI. (Signed in with Google, you can also search a <a href="https://www.kevinlande.com/linden/" target="_blank" rel="noopener">Linden</a> library.)',
+  [linden ? 'Readings and Linden' : 'Readings', [linden ? 'Type an author or title to find it in Linden, or paste a reference or a DOI. In the readings sandbox, Refresh from Linden picks up corrections, and Get the PDFs copies the schedule’s PDFs, without your marks, named by week.' : 'Type or paste a reference, or a DOI. (Signed in with Google, you can also search a <a href="https://www.kevinlande.com/linden/" target="_blank" rel="noopener">Linden</a> library.)',
     '<b>Import a reading list</b>, in the sandbox, takes a .bib or .ris file from Zotero, Mendeley or EndNote.',
     'Keep possible readings in the <b>readings sandbox</b>, and drag one onto a week when you choose it.',
     'The schedule’s <b>Settings</b> set how readings print.'], 'schedule'],

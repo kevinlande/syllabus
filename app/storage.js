@@ -16,8 +16,8 @@
 // way of a copy in this browser. One that can't be sent stays in the course file until next time.
 // Browser (not signed in): the same in localStorage.
 
-import { todayIso } from './model.js?v=2026-12-22.02';
-import { withImages, withRefs, imageOf, imagesIn, takeImages, putImage, refOf, setRef, extOf, b64Of, bytesOf, b64From } from './images.js?v=2026-12-22.02';
+import { todayIso } from './model.js?v=2026-12-22.03';
+import { withImages, withRefs, imageOf, imagesIn, takeImages, putImage, refOf, setRef, extOf, b64Of, bytesOf, b64From } from './images.js?v=2026-12-22.03';
 
 const MARK = { syllabus: 'course' }, FOLDER_MARK = { syllabus: 'folder' }, BACKUP_MARK = { syllabus: 'backup' };
 export const APP_FOLDER = 'Syllabi';
@@ -129,7 +129,7 @@ export function makeDriveStorage(drive, memo, cache = idb) {
     };
     return (libBusy = libBusy.catch(() => {}).then(go));
   }
-  return { kind: 'drive', list, open, create, save, trash, peek, library, saveLibrary, loadImages, get id() { return id; } };
+  return { kind: 'drive', folder: ownFolder, list, open, create, save, trash, peek, library, saveLibrary, loadImages, get id() { return id; } };
 }
 
 // This browser only: { id: { name, modified, s } } in localStorage, and the images, which would

@@ -7,18 +7,18 @@
 //   readingBody(r, p, i)  the field and what's under it, for editor.js's row
 //   wireReadings(…)       -> what the editor's handlers pass on
 
-import { esc, plain, monthDay, readingText, readingOfEntry } from './model.js?v=2026-12-22.02';
-import { readTyped, readCitation, onlyDoi, doiOf } from './citation.js?v=2026-12-22.02';
-import { lindenCount, searchLinden, matchEntry, entryOf, needLinden } from './linden.js?v=2026-12-22.02';
-import { byDoi, findOnline } from './lookup.js?v=2026-12-22.02';
-import { getAt, setAt, noteHTML, lindenLink, ICON, MORE } from './editor.js?v=2026-12-22.02';
+import { esc, plain, monthDay, readingText, readingOfEntry } from './model.js?v=2026-12-22.03';
+import { readTyped, readCitation, onlyDoi, doiOf } from './citation.js?v=2026-12-22.03';
+import { lindenCount, searchLinden, matchEntry, entryOf, needLinden } from './linden.js?v=2026-12-22.03';
+import { byDoi, findOnline } from './lookup.js?v=2026-12-22.03';
+import { getAt, setAt, noteHTML, lindenLink, ICON, MORE } from './editor.js?v=2026-12-22.03';
 
 export const readingLine = (r) => (r.rec ? '[Rec] ' : '') + readingText(r).replace(/\*/g, '');
 const lineOf = (r) => readingLine({ ...r, rec: false });
 const same = (a, b) => plain(String(a ?? '')).trim().toLowerCase() === plain(String(b ?? '')).trim().toLowerCase();
 
 export function linkReading(r, e) {
-  const f = readingOfEntry(e); r.key = e.k;
+  const f = readingOfEntry(e); if (r.key !== e.k) delete r.lb; r.key = e.k;
   for (const k of ['doi', 'j', 'al']) if (!r[k] && f[k]) r[k] = f[k];
   return r;
 }
@@ -27,7 +27,7 @@ export function parseReading(v, old = {}) {
   for (const k of ['note', 'hidden', 'id', 'shelf']) if (old[k]) r[k] = old[k];
   if (!r.a || !r.t) return r;
   if (old.a && [same(old.a, r.a), same(old.t, r.t), same(old.y, r.y)].filter(Boolean).length > 1) {   // the same work, corrected
-    for (const k of ['key', 'doi', 'j', 'url', 'oa', 'ty']) if (old[k] && !r[k]) r[k] = old[k];
+    for (const k of ['key', 'lb', 'doi', 'j', 'url', 'oa', 'ty']) if (old[k] && !r[k]) r[k] = old[k];
     if (old.al && same(old.a, r.a)) r.al = old.al;
     if (/\*/.test(old.t) && same(old.t, r.t)) r.t = old.t;   // (the field shows a title without its italics)
     if (old.pp && r.more && r.more.replace(/^[\s,;]+/, '') === old.pp) { r.pp = old.pp; delete r.more; }

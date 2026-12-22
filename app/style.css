@@ -757,3 +757,9 @@ body.none .side, body.none #offWrap, body.none #viewSeg, body.none #undoBtn, bod
 :is(.first .where, .help .hfoot, .help li) a { color: var(--accent); }
 .ptools { flex-wrap: wrap; } .ptools .status { flex: 1 1 190px; }
 .dys { flex-wrap: wrap; } .dys button { flex: 1 0 auto; padding-left: 7px; padding-right: 7px; }
+
+/* Refresh from Linden, and the readings' PDFs */
+.lbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; } .lbar .nn { background: var(--accent-soft); border-radius: 8px; padding: 0 6px; }
+.rfl { max-height: 46vh; overflow-y: auto; } .rfl fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 6px 0; min-width: 0; } .rfl legend { float: left; width: 100%; font-weight: 600; font-size: 13px; padding: 4px 0; } .rfl legend ~ * { clear: both; }
+.rfl .chk { display: flex; align-items: flex-start; padding: 3px 0; } .rfl .chk input { flex: none; margin: 2px 0 0; } .rfl .chk span { min-width: 0; overflow-wrap: anywhere; } .rfl small { color: var(--muted); font-size: 12px; } .rfl s { color: var(--muted); }
+.dlg details { font-size: 13px; margin: 6px 0; } .dlg summary { cursor: pointer; } a.b { text-decoration: none; }

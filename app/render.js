@@ -9,11 +9,11 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.02';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.02';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.02';
-import { figureHtml, numbered } from './figure.js?v=2026-12-22.02';
-import { lmsOf } from './university.js?v=2026-12-22.02';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.03';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.03';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.03';
+import { figureHtml, numbered } from './figure.js?v=2026-12-22.03';
+import { lmsOf } from './university.js?v=2026-12-22.03';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 

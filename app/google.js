@@ -168,7 +168,7 @@ export function makeDrive(auth) {
   }
   async function list(parent, nameContains) {
     const s = lit(parent) + ' in parents and trashed = false' + (nameContains ? ' and name contains ' + lit(nameContains) : '');
-    const j = await (await call(DRIVE + 'files?pageSize=200&fields=files(id,name,modifiedTime,appProperties)&orderBy=name&q=' + q(s))).json();
+    const j = await (await call(DRIVE + 'files?pageSize=1000&fields=files(id,name,modifiedTime,appProperties)&orderBy=name&q=' + q(s))).json();
     return j.files || [];
   }
   async function trash(id) {
@@ -185,7 +185,8 @@ export function makeDrive(auth) {
 
   /* -------------------------------------------------------- picker */
   // Google's picker: the only way Syllabus gets at files it didn't make.
-  // what: 'folder' (where to keep the syllabi) or 'file' (a Word file or .json to start from).
+  // what: 'folder' (where to keep the syllabi) or 'file' (a Word file or .json to start from), or
+  // { ids, title }: just those files, to give Syllabus access to them -> the ids chosen.
   let pickerReady = null;
   function loadPicker() {
     return pickerReady || (pickerReady = new Promise((ok, no) => {
@@ -204,6 +205,14 @@ export function makeDrive(auth) {
     if (window.SYLLABUS_FAKE_PICK) return window.SYLLABUS_FAKE_PICK(what);   // tests
     const [t] = await Promise.all([auth.getToken(), loadPicker()]);
     const P = window.google.picker;
+    if (what.ids) return new Promise((ok) => {
+      new P.PickerBuilder()
+        .addView(new P.DocsView(P.ViewId.DOCS).setMode(P.DocsViewMode.LIST).setFileIds(what.ids.join(',')))
+        .enableFeature(P.Feature.MULTISELECT_ENABLED).setMaxItems(what.ids.length)
+        .setOAuthToken(t).setDeveloperKey(cfg.pickerKey).setAppId(cfg.clientId.split('-')[0]).setTitle(what.title)
+        .setCallback((d) => { if (d.action === P.Action.PICKED) ok(d.docs.map((x) => x.id)); else if (d.action === P.Action.CANCEL) ok([]); })
+        .build().setVisible(true);
+    });
     const folders = what === 'folder';
     const view = new P.DocsView(folders ? P.ViewId.FOLDERS : P.ViewId.DOCS)
       .setMode(P.DocsViewMode.LIST).setIncludeFolders(true).setSelectFolderEnabled(folders).setParent('root');
