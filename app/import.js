@@ -9,12 +9,12 @@
 // What it can't place is kept as a text section, so nothing is lost. A syllabus laid out some other way
 // goes to importany.js. Tables and pictures are kept in the assignment details, and in any other layout.
 
-import { docxLines } from './docx.js?v=2026-12-22.06';
-import { importAny, blocksOf, scaleFrom } from './importany.js?v=2026-12-22.06';
-import { normFig } from './figure.js?v=2026-12-22.06';
-import { readImage } from './images.js?v=2026-12-22.06';
-import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-22.06';
-import { YORK_SCALE } from './university.js?v=2026-12-22.06';
+import { docxLines } from './docx.js?v=2026-12-22.07';
+import { importAny, blocksOf, scaleFrom } from './importany.js?v=2026-12-22.07';
+import { normFig } from './figure.js?v=2026-12-22.07';
+import { readImage } from './images.js?v=2026-12-22.07';
+import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-22.07';
+import { YORK_SCALE } from './university.js?v=2026-12-22.07';
 export { YORK_SCALE };
 
 // readPic(pic) -> { id }: puts a picture with the images (images.js).
@@ -33,8 +33,8 @@ export async function importDocx(bytes, { today = new Date(), readPic = (p) => r
   return s;
 }
 const DETAILS = /^Assignment Details$/i;
-// The layout this file was made for: a bold "CODE|Title" at the top.
-const isMine = (lines) => lines.slice(0, 40).some((l) => l.bold && l.size >= 14 && /^[A-Z]{2,5}\s*\d{3,4}[A-Z]?\s*\|/.test(plain(l.text).trim()));
+// The layout this file was made for: a bold "CODE|Title" at the top (in Word's own Title style, it's one exported from here).
+const isMine = (lines) => lines.slice(0, 40).some((l) => l.bold && !l.head && l.size >= 14 && /^[A-Z]{2,5}\s*\d{3,4}[A-Z]?\s*\|/.test(plain(l.text).trim()));
 
 const isDueText = (t) => /^(Once|Weekly|M|T|W|Th|R|F|Mon|Tue|Wed|Thu|Fri)\b/i.test(t) || /^[A-Z][a-z]{2}\.? \d/.test(t);
 const weightOf = (t) => { t = plain(t).trim(); if (/^req/i.test(t) || /^p\/?f$/i.test(t)) return 'req'; const m = /^(\d+(?:\.\d+)?)\s*%$/.exec(t); return m ? +m[1] : t; };

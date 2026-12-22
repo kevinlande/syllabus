@@ -5,9 +5,9 @@
 //   weeksFrom(table), assignmentsFrom(table), scaleFrom(table)   a table as one of those, or null
 //   foundIn(s)               what an import found, for the review after it (main.js)
 
-import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.06';
-import { readTyped } from './citation.js?v=2026-12-22.06';
-import { YORK_SCALE } from './university.js?v=2026-12-22.06';
+import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.07';
+import { readTyped } from './citation.js?v=2026-12-22.07';
+import { YORK_SCALE } from './university.js?v=2026-12-22.07';
 
 // ---- blocks ---------------------------------------------------------------------------------
 const CAP = /^\W*(table|figure|fig\.?)\s*\d+\s*[.:–—-]\s*/i;
@@ -79,29 +79,32 @@ const OFF = /reading week|no class|holiday|thanksgiving|family day|spring break|
 export function weekOf(date, topic, readings = [], note = '') {
   const t = plain(topic).replace(/\s+/g, ' ').trim(), w = { date: date[0] || '', kind: OFF.test(t) ? 'off' : 'class', topic: t };
   if (date[1]) w.also = date[1];
-  const r = readings.map((x) => x.replace(/^\s*(?:[•·▪‣◦–-]|\d{1,2}[.)])\s+/, '').trim()).filter((x) => plain(x) && !/^(none|n\/a|—|–|-|tba|tbd)$/i.test(plain(x)));
+  const r = readings.map((x) => x.replace(/^\s*(?:[•·▪‣◦–-]|\d{1,2}[.)])\s+/, '').trim()).filter((x) => plain(x) && !/^(none|n\/a|—|–|-|(?:readings?:? )?(?:tba|tbd))$/i.test(plain(x).trim()));
   if (r.length && w.kind !== 'off') w.readings = r.map(readTyped); else if (r.length) note = [r.join('; '), note].filter(Boolean).join(' ');
-  if (readings.some((x) => /^(tba|tbd)$/i.test(plain(x).trim()))) w.tba = true;
+  if (readings.some((x) => /^(?:readings?:? )?(tba|tbd)$/i.test(plain(x).trim()))) w.tba = true;
   if (note) w.note = note;
   return w;
 }
+const TERMROW = /^(?:fall|autumn|winter|spring|summer)(?: (?:term|semester|session))?(?: 20\d\d)?$/i;
 export function weeksFrom(b, y, full) {
   const g = b.cells, C = g[0].length; if (C < 2 || g.length < 4) return null;
   const txt = (r, c) => String(g[r][c]?.text || ''), headRow = b.head || (/\b(week|date|topic|reading)/i.test(g[0].map(cellT).join(' ')) && !dateIn(txt(0, 0), y, full).length ? 1 : 0), H = g[Math.max(0, headRow - 1)].map(cellT);
+  if (headRow && H.some((h) => /^(weight|worth|value|marks?|%.*|.*\(%\)|percent(age)?)$/i.test(h)) && !H.some((h) => /week|topic|reading|session/i.test(h))) return null;   // (assignments, with their dates)
   const rows = g.map((_, i) => i).slice(headRow), dates = [0, 1].map((c) => (c < C ? rows.filter((r) => dateIn(txt(r, c), y, full).length).length : 0));
   let dc = dates[1] > dates[0] ? 1 : 0; const weekNos = rows.filter((r) => WEEK.test(cellT(g[r][0]))).length;
   if (Math.max(...dates) < rows.length * 0.5) { if (!(weekNos >= rows.length * 0.7 && headRow && /week|class|session|topic/i.test(H.join(' ')))) return null; dc = 0; }
   const by = (re) => H.findIndex((h, c) => c !== dc && re.test(h)); let rc = headRow ? by(/read|text|prepar/i) : -1, tc = headRow ? by(/topic|theme|subject|title|content|lecture/i) : -1; const uc = headRow ? H.findIndex((h, c) => c !== dc && c !== rc && c !== tc && /due|assign|deliver|homework|note/i.test(h)) : -1;
   const free = H.map((_, c) => c).filter((c) => c !== dc && c !== rc && c !== tc && c !== uc && !(c === 0 && dc === 1));
   if (tc < 0) tc = free.shift() ?? -1; if (rc < 0 && !headRow) rc = free.shift() ?? -1;
-  const weeks = []; let last = null;
+  const weeks = [], names = []; let last = null;   // names: rows that name the term under them
   for (const r of rows) {
     const d = dateIn(txt(r, dc), y, full), wide = g[r][0]?.cs >= C - 1, topic = tc >= 0 ? txt(r, tc) : '';
     const rd = rc >= 0 ? txt(r, rc).split('\n') : [], due = [uc, ...free].filter((c) => c >= 0).map((c) => plain(txt(r, c)).trim()).filter(Boolean).join('; ');
-    if (wide) { const t = cellT(g[r][0]); if (d.length || OFF.test(t)) weeks.push(last = weekOf(d, t.replace(/^[^:–—]{0,24}[:–—]\s*/, ''))); else if (t && last) last.note = [last.note, t].filter(Boolean).join(' '); continue; }
+    if (wide) { const t = cellT(g[r][0]); if (!d.length && TERMROW.test(t)) { names.push([weeks.length, t]); last = null; } else if (d.length || OFF.test(t)) weeks.push(last = weekOf(d, t.replace(/^[^:–—]{0,24}[:–—]\s*/, ''))); else if (t && last) last.note = [last.note, t].filter(Boolean).join(' '); continue; }
     if (!d.length && !cellT(g[r][dc]) && last) { const more = weekOf([], topic, rd, due); if (more.topic) last.topic = [last.topic, more.topic].filter(Boolean).join('; '); if (more.readings) (last.readings ??= []).push(...more.readings); if (due) last.note = [last.note, due].filter(Boolean).join('; '); continue; }
     weeks.push(last = weekOf(d, topic || txt(r, dc).replace(WEEK, ''), rd, due));
   }
+  if (names.length) weeks.names = names;
   return weeks.length >= 3 ? weeks : null;
 }
 const PCT = /(\d{1,3}(?:\.\d+)?)\s*%/;
@@ -110,11 +113,15 @@ const itemOf = (name, due, w, y, full) => ({ name: name.replace(/^\s*(?:[•·�
 export function assignmentsFrom(b, y, full) {
   const g = b.cells, C = g[0].length; if (C < 2 || g.length < 2) return null;
   const rows = g.map((r) => r.map(cellT)), pc = [...Array(C).keys()].map((c) => rows.filter((r) => /^\d{1,3}(?:\.\d+)?\s*%?$/.test(r[c] || '') && (/%/.test(r[c]) || /%|weight|worth|value|mark/i.test(rows[0][c]))).length);
-  const wc = pc.indexOf(Math.max(...pc)); if (wc < 1 || pc[wc] < Math.max(2, (rows.length - 1) * 0.6)) return null;
-  const start = b.head || (/\d/.test(rows[0][wc]) ? 0 : 1), H = rows[0], body = rows.slice(start).filter((r) => r[0] && !TOTAL.test(r[0]));
+  const wc = pc.indexOf(Math.max(...pc)); if (wc < 1 || pc[wc] < Math.max(2, (/weight|worth|%/i.test(rows[0][wc]) ? rows.filter((r, i) => i && r[wc]).length : rows.length - 1) * 0.6)) return null;
+  const start = b.head || (/\d/.test(rows[0][wc]) ? 0 : 1), H = rows[0], kept = rows.map((r, i) => i).filter((i) => i >= start && rows[i][0] && !TOTAL.test(rows[i][0])), body = kept.map((i) => rows[i]);
   let due = start ? H.findIndex((h, c) => c && c !== wc && /due|date|deadline|when/i.test(h)) : -1;
   if (due < 0) due = [...Array(C).keys()].find((c) => c && c !== wc && body.filter((r) => parseDates(r[c], y, full).length || looksDated(r[c])).length >= body.length / 2) ?? -1;
-  return body.map((r) => itemOf(r[0], due > 0 ? r[due] : '', PCT.test(r[wc]) || /^\d/.test(r[wc]) ? parseFloat(r[wc]) : r[wc], y, full));
+  const items = body.map((r) => itemOf(r[0], due > 0 ? r[due] : '', PCT.test(r[wc]) || /^\d/.test(r[wc]) ? parseFloat(r[wc]) : r[wc], y, full));
+  // a name across the columns heads the ones under it
+  const over = kept.map((i) => start > 0 && C > 2 && (g[i][0]?.cs || 1) > 1); if (!over.some(Boolean)) return items;
+  const groups = [], flat = []; items.forEach((it, k) => { if (over[k]) groups.push({ name: it.name, weight: it.weight, items: [] }); else { if (!groups.length) groups.push({ name: '', weight: '', items: [] }); groups.at(-1).items.push(it); flat.push(it); } });
+  flat.groups = groups; return flat;
 }
 // "Essay (30%), due Oct 9", "Midterm: 25%"
 function assignmentLine(l, y, full) {
@@ -126,7 +133,7 @@ function assignmentLine(l, y, full) {
 }
 
 // ---- the whole of one ---------------------------------------------------------------------------
-const TERM = /\b(?:Full[ -]Year|(?:Fall|Autumn|Winter|Spring|Summer)(?:\s*(?:\/|-|–|&|and)\s*(?:Winter|Spring|Summer))?)(?:\s+(?:Term|Semester|Session))?,?\s*(20\d\d)(?:\s*[-–/]\s*(?:20)?\d\d)?/i;
+const TERM = /\b(?:Full[ -]Year|(?:Fall|Autumn|Winter|Spring|Summer)(?:\s*(?:\/|-|–|&|and)\s*(?:Winter|Spring|Summer))?)(?:\s+(?:Term|Semester|Session))?,?\s*(20\d\d)(?:\s*[-–/]\s*(?:20)?\d\d|[-–/]\d\b)?/i;
 const CODE = /\b([A-Z]{2,5}(?:\/[A-Z]{2,5})?)[ -]?(\d{3,4}[A-Z]?)\b/;
 const UNI = /\b((?:Universit(?:y|é) (?:of|de|du) [A-ZÉ][\w’'é-]+(?: [A-Z][\w-]+)*)|(?:[A-Z][\w’'é.-]+ ){1,3}(?:University|College|Polytechnic)(?! (?:policy|policies|Policy|Policies|Senate)))\b/;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
@@ -147,7 +154,7 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
   for (const t of hay) { const m = CODE.exec(t); if (m && !/^(ROOM|ROSS|HALL|BLDG|SUITE|FALL|YEAR|MAY)$/.test(m[1]) && !(+m[2] >= 1990 && +m[2] <= 2100 && !/^(PHIL|COGS|HIST|ENGL|PSYC)/.test(m[1]))) { s.course.code = `${m[1]} ${m[2]}`; break; } }
   for (const t of hay) { const m = UNI.exec(t); if (m) { s.course.institution = m[1]; break; } }
   const used = new Set(), base = lines.map((l) => l.size || 0).sort((a, b) => a - b)[lines.length >> 1] || 11;
-  const bare = (t) => t.replace(TERM, '').replace(CODE, '').replace(/^course (outline|syllabus)\b|\bsyllabus$/i, '').replace(/^[\s|:–—,.()-]+|[\s|:–—,(-]+$/g, '').trim();
+  const bare = (t) => t.replace(TERM, '').replace(CODE, '').replace(/^course (outline|syllabus)\b|\bsyllabus$/i, '').replace(/^[\s|·:–—,.()-]+|[\s|·:–—,(-]+$/g, '').trim();
   const cand = top.slice(0, 15).filter((l) => T(l) && !l.tb && !UNI.test(T(l)) && T(l).length < 120 && !Object.values(FIELD).some((re) => re.test(T(l))));
   const tl = cand.filter((l) => bare(T(l))).sort((a, b) => (b.head === 1) - (a.head === 1) || (b.size || 0) - (a.size || 0) || (b.bold ? 1 : 0) - (a.bold ? 1 : 0))[0];
   if (tl && (tl.head || tl.bold || (tl.size || 0) > base || CODE.test(T(tl)))) { s.course.title = bare(T(tl)); used.add(tl); }
@@ -165,6 +172,18 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
       used.add(l); break;
     }
     if (!used.has(l) && t.length < 80 && !bare(t.replace(UNI, '').replace(s.course.title, ''))) used.add(l);
+  }
+  // (a small table of them: what each is, over the details)
+  const ct = top.find((l) => l.tbl && l.tbl.cells.length === 2 && l.tbl.cells[0].some((c) => /^(instructor|professor|meetings?|class(es)?)$/i.test(cellT(c))));
+  if (ct) {
+    let known = 0; const C = ct.tbl.cells;
+    C[0].forEach((c, i) => {
+      const h = cellT(c), ls = String(C[1][i]?.text || '').split('\n').filter((t) => plain(t).trim()), T1 = ls.map((t) => plain(t).trim());
+      if (/^(instructor|professor)$/i.test(h) && T1.length) { off.instructor.name ||= T1[0]; const e = T1.map((t) => EMAIL.exec(t)).find(Boolean); if (e) off.instructor.email ||= e[0]; off.instructor.office ||= T1.slice(1).filter((t) => !EMAIL.test(t)).join('; '); known++; }
+      else if (/^(meetings?|class(es)?)$/i.test(h) && T1.length) { off.meetings.time ||= T1[0]; off.meetings.room ||= T1.slice(1).join(', '); known++; }
+      else if (/^(course )?web ?(site|page)$/i.test(h)) { const u = /https?:\/\/[^\s)]+/.exec(ls.join(' ')); if (u) { off.website ||= u[0]; known++; } }
+    });
+    if (known === C[0].length) for (const l of lines) if (l.tb === ct.tb) used.add(l);
   }
   if (!off.instructor.email) { const e = hay.map((t) => EMAIL.exec(t)).find(Boolean); if (e) off.instructor.email = e[0]; }
   if (!off.instructor.name) { const l = top.find((x) => /^(prof(essor)?\.?|dr\.?)\s+[A-Z]/i.test(T(x)) && T(x).length < 50); if (l) { off.instructor.name = T(l).replace(EMAIL, '').trim(); used.add(l); } }
@@ -184,19 +203,32 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
     cur.ls.push(l);
   }
   let pol = null, sched = null, asg = null; const loose = [];
-  const kindOf = (l, t) => (l.head || (l.bold && t.length <= 80 && !/[.]$/.test(t)) ? 'h3' : 'p');
+  const sub = heads.some((l) => l.head > lvl + 1);   // (headings of two depths under the parts')
+  const kindOf = (l, t) => (sub && l.head === lvl + 1 ? 'h2' : l.head || (l.bold && t.length <= 80 && !/[.]$/.test(t)) ? 'h3' : 'p');
   const policy = (title, ls) => { const text = ls.filter((l) => T(l) && !(l.tb && !l.row)).map((l) => (l.num ? '- ' : '') + l.text.replace(/\t/g, ' ')).join('\n'); if (!text && !title) return; (pol ??= add({ kind: 'policies', id: 'policies', title: 'Course policies', items: [] })).items.push({ title, text }); };
   for (const p of parts) {
     // tables that are a schedule, the assignments or a grading scale
-    let ls = p.ls, seen = null;
+    let ls = p.ls, seen = null; const had = s.sections.length;
     const skip = new Set();
     for (const l of ls) {
       if (!l.tbl || l.tb === seen) continue; seen = l.tb;
-      const w = weeksFrom(l.tbl, y, full); if (w) { (sched ??= add({ kind: 'schedule', id: 'schedule', title: 'Schedule', lede: '', terms: [] })).terms.push({ name: sched.terms.length || !/fall|winter|spring|summer|term/i.test(p.title) ? (sched.terms.length ? p.title : '') : p.title, weeks: w }); skip.add(l.tb); continue; }
+      const w = weeksFrom(l.tbl, y, full); if (w) { (sched ??= add({ kind: 'schedule', id: 'schedule', title: 'Schedule', lede: '', terms: [] }));
+        const name = sched.terms.length || /fall|winter|spring|summer|term/i.test(p.title) ? p.title : '', cuts = w.names || [];
+        if (!cuts.length || cuts[0][0] > 0) sched.terms.push({ name, weeks: cuts.length ? w.slice(0, cuts[0][0]) : [...w] });
+        cuts.forEach(([at, n], k) => { const part = w.slice(at, cuts[k + 1]?.[0]); if (part.length) sched.terms.push({ name: n, weeks: part }); });
+        skip.add(l.tb); continue; }
       const sc = scaleFrom(l.tbl); if (sc && !s.sections.some((x) => x.kind === 'scale')) { add({ kind: 'scale', id: 'scale', title: 'Grading scale', text: '', rows: sc }); skip.add(l.tb); continue; }
-      const a = assignmentsFrom(l.tbl, y, full); if (a?.length) { (asg ??= add({ kind: 'assignments', id: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })).groups[0].items.push(...a); skip.add(l.tb); }
+      // (a second table without dates is a marking rubric)
+      const a = assignmentsFrom(l.tbl, y, full); if (a?.length && (!asg || a.some((it) => it.due))) { (asg ??= add({ kind: 'assignments', id: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })).groups.push(...(a.groups || [])); if (!a.groups) asg.groups[0].items.push(...a); if (!asg.groups[0].items.length && asg.groups.length > 1) asg.groups.shift(); skip.add(l.tb); }
     }
-    if (skip.size) ls = ls.filter((l) => !skip.has(l.tb));
+    if (skip.size) {
+      ls = ls.filter((l) => !skip.has(l.tb));
+      const made = s.sections.slice(had);
+      // a line or two beside the one table goes with it
+      const x = made.length === 1 && made[0], few = ls.filter((l) => T(l) || l.fig || l.tbl), k = x && { schedule: 'lede', assignments: 'note', scale: 'text' }[x.kind];
+      if (x && p.title) x.title = p.title;
+      if (k && !x[k] && few.length && few.length <= 2 && few.every((l) => !l.num && !l.tb && !l.fig && !l.head) && few.reduce((n, l) => n + T(l).length, 0) <= 400) { const t = few.map((l) => l.text).join(k === 'text' ? '\n\n' : ' '); x[k] = k === 'lede' ? plain(t).trim() : /^\*[^*]+\*$/.test(t.replace(/\\\*/g, '')) ? t.slice(1, -1) : t; ls = []; }
+    }
     if (!ls.some((l) => T(l) || l.fig || l.tbl)) { if (!skip.size && p.title && !/^(course )?(syllabus|outline)$/i.test(p.title)) notes.push(`Nothing was found under “${p.title.slice(0, 60)}”.`); continue; }
     // weeks written as paragraphs
     if (!sched || /schedule|calendar|timetable|week|readings|outline/i.test(p.title)) {
@@ -224,7 +256,7 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
     if (/objective|outcome|goals?\b/i.test(p.title) && ls.filter((l) => l.num).length >= 2) { const lead = ls.filter((l) => !l.num); add({ kind: 'list', id: 'objectives', title: p.title, items: ls.filter((l) => l.num).map((l) => l.text) }); if (lead.length && T(lead[0])) notes.push(`${p.title}: “${T(lead[0]).slice(0, 60)}” was left out.`); continue; }
     if (POL.test(p.title) && !ls.some((l) => l.tbl || l.fig)) {
       let sub = null; const groups = [];
-      for (const l of ls) { const run = /^\*\*([^*]{3,60}?)(?::\*\*|\*\*:)\s*(.*)$/.exec(l.text); if (!l.num && (l.head || looks(l))) groups.push(sub = { t: T(l).replace(/:$/, ''), ls: [] }); else if (run && !l.num) groups.push(sub = { t: plain(run[1]), ls: run[2] ? [{ ...l, text: run[2] }] : [] }); else { if (!sub) groups.push(sub = { t: p.title, ls: [] }); sub.ls.push(l); } }
+      for (const l of ls) { const run = /^\*\*([^*]{3,60}?)(?:[:.]\*\*|\*\*:)\s*(.*)$/.exec(l.text); if (!l.num && (l.head || looks(l) || (l.bold && T(l).length <= 60))) groups.push(sub = { t: T(l).replace(/[:.]$/, ''), ls: [] }); else if (run && !l.num) groups.push(sub = { t: plain(run[1]), ls: run[2] ? [{ ...l, text: run[2] }] : [] }); else { if (!sub) groups.push(sub = { t: p.title, ls: [] }); sub.ls.push(l); } }
       for (const g of groups) policy(g.t, g.ls); continue;
     }
     const { blocks, num } = blocksOf(ls, { kindOf });
@@ -234,9 +266,15 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
     else add({ kind: 'details', id: idOf(p.title), title: p.title, blocks, ...(num ? { num } : {}) });
   }
   // a part with an assignment's name is its instructions
-  const key = (t) => plain(t).toLowerCase().replace(/\(.*?\)|\d+\s*%|[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim(), names = new Set((asg?.groups[0].items || []).map((it) => key(it.name)));
+  const key = (t) => plain(t).toLowerCase().replace(/\(.*?\)|\d+\s*%|[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim(), names = new Set((asg?.groups.flatMap((g) => g.items) || []).map((it) => key(it.name)));
   for (const x of s.sections) if ((x.kind === 'text' || x.kind === 'details') && names.has(key(x.title))) { if (x.kind === 'text') { x.blocks = x.text.split('\n\n').map((t) => ({ t: 'p', text: t })); delete x.text; } x.kind = 'assignment'; }
   if (loose.length) { add(loose.every((b) => b.t === 'p') ? { kind: 'text', id: 'import', title: 'From the import', text: loose.map((b) => b.text).join('\n\n') } : { kind: 'details', id: 'import', title: 'From the import', blocks: loose }); notes.push('“From the import” has what came before the first heading. Move what you need and delete the rest.'); }
+  // what's due in a week is shown from the assignments
+  if (sched && asg) for (const w of sched.terms.flatMap((t) => t.weeks)) {
+    let t = w.note || '';
+    for (const it of asg.groups.flatMap((g) => g.items)) { const n = it.name.replace(/\s*\(.*\)\*?$|\*$/g, '').trim(); if (n && t.startsWith(n)) { const m = /^\W*(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,? )?[a-z]{3,9}\.? \d{1,2}\b[\s;]*/i.exec(t.slice(n.length)); if (m && dateIn(m[0], y, full).length) t = t.slice(n.length + m[0].length); } }
+    if (t !== (w.note || '')) { if (t) w.note = t; else delete w.note; }
+  }
   if (sched) { const n = sched.terms.flatMap((t) => t.weeks).filter((w) => !w.date).length; if (n) notes.push(`${n} week${n === 1 ? ' has' : 's have'} no date the import could read.`); }
   s.importNotes = notes; s.options = { layout: 'classic' };   // (runs on from page to page: nothing has to fit on page 1)
   return normalize(s);

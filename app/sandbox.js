@@ -6,12 +6,12 @@
 //   drawSandbox(host, ctx)   ctx = { S, sched (the schedule section), changed(o), toast(msg),
 //                                    importList(file), linden: { on (there may be one), count(), load(), search(q), match(r) } }
 
-import { esc, plain, readingOfEntry } from './model.js?v=2026-12-22.06';
-import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-22.06';
-import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-22.06';
-import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.06';
-import { rid } from './course.js?v=2026-12-22.06';
-import { weekNumbers } from './weeks.js?v=2026-12-22.06';
+import { esc, plain, readingOfEntry } from './model.js?v=2026-12-22.07';
+import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-22.07';
+import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-22.07';
+import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.07';
+import { rid } from './course.js?v=2026-12-22.07';
+import { weekNumbers } from './weeks.js?v=2026-12-22.07';
 
 let filter = 'unused', query = '', openNote = null, poolDrag = null, ctxNow = null, lindenMsg = '';
 const lindenHere = () => !!ctxNow?.linden.count();

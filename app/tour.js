@@ -8,7 +8,7 @@ const STEPS = [
   ['#left', 'What’s left', 'What’s missing or worth a look. Click an item to go to it.'],
   ['#offBtn', 'Next year', 'Starts next year’s syllabus from this one, with the dates moved on. The old one stays.'],
   ['#webBtn', 'Website', 'Makes a course website from the syllabus. You see it here first; nothing is public until you publish it.'],
-  ['#shareBtn', 'Share', 'Print or save a PDF, or copy an assignment into Moodle.'],
+  ['#shareBtn', 'Share', 'Print or save a PDF or a Word document, or copy an assignment into Moodle.'],
 ];
 const seen = (e) => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
 

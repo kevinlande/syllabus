@@ -9,12 +9,12 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.06';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.06';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.06';
-import { figureHtml, numbered } from './figure.js?v=2026-12-22.06';
-import { lmsOf } from './university.js?v=2026-12-22.06';
-import { lookOf, COLORS } from './styles.js?v=2026-12-22.06';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.07';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.07';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.07';
+import { figureHtml, numbered } from './figure.js?v=2026-12-22.07';
+import { lmsOf } from './university.js?v=2026-12-22.07';
+import { lookOf, COLORS } from './styles.js?v=2026-12-22.07';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 

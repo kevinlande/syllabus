@@ -3,41 +3,42 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-22.06';
-import { render } from './render.js?v=2026-12-22.06';
-import { LAYOUTS, lookOf } from './styles.js?v=2026-12-22.06';
-import { loadFonts } from './fonts.js?v=2026-12-22.06';
-import { drawStyles } from './stylepick.js?v=2026-12-22.06';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.06';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.06';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.06';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.06';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.06';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.06';
-import { exampleSyllabus } from './example.js?v=2026-12-22.06';
-import { drawHelp } from './help.js?v=2026-12-22.06';
-import { startTour } from './tour.js?v=2026-12-22.06';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.06';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.06';
-import { readList } from './readingfile.js?v=2026-12-22.06';
-import { importTex } from './importtex.js?v=2026-12-22.06';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.06';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.06';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.06';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.06';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.06';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.06';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.06';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.06';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-22.06';
-import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.06';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.06';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.06';
-import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-22.06';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.06';
-import { zip } from './zip.js?v=2026-12-22.06';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.06';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.06';
+import { importDocx } from './import.js?v=2026-12-22.07';
+import { render } from './render.js?v=2026-12-22.07';
+import { LAYOUTS, lookOf } from './styles.js?v=2026-12-22.07';
+import { loadFonts } from './fonts.js?v=2026-12-22.07';
+import { drawStyles } from './stylepick.js?v=2026-12-22.07';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.07';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.07';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.07';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.07';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.07';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.07';
+import { exampleSyllabus } from './example.js?v=2026-12-22.07';
+import { drawHelp } from './help.js?v=2026-12-22.07';
+import { startTour } from './tour.js?v=2026-12-22.07';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.07';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.07';
+import { readList } from './readingfile.js?v=2026-12-22.07';
+import { importTex } from './importtex.js?v=2026-12-22.07';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.07';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.07';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.07';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.07';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.07';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.07';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.07';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.07';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-22.07';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.07';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.07';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.07';
+import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-22.07';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.07';
+import { zip } from './zip.js?v=2026-12-22.07';
+import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-22.07';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.07';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.07';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -204,6 +205,14 @@ async function imagesReady() {
   const n = S ? missingIn(S).length : 0; if (n) throw new Error(`${n === 1 ? 'An image in it hasn’t' : n + ' images in it haven’t'} loaded. Reload the page, or replace ${n === 1 ? 'it' : 'them'}.`);
 }
 // Printing waits for them; with some missing, it says so and prints.
+async function saveWord() {
+  let less = ''; try { await imagesReady(); } catch (e) { less = ' ' + e.message; }
+  try {
+    const name = wordName(S), file = wordFile(S, { pictures: await wordPictures(S) });
+    saveBlob(new Blob([file], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name);
+    toast(`Saved “${name}” to your downloads. Changes made in Word don’t come back here.${less}`, less ? 12000 : 8000);
+  } catch (e) { toast('Couldn’t make the Word document: ' + e.message, 9000); }
+}
 async function printNow() { if (missingIn(S).length) { try { await imagesReady(); } catch (e) { toast(e.message, 9000); } } window.print(); }
 
 // ---- the readings sandbox ----------------------------------------------------------------------
@@ -470,12 +479,13 @@ function askAssignment(as, id = cur) {
 $('#shareBtn').addEventListener('click', () => {
   const n = snap ? 0 : listed().filter((y) => !y.ask).length;
   menu($('#shareBtn'), $('#shareMenu'), [...(n ? [{ k: 'left', label: `${n} thing${n === 1 ? '' : 's'} left to fill in`, sub: 'Show them' }, '-'] : []),
-    { head: 'The whole syllabus' }, { k: 'print', label: 'Print or save as PDF', sub: /Mac/.test(navigator.platform) ? '⌘P' : 'Ctrl-P' },
+    { head: 'The whole syllabus' }, { k: 'print', label: 'Print or save as PDF', sub: /Mac/.test(navigator.platform) ? '⌘P' : 'Ctrl-P' }, { k: 'word', label: 'Word document (.docx)', sub: 'A plain layout, to edit' },
     '-', { head: 'One assignment' }, { k: 'as:moodle', label: `Copy for ${moodleName()}…` }, { k: 'as:pdf', label: 'PDF…' }, { k: 'as:html', label: 'Web page (.html)…' },
     ...(snap ? [] : ['-', { k: 'json', label: 'Download the course file', sub: 'Every year of it, to back up or give a colleague' }])],
   (k) => {
     if (k === 'left') { leftOpen = true; memo.set('leftOpen', true); drawLeft(); ($('#left [data-left]') || $('#left button')).focus(); }
     if (k === 'print') printNow();
+    if (k === 'word') saveWord();
     if (k.startsWith('as:')) askAssignment(k.slice(3));
     if (k === 'json') imagesReady().catch((e) => toast(e.message + ' The file has the rest.', 9000)).then(() => download(D, fileName(D).replace(/\.syllabus\.json$/, '.json')));
   });
@@ -562,7 +572,7 @@ function phone() {
     S, D, changed, toast, undo, canUndo: !snap && past.length > 0, listed, readOnly: !!snap, welcome, at: S ? `${trial ? 'example' : box.id} ${D.at.o} ${D.at.v || ''} ${snap?.id || ''}` : '',
     account: box.kind === 'drive' ? (auth.email || 'Google') : '', site: S?.offering.site?.gh?.published?.url || '', behind: webBehind,
     fine: (id) => { const y = whatsLeft(S, over, lib).find((z) => z.id === id); if (y) { setFine(S, y, true); changed({ soft: true, toast: 'Not listed any more.', undo: true }); } },
-    print: printNow, shareOne: () => askAssignment('moodle'), start: openWelcome, acct: account,
+    print: printNow, word: saveWord, shareOne: () => askAssignment('moodle'), start: openWelcome, acct: account,
     async courses() {
       let files = []; try { files = await box.list(); } catch (e) { toast('Couldn’t list your courses: ' + e.message); }
       const off = offeringOf(D), to = (o, v) => () => { snap = null; D.at = { o, v }; refresh({ undo: false }); };

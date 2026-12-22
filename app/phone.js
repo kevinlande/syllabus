@@ -6,13 +6,13 @@
 // Anything is changed one thing at a time, in a sheet that comes up from the bottom. Setting up
 // (term dates, sections, the sandbox, an assignment's instructions) is left to the computer.
 // env, from main.js: { S, D, changed, undo, canUndo, listed, fine, open… } (see phoneEnv there).
-import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, duesFor, parseIso } from './model.js?v=2026-12-22.06';
-import { weekNumbers, dueRows, insertWeek } from './weeks.js?v=2026-12-22.06';
-import { readWeight } from './instructions.js?v=2026-12-22.06';
-import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-22.06';
-import { parseReading, readingLine } from './readings.js?v=2026-12-22.06';
-import { lindenLink } from './editor.js?v=2026-12-22.06';
-import { blocks } from './export.js?v=2026-12-22.06';
+import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, duesFor, parseIso } from './model.js?v=2026-12-22.07';
+import { weekNumbers, dueRows, insertWeek } from './weeks.js?v=2026-12-22.07';
+import { readWeight } from './instructions.js?v=2026-12-22.07';
+import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-22.07';
+import { parseReading, readingLine } from './readings.js?v=2026-12-22.07';
+import { lindenLink } from './editor.js?v=2026-12-22.07';
+import { blocks } from './export.js?v=2026-12-22.07';
 
 const $ = (s, r = document) => r.querySelector(s);
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -267,8 +267,8 @@ export function phoneTap(e, id) {
 
 const LINKS = { share() {
   const url = env.site, one1 = env.S.sections.some((x) => x.kind === 'assignment');
-  sheet('Share', { html: `${btn('print', 'Print or save as PDF', 'pri')}<p class="hint">On an iPhone, the print window has its own share button, to send the PDF by mail or message.</p>${url ? `${btn('link', navigator.share ? 'Send the course website’s link…' : 'Copy the course website’s link')}<p class="hint">${esc(url.replace(/^https:\/\//, ''))}${env.behind ? '<br>It has changes not yet published. Publish them on the computer you published from.' : ''}</p>` : ''}${one1 && !env.readOnly ? btn('one', 'Share one assignment…') : ''}`,
-    act: { print: () => env.print(), one: () => env.shareOne(), link: async () => { try { if (navigator.share) await navigator.share({ title: [env.S.course.code, env.S.offering.term].filter(Boolean).join(' '), url }); else { await navigator.clipboard.writeText(url); env.toast('Link copied.'); } } catch (e) { if (e.name !== 'AbortError') env.toast('Couldn’t share it here. The address is ' + url, 9000); } } } });
+  sheet('Share', { html: `${btn('print', 'Print or save as PDF', 'pri')}<p class="hint">On an iPhone, the print window has its own share button, to send the PDF by mail or message.</p>${btn('word', 'Word document')}${url ? `${btn('link', navigator.share ? 'Send the course website’s link…' : 'Copy the course website’s link')}<p class="hint">${esc(url.replace(/^https:\/\//, ''))}${env.behind ? '<br>It has changes not yet published. Publish them on the computer you published from.' : ''}</p>` : ''}${one1 && !env.readOnly ? btn('one', 'Share one assignment…') : ''}`,
+    act: { print: () => env.print(), word: () => env.word(), one: () => env.shareOne(), link: async () => { try { if (navigator.share) await navigator.share({ title: [env.S.course.code, env.S.offering.term].filter(Boolean).join(' '), url }); else { await navigator.clipboard.writeText(url); env.toast('Link copied.'); } } catch (e) { if (e.name !== 'AbortError') env.toast('Couldn’t share it here. The address is ' + url, 9000); } } } });
 }, async courses() {
   const c = await env.courses(), row = (k, t, sub, on) => `<button type="button" class="tap" data-x="${esc(k)}" ${on ? 'aria-current="true"' : ''}>${esc(t)}${on ? ' <span aria-hidden="true">✓</span>' : ''}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</button>`;
   const all = [...c.offerings.map((x) => [x.k, x.label, x.sub, x.on, x.run]), ...c.versions.map((x) => [x.k, x.label, '', x.on, x.run])], act = Object.fromEntries([...all.map((x) => [x[0], x[4]]), ...c.files.map((x) => [x.k, x.run]), ['new', env.start], ['acct', env.acct]]);

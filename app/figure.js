@@ -10,8 +10,8 @@
 // figureHtml() writes it for the page, the editor, the HTML file and the website; moodle.js has its
 // own (inline styles, no <figure>).
 
-import { md, esc, plain } from './model.js?v=2026-12-22.06';
-import { imageOf, refOf, isLost } from './images.js?v=2026-12-22.06';
+import { md, esc, plain } from './model.js?v=2026-12-22.07';
+import { imageOf, refOf, isLost } from './images.js?v=2026-12-22.07';
 
 export const WRAPS = { left: 'Left, on its own line', center: 'Centred, on its own line', right: 'Right, on its own line', 'wrap-left': 'At the left, text beside it', 'wrap-right': 'At the right, text beside it' };
 export const wraps = (b) => /^wrap-/.test(b.wrap || '');

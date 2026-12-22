@@ -1,9 +1,9 @@
 // One assignment on its own: a web page (.html, for eClass or a course site) or, through the
 // browser's print dialog, a PDF. The course and term above its title, the instructor and date below.
 
-import { md, esc, plain, monthDay, parseIso } from './model.js?v=2026-12-22.06';
-import { tableHtml } from './table.js?v=2026-12-22.06';
-import { figureHtml, numbered, FIG_CSS } from './figure.js?v=2026-12-22.06';
+import { md, esc, plain, monthDay, parseIso } from './model.js?v=2026-12-22.07';
+import { tableHtml } from './table.js?v=2026-12-22.07';
+import { figureHtml, numbered, FIG_CSS } from './figure.js?v=2026-12-22.07';
 
 export function blocks(x) {
   return numbered(x).map((b) => html(b).replace(/^<(\w+)( class="\w+")?/, (m) => (b.align && b.align !== 'left' && b.t !== 'li' ? `${m} style="text-align: ${b.align}"` : m))
