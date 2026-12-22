@@ -5,8 +5,8 @@
 //   gather(rows, { drive, say }, each) -> { blocked, unclean }
 //   fillFolder(rows, { drive, parent, name, id, say }) -> { folder, made, kept, gone, blocked, unclean }
 
-import { esc, plain } from './model.js?v=2026-12-22.03';
-import { weekNumbers } from './weeks.js?v=2026-12-22.03';
+import { esc, plain } from './model.js?v=2026-12-22.04';
+import { weekNumbers } from './weeks.js?v=2026-12-22.04';
 
 const safe = (s) => plain(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
 const pad = (n) => String(n).split('–').map((x) => x.padStart(2, '0')).join('–');
@@ -87,6 +87,7 @@ export const folderLink = (id) => 'https://drive.google.com/drive/folders/' + en
 
 // ---- the dialogs --------------------------------------------------------------------------------
 const cite = (x) => esc(x.r.a && x.r.t ? `${plain(x.r.a)} (${x.r.y}), ${cut(plain(x.r.t), 60)}` : cut(plain(x.r.raw || x.r.t), 80));
+const listAdd = (l, all) => `<ul class="fnotes">${l.map((x) => `<li>${cite(x)}${x.r.a && x.r.t ? ` <button type="button" class="lnk" data-addl="${all.indexOf(x)}" aria-label="Add ${cite(x)} to Linden">Add to Linden</button>` : ''}</li>`).join('')}</ul>`;
 const list = (l) => `<ul class="fnotes">${l.map((x) => `<li>${cite(x)}</li>`).join('')}</ul>`;
 const some = (n) => `${n} reading${n === 1 ? '' : 's'}`;
 export function papersHtml(rows, signedIn = true) {
@@ -94,7 +95,7 @@ export function papersHtml(rows, signedIn = true) {
   return `<h2 id="dlgH">The readings’ PDFs</h2><p>${!rows.length ? 'The schedule has no readings yet.' : ok.length ? `Linden has PDFs for ${ok.length} of the schedule’s ${some(rows.length)}. They’re named by week: <b>${esc(ok[0].name)}</b>` : 'Linden has no PDFs for the schedule’s readings.'}</p>
     ${ok.length ? '<p class="hint">These are clean copies, without your highlights and notes. The folder is in your Syllabi folder, and only you can open it. Running this again brings it up to date. Check your library’s copyright rules before giving copies to students.</p>' : ''}
     ${pdf.length ? `<details><summary>${some(pdf.length)} with no PDF in Linden</summary>${list(pdf)}</details>` : ''}
-    ${no.length ? `<details><summary>${some(no.length)} not found in Linden</summary>${list(no)}</details>` : ''}
+    ${no.length ? `<details><summary>${some(no.length)} not found in Linden</summary>${listAdd(no, rows)}</details>` : ''}
     ${ok.length && !signedIn ? '<p>Sign in with Google (top right) to copy them.</p>' : ''}
     <div class="dlgb"><button class="b" data-x="no">${ok.length && signedIn ? 'Cancel' : 'Close'}</button>${ok.length && signedIn ? '<button class="b" data-x="zip">Download .zip</button><button class="b pri" data-x="folder">Put them in a folder</button>' : ''}</div>`;
 }

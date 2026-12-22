@@ -5,15 +5,16 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-22.03';
-import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-22.03';
-import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-22.03';
-import { assignForm, wireAssign } from './assign.js?v=2026-12-22.03';
-import { SCALES, scaleRows } from './university.js?v=2026-12-22.03';
-import { policyForm, wirePolicies } from './policies.js?v=2026-12-22.03';
-import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-22.03';
-import { richEditor } from './rich.js?v=2026-12-22.03';
-import { rid } from './course.js?v=2026-12-22.03';
+import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-22.04';
+import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-22.04';
+import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-22.04';
+import { assignForm, wireAssign } from './assign.js?v=2026-12-22.04';
+import { SCALES, scaleRows } from './university.js?v=2026-12-22.04';
+import { policyForm, wirePolicies } from './policies.js?v=2026-12-22.04';
+import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-22.04';
+import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.04';
+import { richEditor } from './rich.js?v=2026-12-22.04';
+import { rid } from './course.js?v=2026-12-22.04';
 
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
 export const GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></g></svg>';
@@ -245,6 +246,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     popup(b, [{ label: 'Details…', run: act('rdet') },
       { label: it.note ? 'Edit your note…' : 'Add a note for yourself…', run: () => { openNote = np; onChange({ focus: `[data-p="${np}.note"]`, look: true }); } },
       { label: it.hidden ? 'Show on the page' : 'Hide from the page', run: act('rhide') },
+      ...(canAdd(it) ? [{ label: 'Add to Linden…', run: () => addToLinden(it) }] : []),
       { label: 'Move to another week…', run: weeks },
       ...(s.pool ? [{ label: 'Back to the sandbox', run: act('aside') }] : []),
       { label: 'Delete', danger: true, run: () => { l.splice(i, 1); openNote = null; openDetails(null); gone(lp, i, it.a ? `${it.a}${it.y ? ' ' + it.y : ''}` : 'Reading'); } }]);

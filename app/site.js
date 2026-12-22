@@ -17,14 +17,14 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.03';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.03';
-import { blocksToHtml } from './rich.js?v=2026-12-22.03';
-import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.03';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.03';
-import { courseIcs } from './ics.js?v=2026-12-22.03';
-import { toRis, toBib } from './readingfile.js?v=2026-12-22.03';
-import { proxyOf, lmsOf } from './university.js?v=2026-12-22.03';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.04';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.04';
+import { blocksToHtml } from './rich.js?v=2026-12-22.04';
+import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.04';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.04';
+import { courseIcs } from './ics.js?v=2026-12-22.04';
+import { toRis, toBib } from './readingfile.js?v=2026-12-22.04';
+import { proxyOf, lmsOf } from './university.js?v=2026-12-22.04';
 
 // The website's settings, kept with the offering (S.offering.site), filled in where missing.
 export function siteOptions(S) {

@@ -7,11 +7,13 @@
 let lib = null, stamp = null, loading = null;
 
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[{}\\]/g, '');
+const doi = (s) => String(s || '').replace(/[{}\\]/g, '').replace(/^\s*(https?:\/\/(dx\.)?doi\.org\/|doi:\s*)/i, '').trim().toLowerCase();
 const gunzip = async (buf) => JSON.parse(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
 
 function use(data) {
   const entries = data.entries || [];
-  lib = { entries, byKey: new Map(entries.map((e) => [e.k, e])),
+  const byDoi = new Map(); for (const e of entries) { const d = doi(e.f?.doi); if (d) byDoi.set(d, byDoi.has(d) ? null : e); }   // (null: two have it)
+  lib = { entries, byDoi, byKey: new Map(entries.map((e) => [e.k, e])),
     index: entries.map((e) => ({ e, last: norm((e.a?.[0] || e.e?.[0] || [''])[0]),
       hay: norm([...(e.a || []).map((n) => n.join(' ')), ...(e.e || []).map((n) => n.join(' ')), e.f?.title, e.f?.year, e.f?.journal, e.f?.booktitle, e.k].filter(Boolean).join(' ')) })) };
 }
@@ -60,12 +62,19 @@ export function searchLinden(q, n = 6) {
   return hits.sort((a, b) => b.sc - a.sc || String(b.e.f?.year || '').localeCompare(String(a.e.f?.year || ''))).slice(0, n).map((h) => h.e);
 }
 
-// The one Linden entry a typed reading is (same first author and year, and the title's first
-// words), or null when none or more than one could be.
+// The one Linden entry a typed reading is (the same DOI; or the same first author and year, and the
+// title's first words), or null when none or more than one could be.
 export function matchEntry(r) {
   if (!lib || !r?.a || !r?.t) return null;
+  const d = r.doi && lib.byDoi.get(doi(r.doi)); if (d) return d;
+  const found = alike(r).filter((x) => String(x.e.f?.year || '') === String(r.y));
+  return found.length === 1 ? found[0].e : null;
+}
+// One that came since (had: the keys there were then), whatever its year: "forthcoming" may be out.
+export const keysNow = () => new Set(lib?.byKey.keys());
+export function newEntryFor(r, had) { const l = lib && r.a && r.t ? alike(r).filter((x) => !had.has(x.e.k)) : []; return l.length === 1 ? l[0].e : null; }
+function alike(r) {
   const last = norm(r.a.replace(/ (et al\.?|&.*)$/, '').split(/\s+/).pop());
   const words = norm(r.t).split(/[^a-z0-9]+/).filter((w) => w.length > 3).slice(0, 3);
-  const found = lib.index.filter((x) => (x.last === last || x.last.endsWith(' ' + last)) && String(x.e.f?.year || '') === String(r.y) && words.every((w) => norm(x.e.f?.title).includes(w)));
-  return found.length === 1 ? found[0].e : null;
+  return lib.index.filter((x) => (x.last === last || x.last.endsWith(' ' + last)) && words.every((w) => norm(x.e.f?.title).includes(w)));
 }

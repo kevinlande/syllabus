@@ -3,36 +3,37 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-22.03';
-import { render, LAYOUTS } from './render.js?v=2026-12-22.03';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.03';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.03';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.03';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.03';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.03';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.03';
-import { exampleSyllabus } from './example.js?v=2026-12-22.03';
-import { drawHelp } from './help.js?v=2026-12-22.03';
-import { startTour } from './tour.js?v=2026-12-22.03';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.03';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.03';
-import { readList } from './readingfile.js?v=2026-12-22.03';
-import { importTex } from './importtex.js?v=2026-12-22.03';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.03';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.03';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.03';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.03';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.03';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.03';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.03';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.03';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-22.03';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.03';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.03';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.03';
-import { zip } from './zip.js?v=2026-12-22.03';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.03';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.03';
+import { importDocx } from './import.js?v=2026-12-22.04';
+import { render, LAYOUTS } from './render.js?v=2026-12-22.04';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.04';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.04';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.04';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.04';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.04';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.04';
+import { exampleSyllabus } from './example.js?v=2026-12-22.04';
+import { drawHelp } from './help.js?v=2026-12-22.04';
+import { startTour } from './tour.js?v=2026-12-22.04';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.04';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.04';
+import { readList } from './readingfile.js?v=2026-12-22.04';
+import { importTex } from './importtex.js?v=2026-12-22.04';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.04';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.04';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.04';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.04';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.04';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.04';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.04';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.04';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-22.04';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.04';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.04';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.04';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.04';
+import { zip } from './zip.js?v=2026-12-22.04';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.04';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.04';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -252,13 +253,34 @@ async function importReadings(file) {
 async function refreshLinden() {
   toast('Checking Linden…', 60000);
   try { await lindenLoad(); } catch (e) { toast(e.message, 9000); return; }
-  $('#toast').hidden = true;
+  $('#toast').hidden = true; linkCame();
   const s = S, c = changesIn(S); let take = [];
   dialog(refreshHtml(c), (x) => {
     if (x !== 'ok' || S !== s || snap) return;
     const n = applyChanges(S, c, take); changed({ toast: n ? `${n} reading${n === 1 ? '' : 's'} updated from Linden.` : 'Nothing changed.', undo: n > 0 });
   }, (x, d) => { take = [...d.querySelectorAll('[data-rf]:checked')].map((i) => c.rows[+i.dataset.rf]); return true; });
 }
+// Sent to Linden's Add form: when this window is come back to, Linden is read again, a few times
+// over two minutes (Linden takes a moment to save), and what's come is linked.
+let addRound = 0;
+onAddOpened((r) => { addRound++; toast(`Opened in Linden: save ${plain(r.a)} there, then come back. It’s linked here once Linden has saved it.`, 12000); });
+async function lookForAdded() {
+  if (document.visibilityState !== 'visible' || !addsWaiting() || !S || snap || trial || !lindenCan()) return;
+  const mine = ++addRound;
+  for (const s of [1, 15, 30, 40, 40]) {
+    await new Promise((ok) => setTimeout(ok, s * 1000));
+    if (mine !== addRound || document.visibilityState !== 'visible' || !addsWaiting() || !S || snap) return;
+    try { await lindenLoad(); } catch { return; }
+    if (mine !== addRound || !S || snap) return;
+    linkCame();
+  }
+}
+function linkCame() {
+  const got = linkAdded(S), n = got.length; if (!n) return;
+  const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+  changed({ soft: typing, toast: n === 1 ? `${plain(got[0].a)} is in Linden now, and linked.` : `${n} readings are in Linden now, and linked.` });
+}
+document.addEventListener('visibilitychange', lookForAdded); window.addEventListener('focus', lookForAdded);
 // The schedule's PDFs, into a Drive folder or a .zip (papers.js). Files Google hasn't let Syllabus
 // at are chosen in Google's window, and it carries on from there.
 let papersBusy = false;
@@ -293,6 +315,7 @@ async function getPapers() {
     });
   };
   dialog(papersHtml(rows, box?.kind === 'drive'), (x) => { if (x === 'folder' || x === 'zip') run(x); });
+  for (const b of document.querySelectorAll('#sheet [data-addl]')) b.addEventListener('click', () => { addToLinden(rows[+b.dataset.addl].r); b.textContent = 'Opened in Linden'; });
 }
 function toggleSandbox() {
   const sched = S.sections.find((x) => x.kind === 'schedule');

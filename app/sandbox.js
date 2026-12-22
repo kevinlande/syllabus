@@ -6,11 +6,12 @@
 //   drawSandbox(host, ctx)   ctx = { S, sched (the schedule section), changed(o), toast(msg),
 //                                    importList(file), linden: { on (there may be one), count(), load(), search(q), match(r) } }
 
-import { esc, readingOfEntry } from './model.js?v=2026-12-22.03';
-import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-22.03';
-import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-22.03';
-import { rid } from './course.js?v=2026-12-22.03';
-import { weekNumbers } from './weeks.js?v=2026-12-22.03';
+import { esc, plain, readingOfEntry } from './model.js?v=2026-12-22.04';
+import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-22.04';
+import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-22.04';
+import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.04';
+import { rid } from './course.js?v=2026-12-22.04';
+import { weekNumbers } from './weeks.js?v=2026-12-22.04';
 
 let filter = 'unused', query = '', openNote = null, poolDrag = null, ctxNow = null, lindenMsg = '';
 const lindenHere = () => !!ctxNow?.linden.count();
@@ -30,7 +31,7 @@ function card(r, where, wk) {
   return `<div class="card ${wk ? 'placed' : ''}">
     <div class="sbr ${r.hidden ? 'hid' : ''}" data-k="${esc(k)}">
       <button type="button" class="grip" draggable="true" data-pg aria-label="Move ${esc(lab)}: drag onto a week, or press Enter to choose one" title="Drag onto a week (or press Enter)">${ICON.grip}</button>
-      <span class="cite">${r.a && r.t ? `${esc(r.a)} (${esc(r.y)}) <i>${esc(r.t)}</i>` : esc(r.raw || '')}</span>
+      <span class="cite">${r.a && r.t ? `${esc(plain(r.a))} (${esc(r.y)}) <i>${esc(plain(r.t))}</i>` : esc(plain(r.raw || ''))}</span>
       <span class="racts">
         <button type="button" class="ic ${r.note ? 'has' : ''}" data-sa="note" aria-expanded="${openNote === k}" title="${r.note ? 'Your note' : 'Add a note'} (only you see it; never printed)" aria-label="${r.note ? 'Edit your note on' : 'Add a note to'} ${esc(lab)}">${r.note ? ICON.noteOn : ICON.note}</button>
         <button type="button" class="ic ${r.hidden ? 'has' : ''}" data-sa="hide" aria-pressed="${!!r.hidden}" title="${r.hidden ? 'Hidden. Click to show it again.' : wk ? 'Hide from the printed syllabus (it stays in its week)' : 'Hide: tuck it away under Hidden'}" aria-label="${r.hidden ? 'Show' : 'Hide'} ${esc(lab)}">${r.hidden ? ICON.eyeOff : ICON.eye}</button>
@@ -38,7 +39,7 @@ function card(r, where, wk) {
       </span>
     </div>
     ${openNote === k ? noteHTML(r, np, true, lab).replace('data-act="notedone"', 'data-sa="notedone"') : r.note ? `<button type="button" class="nline" data-sa="note" data-k="${esc(k)}">${ICON.small}<span>${esc(r.note)}</span></button>` : ''}
-    <div class="meta">${wk ? `<button type="button" class="pill wkp" data-go="${esc(wk.l)}">${esc(weekName(wk.w, wk.n))}${wk.r.rec ? ' · Rec.' : ''}</button>` : ''}${r.key ? `<a class="pill" href="${esc(lindenLink(r.key))}" target="_blank" rel="noopener" title="Open in Linden">In Linden</a>` : !lindenHere() ? '' : '<span class="pill out">Not in Linden</span>'}${r.rec && !wk ? '<span class="pill">Recommended</span>' : ''}</div>
+    <div class="meta">${wk ? `<button type="button" class="pill wkp" data-go="${esc(wk.l)}">${esc(weekName(wk.w, wk.n))}${wk.r.rec ? ' · Rec.' : ''}</button>` : ''}${r.key ? `<a class="pill" href="${esc(lindenLink(r.key))}" target="_blank" rel="noopener" title="Open in Linden">In Linden</a>` : !lindenHere() ? '' : canAdd(r) ? `<button type="button" class="pill addl" data-sa="addl" title="Opens Linden’s Add form, filled in, for you to check and save">+ Add to Linden</button>` : r.a && r.t ? '<button type="button" class="pill addl" data-sa="linkl" title="Linden has this one">Link to Linden</button>' : '<span class="pill out">Not in Linden</span>'}${r.rec && !wk ? '<span class="pill">Recommended</span>' : ''}</div>
   </div>`;
 }
 
@@ -155,6 +156,8 @@ function wire(host, ctx) {
     }
     if (act === 'notedone') { openNote = null; return drawSandbox(host, ctx); }
     const at = k && find(ctx, k); if (!at) return;
+    if (act === 'addl') return addToLinden(at.r);
+    if (act === 'linkl') { const m = ctx.linden.match(at.r); if (m) { linkReading(at.r, m); ctx.changed({ toast: 'Linked to Linden.', undo: true }); } return; }
     if (act === 'note') { openNote = openNote === k ? null : k; return drawSandbox(host, ctx); }
     if (act === 'hide') { at.r.hidden = !at.r.hidden; if (!at.r.hidden) delete at.r.hidden; return ctx.changed({ toast: at.r.hidden ? (at.pool ? 'Hidden: it’s under Hidden now.' : 'Hidden: kept in its week, not printed.') : 'Shown again.' }); }
     if (act === 'more') return more(b, ctx, k, at);
@@ -211,6 +214,7 @@ function more(btn, ctx, k, at) {
     items.push({ head: '' });
   } else items.push({ label: 'Back to the sandbox', run: () => moveReading(ctx, k, null) });
   if (r.key) items.push({ label: 'Open in Linden', run: () => window.open(lindenLink(r.key), '_blank', 'noopener') });
+  else if (canAdd(r)) items.push({ label: 'Add to Linden…', run: () => addToLinden(r) });
   else if (ctx.linden.on) items.push({ label: 'Find it in Linden', run: () => { const m = ctx.linden.match(r); if (m) { linkReading(r, m); ctx.changed({ toast: 'Found in Linden: linked.' }); } else ctx.toast(ctx.linden.count() ? 'Not found in Linden by author, year and title.' : 'Search your Linden library first (type in the field above).'); } });
   if (at.pool) items.push({ label: 'Delete from the sandbox', danger: true, run: () => { take(ctx, at); ctx.changed({ toast: `${label(r)} deleted.`, undo: true }); } });
   popup(btn, items.filter((it, i, a) => !(it.head === '' && (i === a.length - 1))));
