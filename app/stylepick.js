@@ -1,10 +1,10 @@
 // Choosing the style and colour of the printed syllabus: the panel under "Style", above the pages.
 // Each style is shown with this syllabus's own first page in it.
 
-import { STYLES, COLORS, lookOf } from './styles.js?v=2026-12-22.08';
-import { render } from './render.js?v=2026-12-22.08';
-import { loadFonts } from './fonts.js?v=2026-12-22.08';
-import { esc } from './model.js?v=2026-12-22.08';
+import { STYLES, COLORS, lookOf } from './styles.js?v=2026-12-22.09';
+import { render } from './render.js?v=2026-12-22.09';
+import { loadFonts } from './fonts.js?v=2026-12-22.09';
+import { esc } from './model.js?v=2026-12-22.09';
 
 // The colours as round buttons. attr: the data- attribute they carry; own: the first button's words and value.
 export const colorButtons = (attr, on, own) => `<button type="button" class="cdot own" data-${attr}="${own[0]}" aria-pressed="${on === own[0]}">${esc(own[1])}</button>`

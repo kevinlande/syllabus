@@ -1,11 +1,11 @@
 // What's left to do: everything missing from a syllabus, each with the place to fill it in; and the
 // grey examples the pages show where a section is still empty (on screen only).
 
-import { plain, monthDay, isEmpty } from './model.js?v=2026-12-22.08';
-import { totalOf, clashes, round } from './instructions.js?v=2026-12-22.08';
-import { needsAlt } from './figure.js?v=2026-12-22.08';
-import { nameOfSection } from './sections.js?v=2026-12-22.08';
-import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-22.08';
+import { plain, monthDay, isEmpty } from './model.js?v=2026-12-22.09';
+import { totalOf, clashes, round, inPoints } from './instructions.js?v=2026-12-22.09';
+import { needsAlt } from './figure.js?v=2026-12-22.09';
+import { nameOfSection } from './sections.js?v=2026-12-22.09';
+import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-22.09';
 
 const filled = (v) => !!String(v ?? '').trim();
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
@@ -40,12 +40,12 @@ export function whatsLeft(s, over = 0, lib = null) {
     if (x.kind === 'assignments') {
       const its = x.groups.flatMap((g, gi) => g.items.map((it, i) => ({ it, sel: `[data-l="groups.${gi}.items"][data-i="${i}"]` }))).filter((y) => filled(y.it.name));
       const tot = totalOf(x), first = (l, k) => ({ sec: x.id, sel: `${l[0].sel} [data-k="${k}"]` });
-      if (!tot && its.length) add('tot', 'The assignments have no weights yet', '', first(its, 'weight'));
-      else if (tot && tot !== 100) add('tot', `Weights add up to ${tot}%`, tot < 100 ? `${round(100 - tot)}% not given to anything` : `${round(tot - 100)}% too much`, its.length ? first(its, 'weight') : go, { keys: [String(tot)] });
+      if (!tot && its.length) add('tot', `The assignments have no ${inPoints(x) ? 'points' : 'weights'} yet`, '', first(its, 'weight'));
+      else if (tot && tot !== 100 && !inPoints(x)) add('tot', `Weights add up to ${tot}%`, tot < 100 ? `${round(100 - tot)}% not given to anything` : `${round(tot - 100)}% too much`, its.length ? first(its, 'weight') : go, { keys: [String(tot)] });
       const nd = its.filter((y) => !filled(y.it.due) && !y.it.dates?.length);
       if (nd.length) add('due', nd.length === 1 ? `${plain(nd[0].it.name)}: no due date` : `${nd.length} assignments have no due date`, nd.length === 1 ? '' : few(nd.map((y) => plain(y.it.name))), first(nd, 'due'), { keys: nd.map((y) => y.it.name) });
       const c = clashes(s, x);
-      if (c.length) add('clash', 'Weights disagree with the instructions', c.map((y) => `${plain(y.from)}, now ${y.n}%`).join('; '), { sec: x.id, sel: '[data-act="afix"]' }, { ask: true, keys: c.map((y) => y.from + y.n) });
+      if (c.length) add('clash', 'Weights disagree with the instructions', c.map((y) => `${plain(y.from)}, now ${y.now}`).join('; '), { sec: x.id, sel: '[data-act="afix"]' }, { ask: true, keys: c.map((y) => y.from + y.n) });
     }
     if (x.kind === 'schedule') {
       const all = x.terms.flatMap((t, ti) => t.weeks.map((w, wi) => ({ w, week: `${ti}.${wi}` })));

@@ -4,9 +4,11 @@
 //   v: 1, dated: 'YYYY-MM-DD' (the date in the footer),
 //   course:   { code, title, institution },
 //   offering: { term ('Full Year 2026-7'), startYear (2026), website,
-//               instructor: { name, email, office }, meetings: { time, room } },
+//               instructor: { name, role, email, office }, meetings: { kind, time, room },
+//               people: [the other people], meets: [the other meetings] } (people.js),
 //   sections: [ { id, kind, title, hidden, ... } ]   in page order; kinds:
-//     header | text {text} | list {items} | assignments {note, groups:[{name, weight, items:[
+//     header | text {text} | list {items} | assignments {note, unit ('pts': weights are points, not
+//       percent), showPct (points: print what percent each is), groups:[{name, weight, items:[
 //       {name, due (as written), dates:[iso], weight (number|'req'|''), seq (its due date goes in the
 //       schedule), star (printed with a *), sub}]}]}
 //     | assignment {blocks} (one assignment's instructions: its title is the section's; printed
@@ -22,7 +24,7 @@
 // }
 // Text is Markdown (bold, italic, links), as Vita keeps it.
 
-import { takeImages } from './images.js?v=2026-12-22.08';
+import { takeImages } from './images.js?v=2026-12-22.09';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

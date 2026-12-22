@@ -18,17 +18,19 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks, emailsIn, printed } from './model.js?v=2026-12-22.08';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.08';
-import { blocksToHtml } from './rich.js?v=2026-12-22.08';
-import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.08';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.08';
-import { courseIcs } from './ics.js?v=2026-12-22.08';
-import { toRis, toBib } from './readingfile.js?v=2026-12-22.08';
-import { proxyOf, lmsOf } from './university.js?v=2026-12-22.08';
-import { siteLook, COLORS } from './styles.js?v=2026-12-22.08';
-import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-22.08';
-import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-22.08';
+import { peopleOf, meetsOf, roleOf, kindOf, teachers } from './people.js?v=2026-12-22.09';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.09';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, mdBlanks, emailsIn, printed } from './model.js?v=2026-12-22.09';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.09';
+import { blocksToHtml } from './rich.js?v=2026-12-22.09';
+import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.09';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.09';
+import { courseIcs, meetingOn } from './ics.js?v=2026-12-22.09';
+import { toRis, toBib } from './readingfile.js?v=2026-12-22.09';
+import { proxyOf, lmsOf } from './university.js?v=2026-12-22.09';
+import { siteLook, COLORS } from './styles.js?v=2026-12-22.09';
+import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-22.09';
+import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-22.09';
 
 // The website's settings, kept with the offering (S.offering.site), filled in where missing.
 export function siteOptions(S) {
@@ -126,10 +128,10 @@ export function buildSite(S, { lookup = null } = {}) {
     for (const { w, readings } of M) {
       if (!w.date || w.kind === 'off') continue;
       const topic = w.kind === 'talk' ? `Talk: ${w.speaker}${w.talk ? `, ${w.talk}` : ''}` : w.kind === 'prep' ? `Preparation for ${w.speaker}` : w.topic || '';
-      [w.date, w.also].filter(Boolean).forEach((d) => events.push({ id: 'class-' + d + (events.some((e) => e.id === 'class-' + d) ? '-' + events.length : ''), date: d, timed: true, place: m.room || '', title: [code || title, plain(topic)].filter(Boolean).join(': '),
+      [w.date, w.also].filter(Boolean).forEach((d) => events.push({ id: 'class-' + d + (events.some((e) => e.id === 'class-' + d) ? '-' + events.length : ''), date: d, timed: true, place: meetingOn(S, d)?.room || '', title: [code || title, plain(topic)].filter(Boolean).join(': '),
         text: [w.note && plain(w.note), ...readings.map((r) => `${r.rec ? 'Recommended: ' : 'Read: '}${plain(readingText(r))}`)].filter(Boolean).join('\n') }));
     }
-    for (const it of table?.groups.flatMap((g) => g.items) || []) for (const d of it.dates || []) events.push({ id: `due-${events.length}-${d}`, date: d, title: `${code || title}: ${short(it.name)} due`, text: dueLabel(it) + (typeof it.weight === 'number' ? ` (${it.weight}%)` : '') });
+    for (const it of table?.groups.flatMap((g) => g.items) || []) for (const d of it.dates || []) events.push({ id: `due-${events.length}-${d}`, date: d, title: `${code || title}: ${short(it.name)} due`, text: dueLabel(it) + (typeof it.weight === 'number' ? ` (${unitText(table, it.weight)})` : '') });
     if (events.length) files['course.ics'] = courseIcs(S, events, o.tz);
   }
   const pdf = o.pdf && imageOf(o.pdf.img); if (pdf) files['syllabus.pdf'] = { b64: b64Of(pdf.src), id: o.pdf.img, again: true };
@@ -162,13 +164,13 @@ ${o.listed ? '' : '<meta name="robots" content="noindex">\n'}<meta name="generat
 <header class="s-head"><div class="s-wrap">
 <p class="s-code">${esc([code, c.institution].filter(Boolean).join(' · '))}</p>
 <p class="s-title"><a href="${root}index.html">${esc(title)}</a></p>
-<p class="s-term">${esc([off.term, m.time, m.room].filter(Boolean).join(' · '))}</p>
+<p class="s-term">${esc([off.term, ...(meetsOf(off).length > 1 ? [] : [m.time, m.room])].filter(Boolean).join(' · '))}</p>
 <nav class="s-nav" aria-label="Course website"><ul>${NAV.filter((n) => n[2]).map(([p, l]) => `<li><a href="${root}${p}"${p === here ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul></nav>
 </div></header>
 <main id="main" class="s-body s-wrap${wide ? ' s-wide' : ''}">
 ${body}
 </main>
-<footer class="s-foot"><div class="s-wrap">${[esc(ins.name), updated && `Updated ${updated}`].filter(Boolean).join(' · ')}</div></footer>
+<footer class="s-foot"><div class="s-wrap">${[esc(teachers(off)), updated && `Updated ${updated}`].filter(Boolean).join(' · ')}</div></footer>
 </body>
 </html>
 `;
@@ -177,10 +179,15 @@ ${body}
 
   // ---- home ----
   const facts = [];
-  if (ins.name) facts.push(['Instructor', esc(ins.name)]);
-  if (emailsIn(ins.email).length && o.email) facts.push(['Email', emailsIn(ins.email).map((a) => { const [u, d] = a.split('@'); return `<span class="s-mail" data-u="${esc(u)}" data-d="${esc(d)}">${esc(u)} [at] ${esc(d)}</span>`; }).join(', ')]);
-  if (ins.office) facts.push(['Office hours', esc(ins.office)]);
-  if (m.time || m.room) facts.push(['Class', esc([m.time, m.room].filter(Boolean).join(', '))]);
+  const mails = (t) => (o.email ? emailsIn(t) : []).map((a) => { const [u, d] = a.split('@'); return `<span class="s-mail" data-u="${esc(u)}" data-d="${esc(d)}">${esc(u)} [at] ${esc(d)}</span>`; }).join(', ');
+  const P = peopleOf(off), MT = meetsOf(off);
+  if (P.length > 1) for (const p of P) facts.push([esc(roleOf(p)), [esc(p.name), mails(p.email), esc(p.office)].filter(Boolean).join('<br>')]);
+  else {
+    if (ins.name) facts.push([esc(roleOf(ins)), esc(ins.name)]);
+    if (mails(ins.email)) facts.push(['Email', mails(ins.email)]);
+    if (ins.office) facts.push(['Office hours', esc(ins.office)]);
+  }
+  for (const y of MT) facts.push([esc(kindOf(y)), esc([y.time, y.room].filter(Boolean).join(', '))]);
   if (off.website) facts.push(['Course page', `<a href="${esc(off.website)}">${lmsOf(off.website) ? `${esc(code || 'This course')} on ${lmsOf(off.website)}` : esc(off.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`]);
   if (files['syllabus.pdf']) facts.push(['Syllabus', '<a href="syllabus.pdf">Printed syllabus (PDF)</a>']);
   if (calLinks) facts.push(['Calendar', `<span class="s-cal">${calLinks}</span>`]);
@@ -234,15 +241,15 @@ ${o.links.file ? '<p class="s-get">For Zotero, Mendeley or EndNote: <a href="rea
 
   // ---- assignments ----
   if (on.assignments) {
-    const w = (v) => (typeof v === 'number' ? `${v}%` : v === 'req' ? 'Required' : esc(v || ''));
+    const w = (v) => (v === 'req' ? 'Required' : esc(weightText(table, v))), pts = inPoints(table), tot = table ? totalOf(table) : 0;
     const due = (it) => esc(dueLabel(it));
     const cards = asgs.map((x) => { const first = x.blocks.find((b) => b.t === 'p' && plain(b.text).trim()); const sum = first ? plain(first.text).replace(/^[^:]{1,40}:\s*/, '') : ''; return `<li><a class="s-card" href="${assignmentFile(x).replace('assignments/', '')}"><b>${md(x.title)}</b>${sum ? `<span>${esc(sum.length > 160 ? sum.slice(0, 157).replace(/\s+\S*$/, '') + '…' : sum)}</span>` : ''}</a></li>`; }).join('');
     const tbl = table ? `<h2>${esc(table.title || 'Assignments and grading')}</h2>${table.note ? `<p>${md(table.note)}</p>` : ''}
-<table class="s-tbl"><thead><tr><th scope="col">Assignment</th><th scope="col">Due</th><th scope="col" class="s-r">Weight</th></tr></thead><tbody>${table.groups.map((g) =>
-      (g.name ? `<tr class="s-grp"><th scope="rowgroup" colspan="2">${esc(g.name)}</th><td class="s-r">${w(g.weight)}</td></tr>` : '') + g.items.filter((it) => it.name || it.due || it.weight !== '').map((it) => `<tr><td${it.sub || it.follow ? ' class="s-in"' : ''}>${md(it.name)}${it.star ? '*' : ''}</td><td>${due(it)}</td><td class="s-r">${w(it.weight)}</td></tr>`).join('')).join('')}
-${totalWeight(table) ? `<tr class="s-tot"><td colspan="2">Total</td><td class="s-r">${totalWeight(table)}%</td></tr>` : ''}</tbody></table>` : '';
+<table class="s-tbl"><thead><tr><th scope="col">Assignment</th><th scope="col">Due</th><th scope="col" class="s-r">${pts ? 'Points' : 'Weight'}</th></tr></thead><tbody>${table.groups.map((g) =>
+      (g.name ? `<tr class="s-grp"><th scope="rowgroup" colspan="2">${esc(g.name)}</th><td class="s-r">${g.weight === 'req' ? 'Required' : esc(groupText(table, g))}</td></tr>` : '') + g.items.filter((it) => it.name || it.due || it.weight !== '').map((it) => `<tr><td${it.sub || it.follow ? ' class="s-in"' : ''}>${md(it.name)}${it.star ? '*' : ''}</td><td>${due(it)}</td><td class="s-r">${w(it.weight)}</td></tr>`).join('')).join('')}
+${tot ? `<tr class="s-tot"><td colspan="2">Total</td><td class="s-r">${unitText(table, tot)}</td></tr>` : ''}</tbody></table>` : '';
     const sc = scale && scale.rows?.length ? `<h2>${esc(scale.title || 'Grading scale')}</h2>${scale.text ? `<p>${md(scale.text)}</p>` : ''}
-<table class="s-tbl s-scale"><thead><tr><th scope="col">Grade</th><th scope="col">Percent</th><th scope="col">Meaning</th></tr></thead><tbody>${scale.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2] || '')}</td></tr>`).join('')}</tbody></table>` : '';
+<table class="s-tbl s-scale"><thead><tr><th scope="col">Grade</th><th scope="col">${table && inPoints(table) ? 'Range' : 'Percent'}</th><th scope="col">Meaning</th></tr></thead><tbody>${scale.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2] || '')}</td></tr>`).join('')}</tbody></table>` : '';
     page('assignments/index.html', 'Assignments', `<h1>Assignments</h1>${cards ? `<ul class="s-cards">${cards}</ul>` : ''}${tbl}${sc}`);
     for (const x of asgs) {
       page(assignmentFile(x), plain(x.title), `<p class="s-crumb"><a href="index.html">Assignments</a> › ${md(x.title)}</p>

@@ -4,18 +4,19 @@
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, ready() (its images are here), record(f) (a change that isn't an undo step), onStatus }
 // publishNow(S, ctx, token, say) publishes without the panel, for "Update it by itself" (main.js).
 
-import { esc, plain } from './model.js?v=2026-12-22.08';
-import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-22.08';
-import { readTimes, sayTimes } from './ics.js?v=2026-12-22.08';
-import { freeCopies } from './lookup.js?v=2026-12-22.08';
-import { uniOf } from './university.js?v=2026-12-22.08';
-import { zip } from './zip.js?v=2026-12-22.08';
-import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-22.08';
-import { colorButtons } from './stylepick.js?v=2026-12-22.08';
-import { withFonts } from './fonts.js?v=2026-12-22.08';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-22.08';
-import { store as memo } from './google.js?v=2026-12-22.08';
-import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-22.08';
+import { esc, plain } from './model.js?v=2026-12-22.09';
+import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-22.09';
+import { readTimes, sayTimes } from './ics.js?v=2026-12-22.09';
+import { meetsOf } from './people.js?v=2026-12-22.09';
+import { freeCopies } from './lookup.js?v=2026-12-22.09';
+import { uniOf } from './university.js?v=2026-12-22.09';
+import { zip } from './zip.js?v=2026-12-22.09';
+import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-22.09';
+import { colorButtons } from './stylepick.js?v=2026-12-22.09';
+import { withFonts } from './fonts.js?v=2026-12-22.09';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-22.09';
+import { store as memo } from './google.js?v=2026-12-22.09';
+import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-22.09';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)
@@ -52,7 +53,7 @@ const chk = (key, label, on, hint, dis) => `<label class="wchk"><input type="che
 export function drawWebsite(host, ctx) {
   const { S } = ctx, o = siteOptions(S);
   if (!asOf) asOf = firstClassOnOrAfter(S, todayIso()) ? todayIso() : firstClass(S) || todayIso();
-  const code = S.course.code || S.course.title || 'Course', times = readTimes(S.offering.meetings?.time);
+  const code = S.course.code || S.course.title || 'Course', MT = meetsOf(S.offering).filter((m) => !/hours/i.test(m.kind || '')), times = MT.every((m) => readTimes(m.time)) && readTimes(MT[0]?.time);
   host.innerHTML = `<div class="wopts">
     <div class="whead"><h2>Website</h2><button type="button" class="b sm" data-wact="close">Back to the syllabus</button></div>
     <p class="wlead">A course website made from this syllabus. It changes only when you publish it (or download it) again.</p>
@@ -88,7 +89,7 @@ export function drawWebsite(host, ctx) {
       ${chk('pages.readings', 'Readings', o.pages.readings, 'Every reading in full, with its links')}
       ${chk('pages.assignments', 'Assignments', o.pages.assignments, 'One page each, the weights and the grading scale')}
       ${chk('pages.policies', 'Policies', o.pages.policies)}
-      ${chk('pages.calendar', 'Calendar', o.pages.calendar, times ? `Classes (${sayTimes(times)}) and due dates, for students’ own calendars` : 'Due dates and classes, for students’ own calendars. Classes are all-day: no single start and end time was found under Meetings')}
+      ${chk('pages.calendar', 'Calendar', o.pages.calendar, times ? `Classes (${MT.length > 1 ? 'at the times of that day’s meeting' : sayTimes(times)}) and due dates, for students’ own calendars` : 'Due dates and classes, for students’ own calendars. Classes are all-day: no single start and end time was found under Meetings')}
     </fieldset>
     <fieldset class="wgrp"><legend>Home page</legend>
       <label class="wfld">Site title<input data-w="title" value="${esc(o.title)}" placeholder="${esc(S.course.title || code)}"></label>

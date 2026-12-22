@@ -1,9 +1,10 @@
 // One assignment on its own: a web page (.html, for eClass or a course site) or, through the
 // browser's print dialog, a PDF. The course and term above its title, the instructor and date below.
 
-import { md, esc, plain, monthDay, parseIso } from './model.js?v=2026-12-22.08';
-import { tableHtml } from './table.js?v=2026-12-22.08';
-import { figureHtml, numbered, FIG_CSS } from './figure.js?v=2026-12-22.08';
+import { peopleOf, teachers } from './people.js?v=2026-12-22.09';
+import { md, esc, plain, monthDay, parseIso } from './model.js?v=2026-12-22.09';
+import { tableHtml } from './table.js?v=2026-12-22.09';
+import { figureHtml, numbered, FIG_CSS } from './figure.js?v=2026-12-22.09';
 
 export function blocks(x) {
   return numbered(x).map((b) => html(b).replace(/^<(\w+)( class="\w+")?/, (m) => (b.align && b.align !== 'left' && b.t !== 'li' ? `${m} style="text-align: ${b.align}"` : m))
@@ -55,7 +56,7 @@ export const exportName = (s, x) => [s.course.code || s.course.title, plain(x.ti
 export function assignmentPage(s, x) {
   const ins = s.offering.instructor || {}, d = s.dated ? parseIso(s.dated) : null;
   const course = [s.course.code, s.course.title, s.offering.term].filter(Boolean).map(esc).join(' · ');
-  const foot = [ins.name && esc(ins.name) + (ins.email ? ` (<a href="mailto:${esc(ins.email)}">${esc(ins.email)}</a>)` : ''), d && `${monthDay(s.dated)}, ${d.getFullYear()}`].filter(Boolean).join(' · ');
+  const P = peopleOf(s.offering), foot = [P.length > 1 ? esc(teachers(s.offering)) : ins.name && esc(ins.name) + (ins.email ? ` (<a href="mailto:${esc(ins.email)}">${esc(ins.email)}</a>)` : ''), d && `${monthDay(s.dated)}, ${d.getFullYear()}`].filter(Boolean).join(' · ');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

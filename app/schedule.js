@@ -5,11 +5,12 @@
 //   revealWeek(sel)                       open the week a selector is about, before focusing in it
 // Which week is open, the assignment picker and the dates panel are kept here between drawings.
 
-import { esc, plain, monthDay, weekday, dateLabel, readDue } from './model.js?v=2026-12-22.08';
-import { weekNumbers, dueRow, dueRows, termOfRows, planTerm, applyPlan, moveWeek, closeGap, datesIn, moveDate, stillIn } from './weeks.js?v=2026-12-22.08';
-import { redate } from './course.js?v=2026-12-22.08';
-import { printForm, wirePrint } from './printas.js?v=2026-12-22.08';
-import { field, select, addBtn, readingRow, popup, GRIP, X, MORE, INS } from './editor.js?v=2026-12-22.08';
+import { esc, plain, monthDay, weekday, dateLabel, readDue } from './model.js?v=2026-12-22.09';
+import { weekNumbers, dueRow, dueRows, termOfRows, planTerm, applyPlan, moveWeek, closeGap, datesIn, moveDate, stillIn } from './weeks.js?v=2026-12-22.09';
+import { redate } from './course.js?v=2026-12-22.09';
+import { inPoints, unitText, readWeight } from './instructions.js?v=2026-12-22.09';
+import { printForm, wirePrint } from './printas.js?v=2026-12-22.09';
+import { field, select, addBtn, readingRow, popup, GRIP, X, MORE, INS } from './editor.js?v=2026-12-22.09';
 
 const KINDS = { class: 'Class', prep: 'Preparation', talk: 'Talk', inclass: 'In class (presentations…)', off: 'No class' };
 const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
@@ -39,7 +40,7 @@ const table = (s) => s.sections.find((y) => y.kind === 'assignments');
 const items = (s) => (table(s)?.groups || []).flatMap((g, gi) => g.items.map((it, ii) => ({ it, k: gi + '.' + ii })));
 const itemAt = (s, k) => { const [g, i] = k.split('.'); return table(s).groups[g].items[i]; };
 const scheduled = (it) => it.seq && it.dates?.length === 1;
-const weightOf = (w) => (typeof w === 'number' ? w + '%' : w === 'req' ? 'required' : w || '');
+const weightOf = (s, w) => (w === 'req' ? 'required' : typeof w === 'number' ? unitText(table(s), w) : w || '');
 // A due date chosen, as text ("Oct 9"), keeping a time that was there.
 export function dueText(date, old, startYear, fullYear) { const { rest } = readDue(old, startYear, fullYear); return monthDay(date) + (rest ? (rest.startsWith('(') ? ' ' : ', ') + rest : ''); }
 function setDue(s, it, date) { it.due = dueText(date, it.due, s.offering.startYear, s.offering.fullYear !== false); it.dates = [date]; it.seq = true; }
@@ -49,12 +50,12 @@ const moved = (x, w, date) => { const u = under(x, date); return u === w ? '' : 
 function dueForm(s, x, w) {
   const here = items(s).filter(({ it }) => scheduled(it) && under(x, it.dates[0]) === w), taken = new Set(here.map((h) => h.k));
   const free = items(s).filter((y) => !taken.has(y.k) && (y.it.dates?.length === 1 || !(y.it.due || '').trim())), left = items(s).length - here.length - free.length;
-  const list = here.map(({ it, k }) => { const n = esc(plain(it.name) || 'Untitled'); return `<div class="dl"><span class="nm">${n}</span><span class="wt">${esc(weightOf(it.weight))}</span><input type="date" data-due="${k}" value="${it.dates[0]}" aria-label="${n}: due date"><button type="button" class="del" data-act="duedel" data-k="${k}" title="Take it off the schedule (the assignment stays)" aria-label="Take ${n} off the schedule">${X}</button><small class="dn" data-dn role="status"></small></div>`; }).join('');
+  const list = here.map(({ it, k }) => { const n = esc(plain(it.name) || 'Untitled'); return `<div class="dl"><span class="nm">${n}</span><span class="wt">${esc(weightOf(s, it.weight))}</span><input type="date" data-due="${k}" value="${it.dates[0]}" aria-label="${n}: due date"><button type="button" class="del" data-act="duedel" data-k="${k}" title="Take it off the schedule (the assignment stays)" aria-label="Take ${n} off the schedule">${X}</button><small class="dn" data-dn role="status"></small></div>`; }).join('');
   let box = '';
   if (pick?.new) {
     const gs = table(s)?.groups || [], inp = (l, k, o = '') => `<label class="fld"><span>${l}</span><input data-n="${k}" value="${esc(pick[k])}" ${o}></label>`;
     box = `<div class="pk" role="group" aria-label="New assignment"><b>New assignment</b>${inp('Name', 'name', 'placeholder="Reading response 1"')}
-      <div class="pkg">${inp('Due', 'date', 'type="date"')}${inp('Weight', 'weight', 'placeholder="%, req"')}${gs.length > 1 ? `<label class="fld"><span>Group</span><select data-n="g">${gs.map((g, i) => `<option value="${i}" ${i === pick.g ? 'selected' : ''}>${esc(plain(g.name) || `Group ${i + 1}`)}</option>`).join('')}</select></label>` : ''}</div>
+      <div class="pkg">${inp('Due', 'date', 'type="date"')}${inPoints(table(s)) ? inp('Points', 'weight') : inp('Weight', 'weight', 'placeholder="%, req"')}${gs.length > 1 ? `<label class="fld"><span>Group</span><select data-n="g">${gs.map((g, i) => `<option value="${i}" ${i === pick.g ? 'selected' : ''}>${esc(plain(g.name) || `Group ${i + 1}`)}</option>`).join('')}</select></label>` : ''}</div>
       <div class="pkf"><span class="note">It’s added to the Assignments section too.</span><button type="button" class="b sm" data-act="pickno">Cancel</button><button type="button" class="b sm pri" data-act="newok">Add</button></div></div>`;
   } else if (pick) {
     box = `<div class="pk" role="group" aria-label="Choose an assignment"><button type="button" class="pi new" data-act="picknew">+ New assignment…</button>
@@ -168,7 +169,7 @@ export function wireSchedule(host, s, x, onChange, put, gone) {
     let A = table(s);
     if (!A) { A = { id: 'assignments', kind: 'assignments', title: 'Assignments', note: '', groups: [] }; while (s.sections.some((y) => y.id === A.id)) A.id += '2'; s.sections.splice(s.sections.indexOf(x), 0, A); }
     if (!A.groups.length) A.groups.push({ name: '', weight: '', items: [] });
-    const m = /^\s*(\d+(?:\.\d+)?)\s*%?\s*$/.exec(pick.weight), it = { name, due: '', dates: [], weight: m ? +m[1] : /^req/i.test(pick.weight.trim()) ? 'req' : pick.weight.trim(), seq: true, star: false, sub: false };
+    const it = { name, due: '', dates: [], weight: readWeight(pick.weight, inPoints(A)), seq: true, star: false, sub: false };
     if (pick.date) setDue(s, it, pick.date);
     (A.groups[pick.g] || A.groups.at(-1)).items.push(it);
     const u = pick.date && under(x, pick.date), here = u && u === cur(); pick = null;

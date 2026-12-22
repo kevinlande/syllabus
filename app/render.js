@@ -9,12 +9,14 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks, emailsIn } from './model.js?v=2026-12-22.08';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.08';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.08';
-import { figureHtml, numbered } from './figure.js?v=2026-12-22.08';
-import { lmsOf } from './university.js?v=2026-12-22.08';
-import { lookOf, COLORS } from './styles.js?v=2026-12-22.08';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, mdBlanks, emailsIn } from './model.js?v=2026-12-22.09';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.09';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.09';
+import { figureHtml, numbered } from './figure.js?v=2026-12-22.09';
+import { lmsOf } from './university.js?v=2026-12-22.09';
+import { lookOf, COLORS } from './styles.js?v=2026-12-22.09';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-22.09';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.09';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -180,21 +182,26 @@ function header(s) {
   const o = s.offering, c = s.course, ins = o.instructor || {}, m = o.meetings || {};
   const site = o.website ? (lmsOf(o.website) ? `${lmsOf(o.website)}: ${esc(c.code)}` : esc(o.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))) : '';
   return `<div class="top"><h1>${esc(c.code)}${c.code ? ' | ' : ''}${esc(c.title)}</h1><span class="term">${esc([o.term, c.institution].filter(Boolean).join(' · '))}</span></div>
-    <div class="strip">
-      <div><span class="k">Instructor</span>${esc(ins.name)}${ins.email ? ` · ${emailsIn(ins.email).map((a) => `<a href="mailto:${esc(a)}">${esc(a)}</a>`).join(', ') || esc(ins.email)}` : ''}${ins.office ? `<br>${esc(ins.office)}` : ''}</div>
+    ${manyWho(o) ? whoTable(o, site) : `<div class="strip">
+      <div><span class="k">Instructor</span>${esc(ins.name)}${ins.email ? ` · ${mails(ins.email)}` : ''}${ins.office ? `<br>${esc(ins.office)}` : ''}</div>
       <div><span class="k">Meetings</span>${esc(m.time)}${m.room ? `<br>${esc(m.room)}` : ''}</div>
       ${site ? `<div><span class="k">Course website</span><a href="${esc(o.website)}">${site}</a></div>` : ''}
-    </div>`;
+    </div>`}`;
+}
+const mails = (t) => emailsIn(t).map((a) => `<a href="mailto:${esc(a)}">${esc(a)}</a>`).join(', ') || esc(t);
+// Several people or meetings: a line each, with what they share lined up.
+function whoTable(o, site) {
+  const M = meetsOf(o), P = peopleOf(o);
+  return `<div class="strip who1"><table class="ppl">${P.map((p) => `<tr class="pp"><td><b>${esc(p.name)}</b>${p.name ? ', ' : ''}<i>${esc(p.name ? roleOf(p).toLowerCase() : roleOf(p))}</i></td><td>${mails(p.email || '')}</td><td>${esc(p.office)}</td></tr>`).join('')}${M.map((m, i) => `<tr class="mm${i || !P.length ? '' : ' gap'}"><td><b>${esc(M.length > 1 || m.kind ? kindOf(m) : 'Meetings')}</b></td><td>${esc(m.time)}</td><td>${esc(m.room)}</td></tr>`).join('')}${site ? `<tr class="gap"><td><b>Course website</b></td><td colspan="2"><a href="${esc(o.website)}">${site}</a></td></tr>` : ''}</table></div>`;
 }
 
 const dueCell = (it) => esc(dueLabel(it));
 function assignments(s, x) {
-  const w = (v) => (typeof v === 'number' ? `${v}%` : esc(v || ''));
-  const tot = totalWeight(x);
-  return `<h2>${esc(x.title)}${x.note ? ` <small>${md(x.note)}</small>` : ''}</h2><table class="at">${x.groups.map((g, gi) =>
-    (g.name ? `<tr class="g"><td colspan="2">${esc(g.name)}</td><td class="w">${w(g.weight)}</td></tr>` : '') +
+  const w = (v) => esc(weightText(x, v)), pts = inPoints(x), tot = totalOf(x);
+  return `<h2>${esc(x.title)}${x.note ? ` <small>${md(x.note)}</small>` : ''}</h2><table class="at${pts ? ' pts' : ''}">${x.groups.map((g, gi) =>
+    (g.name ? `<tr class="g"><td colspan="2">${esc(g.name)}</td><td class="w">${esc(groupText(x, g))}</td></tr>` : '') +
     g.items.map((it, ii) => (!it.name && !it.due && it.weight === '' ? '' : `<tr data-a="${gi}.${ii}"><td class="${it.follow ? 'in2' : it.sub ? 'in' : ''}">${md(it.name)}${it.star ? '*' : ''}</td><td class="d">${dueCell(it)}</td><td class="w">${w(it.weight)}</td></tr>`)).join('')).join('')}
-    ${tot && tot !== 100 ? `<tr class="warn"><td colspan="3">Weights add up to ${tot}%</td></tr>` : ''}</table>`;
+    ${pts ? (tot ? `<tr class="tt"><td colspan="2">Total</td><td class="w">${esc(unitText(x, tot))}</td></tr>` : '') : tot && tot !== 100 ? `<tr class="warn"><td colspan="3">Weights add up to ${tot}%</td></tr>` : ''}</table>`;
 }
 
 function policies(x) {

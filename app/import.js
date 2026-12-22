@@ -9,12 +9,12 @@
 // What it can't place is kept as a text section, so nothing is lost. A syllabus laid out some other way
 // goes to importany.js. Tables and pictures are kept in the assignment details, and in any other layout.
 
-import { docxLines } from './docx.js?v=2026-12-22.08';
-import { importAny, blocksOf, scaleFrom } from './importany.js?v=2026-12-22.08';
-import { normFig } from './figure.js?v=2026-12-22.08';
-import { readImage } from './images.js?v=2026-12-22.08';
-import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-22.08';
-import { YORK_SCALE } from './university.js?v=2026-12-22.08';
+import { docxLines } from './docx.js?v=2026-12-22.09';
+import { importAny, blocksOf, scaleFrom } from './importany.js?v=2026-12-22.09';
+import { normFig } from './figure.js?v=2026-12-22.09';
+import { readImage } from './images.js?v=2026-12-22.09';
+import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-22.09';
+import { YORK_SCALE } from './university.js?v=2026-12-22.09';
 export { YORK_SCALE };
 
 // readPic(pic) -> { id }: puts a picture with the images (images.js).

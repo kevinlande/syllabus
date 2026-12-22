@@ -16,7 +16,7 @@
 // The one line of links to York's pages: { title, text, lib: 'line', ids: [entry ids] }.
 // [[…]] in a policy's text is something to fill in.
 
-import { parseIso, monthDay, todayIso } from './model.js?v=2026-12-22.08';
+import { parseIso, monthDay, todayIso } from './model.js?v=2026-12-22.09';
 
 const P = 'https://www.yorku.ca/secretariat/policies/policies/', HUB = 'https://www.yorku.ca/laps/teaching-hub/course-policies/';
 const CONDUCT = P + 'academic-conduct-policy-and-procedures/', MISSED = P + 'academic-consideration-for-missed-course-work-policy-on/';

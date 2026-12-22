@@ -58,3 +58,7 @@
 .st-masthead.fr .dh2 { font-size: 15px; font-weight: 750; border: 0; } .st-masthead.fr .dh3c { letter-spacing: 0; } .st-masthead.fr .tip { border: 0; border-radius: 8px; padding: 7px 12px; } .st-masthead.fr :is(.tip, table.dt) { font-size: 11px; }
 .st-sidebar.fr .dh2 { font: 600 17px/1.25 "Newsreader", Georgia, serif; } .st-sidebar.fr .dh3c { letter-spacing: 0; } .st-sidebar.fr :is(.tip, table.dt) { font-size: 12.2px; }
 .st-large.fr :is(.tip, table.dt, table.dt caption, .fg figcaption) { font-size: 16.5px; line-height: 1.35; color: #000; } .st-large.fr .li { margin-bottom: 6px; } .st-large.fr .li .lab { min-width: 24px; } .st-large.fr table.scale small { color: #000; }
+/* several people or meetings, a line each: in a narrow column, or large, their parts under one another */
+.fr .strip.who1.who1 { text-align: left; } .fr .strip.who1.who1 > table { padding: 0; } .st-masthead.fr .ppl .gap td, .st-timetable.fr .ppl .gap td { border-top: 1px solid #0002; }
+:is(.st-sidebar aside, .st-large) .ppl, :is(.st-sidebar aside, .st-large) .ppl :is(tbody, tr, td) { display: block; } :is(.st-sidebar aside, .st-large) .ppl tr { padding: 0 0 8px; } .st-large.fr .ppl.ppl.ppl td, .st-sidebar aside .ppl.ppl.ppl td { padding: 0; border: 0; overflow-wrap: anywhere; } :is(.st-sidebar aside, .st-large) .ppl td:empty { display: none; }
+.fr table.at.pts td.w { width: auto; }

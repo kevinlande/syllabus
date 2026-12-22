@@ -5,9 +5,10 @@
 //   weeksFrom(table), assignmentsFrom(table), scaleFrom(table)   a table as one of those, or null
 //   foundIn(s)               what an import found, for the review after it (main.js)
 
-import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.08';
-import { readTyped } from './citation.js?v=2026-12-22.08';
-import { YORK_SCALE } from './university.js?v=2026-12-22.08';
+import { unitText } from './instructions.js?v=2026-12-22.09';
+import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.09';
+import { readTyped } from './citation.js?v=2026-12-22.09';
+import { YORK_SCALE } from './university.js?v=2026-12-22.09';
 
 // ---- blocks ---------------------------------------------------------------------------------
 const CAP = /^\W*(table|figure|fig\.?)\s*\d+\s*[.:–—-]\s*/i;
@@ -89,7 +90,7 @@ const TERMROW = /^(?:fall|autumn|winter|spring|summer)(?: (?:term|semester|sessi
 export function weeksFrom(b, y, full) {
   const g = b.cells, C = g[0].length; if (C < 2 || g.length < 4) return null;
   const txt = (r, c) => String(g[r][c]?.text || ''), headRow = b.head || (/\b(week|date|topic|reading)/i.test(g[0].map(cellT).join(' ')) && !dateIn(txt(0, 0), y, full).length ? 1 : 0), H = g[Math.max(0, headRow - 1)].map(cellT);
-  if (headRow && H.some((h) => /^(weight|worth|value|marks?|%.*|.*\(%\)|percent(age)?)$/i.test(h)) && !H.some((h) => /week|topic|reading|session/i.test(h))) return null;   // (assignments, with their dates)
+  if (headRow && H.some((h) => /^(weight|worth|value|marks?|points?|pts|%.*|.*\(%\)|percent(age)?)$/i.test(h)) && !H.some((h) => /week|topic|reading|session/i.test(h))) return null;   // (assignments, with their dates)
   const rows = g.map((_, i) => i).slice(headRow), dates = [0, 1].map((c) => (c < C ? rows.filter((r) => dateIn(txt(r, c), y, full).length).length : 0));
   let dc = dates[1] > dates[0] ? 1 : 0; const weekNos = rows.filter((r) => WEEK.test(cellT(g[r][0]))).length;
   if (Math.max(...dates) < rows.length * 0.5) { if (!(weekNos >= rows.length * 0.7 && headRow && /week|class|session|topic/i.test(H.join(' ')))) return null; dc = 0; }
@@ -112,16 +113,21 @@ const TOTAL = /^(total|sum)\b/i;
 const itemOf = (name, due, w, y, full) => ({ name: name.replace(/^\s*(?:[•·▪–-]|\d{1,2}[.)])\s+/, '').replace(/[\s:–—,-]+$/, '').trim(), due, dates: due ? parseDates(due, y, full) : [], weight: w });
 export function assignmentsFrom(b, y, full) {
   const g = b.cells, C = g[0].length; if (C < 2 || g.length < 2) return null;
-  const rows = g.map((r) => r.map(cellT)), pc = [...Array(C).keys()].map((c) => rows.filter((r) => /^\d{1,3}(?:\.\d+)?\s*%?$/.test(r[c] || '') && (/%/.test(r[c]) || /%|weight|worth|value|mark/i.test(rows[0][c]))).length);
-  const wc = pc.indexOf(Math.max(...pc)); if (wc < 1 || pc[wc] < Math.max(2, (/weight|worth|%/i.test(rows[0][wc]) ? rows.filter((r, i) => i && r[wc]).length : rows.length - 1) * 0.6)) return null;
+  const rows = g.map((r) => r.map(cellT)), pc = [...Array(C).keys()].map((c) => rows.filter((r) => /^(?:\d{1,3}(?:\.\d+)?\s*%?|\+?\d[\d,]*\s*(?:pts?|points?)(?:\s*\(.*%\))?|\+?\d[\d,]{0,5})$/i.test(r[c] || '') && (/%|p(?:oin)?ts?\b/i.test(r[c]) || /%|weight|worth|value|mark|point|\bpts\b/i.test(rows[0][c]))).length);
+  const wc = pc.indexOf(Math.max(...pc)); if (wc < 1 || pc[wc] < Math.max(2, (/weight|worth|%|points|\bpts\b/i.test(rows[0][wc]) ? rows.filter((r, i) => i && r[wc]).length : rows.length - 1) * 0.6)) return null;
   const start = b.head || (/\d/.test(rows[0][wc]) ? 0 : 1), H = rows[0], kept = rows.map((r, i) => i).filter((i) => i >= start && rows[i][0] && !TOTAL.test(rows[i][0])), body = kept.map((i) => rows[i]);
   let due = start ? H.findIndex((h, c) => c && c !== wc && /due|date|deadline|when/i.test(h)) : -1;
   if (due < 0) due = [...Array(C).keys()].find((c) => c && c !== wc && body.filter((r) => parseDates(r[c], y, full).length || looksDated(r[c])).length >= body.length / 2) ?? -1;
-  const items = body.map((r) => itemOf(r[0], due > 0 ? r[due] : '', PCT.test(r[wc]) || /^\d/.test(r[wc]) ? parseFloat(r[wc]) : r[wc], y, full));
+  const plus = (t) => (/^\+/.test(t) ? t.replace(/\s*(pts?|points?)$/i, '') : t), items = body.map((r) => itemOf(r[0], due > 0 ? r[due] : '', /^\d/.test(r[wc]) ? parseFloat(r[wc].replace(/,/g, '')) : PCT.test(r[wc]) ? parseFloat(r[wc]) : plus(r[wc]), y, full));
+  // Points: said so; or marks that don't come to 100
+  const cells = body.map((r) => r[wc]).filter((t) => /\d/.test(t)), said = (start && /point|\bpts\b/i.test(H[wc])) || cells.some((t) => /p(?:oin)?ts?\b/i.test(t)), sum = items.reduce((a, it) => a + (typeof it.weight === 'number' ? it.weight : 0), 0);
+  if ((said && !cells.every((t) => /^\d+(\.\d+)?\s*%$/.test(t))) || (start && /mark/i.test(H[wc]) && !/%/.test(H[wc]) && !cells.some((t) => /%/.test(t)) && Math.round(sum) !== 100)) items.pts = true;
   // a name across the columns heads the ones under it
   const over = kept.map((i) => start > 0 && C > 2 && (g[i][0]?.cs || 1) > 1); if (!over.some(Boolean)) return items;
   const groups = [], flat = []; items.forEach((it, k) => { if (over[k]) groups.push({ name: it.name, weight: it.weight, items: [] }); else { if (!groups.length) groups.push({ name: '', weight: '', items: [] }); groups.at(-1).items.push(it); flat.push(it); } });
-  flat.groups = groups; return flat;
+  // (a group's points that are only the sum of what's in it)
+  if (items.pts) for (const q of groups) if (q.weight === q.items.reduce((a, it) => a + (typeof it.weight === 'number' ? it.weight : 0), 0)) q.weight = '';
+  flat.groups = groups; flat.pts = items.pts; return flat;
 }
 // "Essay (30%), due Oct 9", "Midterm: 25%"
 function assignmentLine(l, y, full) {
@@ -140,6 +146,10 @@ const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 const S = String.raw;
 const LAB = (names) => new RegExp(S`^\W*(?:${names})\s*(?::|\t|–|—|-\s)\s*(.+)$`, 'i');
 const FIELD = { name: LAB('(?:course )?(?:instructor|professor|prof|director|lecturer|teacher|taught by)(?: name)?s?'), email: LAB('e-?mail(?: address)?|contact'), office: LAB('office(?: location| room)?'), hours: LAB('(?:office|drop-in|student) hours'), time: LAB('(?:class |lecture |meeting |seminar )?(?:times?|meets|meetings?|lectures?|schedule|days?(?: (?:and|&|\/) times?)?|class(?:es)?)(?: times?)?'), room: LAB('(?:class |lecture )?(?:room|location|classroom|place|where)'), website: LAB('(?:course )?(?:website|web ?page|site|url|eclass|canvas|quercus|moodle)') };
+// (others: "Teaching assistant: Jo Park (park@…)", "Lab: Fri 1-3, Lab 3")
+const HELPS = [[LAB('(?:graduate )?teaching assistants?|TAs?|GTAs?|course assistants?|graders?|tutors?'), 'Teaching assistant'], [LAB('lab(?:oratory)? instructors?|lab coordinators?'), 'Lab instructor'], [LAB('course coordinators?'), 'Course coordinator']];
+const MORE = [[LAB('lab(?:oratory)?s?(?: (?:times?|sections?|meets))?'), 'Lab'], [LAB('tutorials?(?: times?)?|recitations?|discussion(?: sections?)?'), 'Tutorial'], [LAB('studios?(?: times?)?'), 'Studio']];
+const CLOCK = /\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\b\.?)?\s*(?:-|–|—|to)\s*\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\b\.?)?/i;
 const POL = /polic|accommodat|integrity|plagiari|late (work|assign|submis)|attendance|accessib|honesty|misconduct|\bAI\b|absence|missed|religious|electronics|laptop|recording|copyright|turnitin|conduct|equity|land acknowledg/i;
 
 export function importAny(lines, { today = new Date(), title: given = '' } = {}) {
@@ -163,17 +173,30 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
   if (!s.course.title && given) s.course.title = given;
   for (const l of top) {   // (lines that say only what's now in the header)
     const t = T(l); if (!t || used.has(l) || l.tb) continue;
+    if (t.length <= 160) {
+      const h = HELPS.map(([re, role]) => [re.exec(t), role]).find(([m]) => m), g = !h && MORE.map(([re, kind]) => [re.exec(t), kind]).find(([m]) => m && CLOCK.test(m[1]));
+      if (h) { const v = h[0][1], e = EMAIL.exec(v), name = v.replace(EMAIL, '').replace(/[\s,;(<–—-]+[)>]?\s*$/, '').trim(); if (/^[A-Z]/.test(name) && name.length <= 60) { (off.people ??= []).push({ name, role: h[1], email: e ? e[0] : '', office: '' }); used.add(l); continue; } }
+      if (g) { const v = g[0][1].trim(), c = CLOCK.exec(v), at = c.index + c[0].length, room = v.slice(at).replace(/^[\s,;(]+|[\s)]+$/g, '').replace(/^(?:in|room:?)\s+/i, ''); (off.meets ??= []).push({ kind: g[1], time: v.slice(0, at).trim(), room }); used.add(l); continue; }
+    }
     for (const [k, re] of Object.entries(FIELD)) {
       const m = re.exec(l.text.replace(/\*\*/g, '')) || re.exec(t); if (!m || t.length > 160) continue;
       const v = plain(m[1]).replace(/\s+/g, ' ').trim();
       if (k === 'website') { const u = /https?:\/\/[^\s)]+/.exec(l.text); if (!u || off.website) continue; off.website = u[0]; }
-      else if (k === 'email') { const e = EMAIL.exec(v); if (!e || off.instructor.email) continue; off.instructor.email = e[0]; }
-      else if (k === 'name') { if (off.instructor.name || v.length > 60) continue; off.instructor.name = v.replace(EMAIL, '').replace(/[\s,(<]+$/, ''); const e = EMAIL.exec(v); if (e) off.instructor.email = e[0]; }
+      else if (k === 'email') { const e = EMAIL.exec(v); if (!e) continue; const p = off.people?.at(-1); if (p && !p.email) p.email = e[0]; else if (off.instructor.email) continue; else off.instructor.email = e[0]; }
+      else if (k === 'name' && off.instructor.name) { const e = EMAIL.exec(v), name = v.replace(EMAIL, '').replace(/[\s,(<]+[)>]?$/, ''); if (name.length > 60 || name === off.instructor.name || !/^[A-Z]/.test(name)) continue; (off.people ??= []).push({ name, role: 'Instructor', email: e ? e[0] : '', office: '' }); }
+      else if (k === 'name') { if (v.length > 60) continue; off.instructor.name = v.replace(EMAIL, '').replace(/[\s,(<]+$/, ''); const e = EMAIL.exec(v); if (e) off.instructor.email = e[0]; }
       else if (k === 'office' || k === 'hours') off.instructor.office = [off.instructor.office, k === 'hours' ? 'office hours ' + v : v].filter(Boolean).join('; ');
-      else { if (off.meetings[k] || (k === 'time' && !/\d|mon|tue|wed|thu|fri/i.test(v))) continue; off.meetings[k] = v; }
+      else { if (off.meetings[k] || (k === 'time' && !/\d|mon|tue|wed|thu|fri/i.test(v))) continue; off.meetings[k] = v; if (k === 'time' && /^\W*lectures?\b/i.test(t)) off.meetings.kind = 'Lecture'; }
       used.add(l); break;
     }
     if (!used.has(l) && t.length < 80 && !bare(t.replace(UNI, '').replace(s.course.title, ''))) used.add(l);
+  }
+  // (a table of people, and one of meetings, as this app's Word document has them)
+  for (const l of top) {
+    if (!l.tbl || used.has(l)) continue; const C = l.tbl.cells.map((r) => r.map(cellT)), H = C[0].map((t) => t.toLowerCase()), col = (re) => H.findIndex((t) => re.test(t)), get = (r, i) => (i < 0 ? '' : r[i] || '');
+    const n = col(/^(name|instructor|people)$/), e = col(/^e-?mail/), k = col(/^(meeting|class|type)$/), w = col(/^(times?|days? and times?|when)$/), took = () => { for (const y of lines) if (y.tb === l.tb) used.add(y); };
+    if (n >= 0 && e >= 0 && C.length > 1) { const [a, ...b] = C.slice(1).filter((r) => get(r, n) || get(r, e)).map((r) => ({ name: get(r, n), role: get(r, col(/^role$/)), email: EMAIL.exec(get(r, e))?.[0] || '', office: get(r, col(/office|hours/)) })); if (a) { off.instructor = a; if (b.length) off.people = b; took(); } }
+    else if (k >= 0 && w >= 0 && C.length > 1) { const [a, ...b] = C.slice(1).filter((r) => get(r, w) || get(r, k)).map((r) => ({ kind: get(r, k), time: get(r, w), room: get(r, col(/room|place|where|location/)) })); if (a) { off.meetings = a; if (b.length) off.meets = b; took(); } }
   }
   // (a small table of them: what each is, over the details)
   const ct = top.find((l) => l.tbl && l.tbl.cells.length === 2 && l.tbl.cells[0].some((c) => /^(instructor|professor|meetings?|class(es)?)$/i.test(cellT(c))));
@@ -221,7 +244,7 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
         skip.add(l.tb); continue; }
       const sc = scaleFrom(l.tbl); if (sc && !s.sections.some((x) => x.kind === 'scale')) { add({ kind: 'scale', id: 'scale', title: 'Grading scale', text: '', rows: sc }); skip.add(l.tb); continue; }
       // (a second table without dates is a marking rubric)
-      const a = assignmentsFrom(l.tbl, y, full); if (a?.length && (!asg || a.some((it) => it.due))) { (asg ??= add({ kind: 'assignments', id: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })).groups.push(...(a.groups || [])); if (!a.groups) asg.groups[0].items.push(...a); if (!asg.groups[0].items.length && asg.groups.length > 1) asg.groups.shift(); skip.add(l.tb); }
+      const a = assignmentsFrom(l.tbl, y, full); if (a?.length && (!asg || a.some((it) => it.due))) { (asg ??= add({ kind: 'assignments', id: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })).groups.push(...(a.groups || [])); if (a.pts) asg.unit = 'pts'; if (!a.groups) asg.groups[0].items.push(...a); if (!asg.groups[0].items.length && asg.groups.length > 1) asg.groups.shift(); skip.add(l.tb); }
     }
     if (skip.size) {
       ls = ls.filter((l) => !skip.has(l.tb));
@@ -289,7 +312,7 @@ export function foundIn(s) {
   const head = [s.course.code || s.course.title, s.offering.term, s.offering.instructor?.name].filter(Boolean); out.push({ n: head.join(', ') || 'No course name', at: 'header' });
   const sch = of('schedule'), wk = sum(sch, (x) => sum(x.terms, (t) => t.weeks.length)), rd = sum(sch, (x) => sum(x.terms, (t) => sum(t.weeks, (w) => w.readings?.length || 0)));
   if (wk) out.push({ n: c(wk, 'week') + (rd ? `, ${c(rd, 'reading')}` : ''), at: sch[0].id }); else missing.push('a schedule');
-  const as = of('assignments'), items = as.flatMap((x) => x.groups.flatMap((g) => g.items)); if (items.length) { const w = as.flatMap((x) => x.groups).reduce((a, g) => a + (typeof g.weight === 'number' ? g.weight : sum(g.items, (i) => (typeof i.weight === 'number' ? i.weight : 0))), 0); out.push({ n: c(items.length, 'assignment') + (w ? `, ${w}% in all` : ''), at: as[0].id }); } else missing.push('an assignment table');
+  const as = of('assignments'), items = as.flatMap((x) => x.groups.flatMap((g) => g.items)); if (items.length) { const w = as.flatMap((x) => x.groups).reduce((a, g) => a + (typeof g.weight === 'number' ? g.weight : sum(g.items, (i) => (typeof i.weight === 'number' ? i.weight : 0))), 0); out.push({ n: c(items.length, 'assignment') + (w ? `, ${unitText(as[0], w)} in all` : ''), at: as[0].id }); } else missing.push('an assignment table');
   const po = of('policies'), pn = sum(po, (x) => x.items.length); if (pn) out.push({ n: c(pn, 'policy', 'policies'), at: po[0].id }); else missing.push('policies');
   if (of('scale').length) out.push({ n: 'A grading scale', at: of('scale')[0].id });
   const inst = of('assignment'); if (inst.length) out.push({ n: `Instructions for ${c(inst.length, 'assignment')}`, at: inst[0].id });

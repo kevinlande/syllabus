@@ -3,42 +3,43 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-22.08';
-import { render } from './render.js?v=2026-12-22.08';
-import { LAYOUTS, lookOf } from './styles.js?v=2026-12-22.08';
-import { loadFonts } from './fonts.js?v=2026-12-22.08';
-import { drawStyles } from './stylepick.js?v=2026-12-22.08';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-22.08';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.08';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.08';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.08';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.08';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.08';
-import { exampleSyllabus } from './example.js?v=2026-12-22.08';
-import { drawHelp } from './help.js?v=2026-12-22.08';
-import { startTour } from './tour.js?v=2026-12-22.08';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.08';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.08';
-import { readList } from './readingfile.js?v=2026-12-22.08';
-import { importTex } from './importtex.js?v=2026-12-22.08';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.08';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.08';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.08';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.08';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.08';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.08';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.08';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.08';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-22.08';
-import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.08';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.08';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.08';
-import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-22.08';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.08';
-import { zip } from './zip.js?v=2026-12-22.08';
-import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-22.08';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.08';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.08';
+import { importDocx } from './import.js?v=2026-12-22.09';
+import { render } from './render.js?v=2026-12-22.09';
+import { LAYOUTS, lookOf } from './styles.js?v=2026-12-22.09';
+import { loadFonts } from './fonts.js?v=2026-12-22.09';
+import { drawStyles } from './stylepick.js?v=2026-12-22.09';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-22.09';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.09';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.09';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.09';
+import { openWho } from './whoform.js?v=2026-12-22.09';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.09';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.09';
+import { exampleSyllabus } from './example.js?v=2026-12-22.09';
+import { drawHelp } from './help.js?v=2026-12-22.09';
+import { startTour } from './tour.js?v=2026-12-22.09';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.09';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.09';
+import { readList } from './readingfile.js?v=2026-12-22.09';
+import { importTex } from './importtex.js?v=2026-12-22.09';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.09';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.09';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.09';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.09';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.09';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.09';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.09';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.09';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-22.09';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.09';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.09';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.09';
+import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-22.09';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.09';
+import { zip } from './zip.js?v=2026-12-22.09';
+import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-22.09';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.09';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.09';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -673,7 +674,7 @@ function roomLeft() {
 }
 function markExamples({ secs, head }) {
   const els = [...secs.flatMap((id) => [...document.querySelectorAll(`#pages [data-sec="${CSS.escape(id)}"]`)]),
-    ...head.map((k) => $('#pages .sheet').querySelector(k === 'title' ? '.top h1' : `.strip > div:nth-child(${k === 'ins' ? 1 : 2})`))];
+    ...head.map((k) => $('#pages .sheet').querySelector(k === 'title' ? '.top h1' : k === 'ins' ? '.strip:not(.who1) > div:nth-child(1), .strip .pp' : '.strip:not(.who1) > div:nth-child(2), .strip .mm'))];
   for (const e of els) if (e) { e.classList.add('eg'); e.title = 'An example, not printed. Click to write yours.'; }
 }
 // The bar: course ▾ › offering ▾ › variant tabs; a snapshot's banner.
@@ -785,6 +786,7 @@ function goTo(go) {
   if (view === 'page') setView('both');
   const x = S.sections.find((y) => y.id === go.sec); if (!x) return;
   if (go.week) openWeek(x, go.week);
+  if (x.kind === 'header') openWho(go.sel);
   if (go.pol != null) openPolicy(x.items[go.pol]);
   if (go.lib) { memo.set('libOpen', true); showEntry(''); }
   choose(x.id, () => {
@@ -880,7 +882,7 @@ $('#secList').addEventListener('keydown', (e) => { const g = e.target.closest('[
 $('#pages').addEventListener('click', (e) => {
   const hit = e.target.closest('[data-sec]'); if (!hit || e.target.closest('a')) return;
   if (small.matches) return phoneTap(e.target, hit.dataset.sec);
-  if (e.target.closest('.eg')) return goTo({ sec: hit.dataset.sec, sel: hit.dataset.sec !== 'header' ? (S.sections.find((x) => x.id === hit.dataset.sec)?.kind === 'schedule' ? '' : '.ef input, .ef textarea, .rte') : `[data-p="${e.target.closest('h1') ? 'course.code' : e.target.closest('.strip > :first-child') ? 'offering.instructor.name' : 'offering.meetings.time'}"]` });
+  if (e.target.closest('.eg')) return goTo({ sec: hit.dataset.sec, sel: hit.dataset.sec !== 'header' ? (S.sections.find((x) => x.id === hit.dataset.sec)?.kind === 'schedule' ? '' : '.ef input, .ef textarea, .rte') : `[data-p="${e.target.closest('h1') ? 'course.code' : e.target.closest('.strip:not(.who1) > :first-child, .strip .pp') ? 'offering.instructor.name' : 'offering.meetings.time'}"]` });
   const w = e.target.closest('[data-w]'), b = e.target.closest('[data-i]'), a = e.target.closest('[data-a]'), q = e.target.closest('[data-q]');
   if (q) openPolicy(S.sections.find((x) => x.id === hit.dataset.sec)?.items?.[q.dataset.q]);
   if (w) openWeek(S.sections.find((x) => x.id === hit.dataset.sec), w.dataset.w);

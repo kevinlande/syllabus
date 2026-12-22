@@ -5,16 +5,17 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-22.08';
-import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-22.08';
-import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-22.08';
-import { assignForm, wireAssign } from './assign.js?v=2026-12-22.08';
-import { SCALES, scaleRows } from './university.js?v=2026-12-22.08';
-import { policyForm, wirePolicies } from './policies.js?v=2026-12-22.08';
-import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-22.08';
-import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.08';
-import { richEditor } from './rich.js?v=2026-12-22.08';
-import { rid } from './course.js?v=2026-12-22.08';
+import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-22.09';
+import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-22.09';
+import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-22.09';
+import { assignForm, wireAssign } from './assign.js?v=2026-12-22.09';
+import { SCALES, scaleRows } from './university.js?v=2026-12-22.09';
+import { policyForm, wirePolicies } from './policies.js?v=2026-12-22.09';
+import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-22.09';
+import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.09';
+import { richEditor } from './rich.js?v=2026-12-22.09';
+import { rid } from './course.js?v=2026-12-22.09';
+import { whoForm, whoClick } from './whoform.js?v=2026-12-22.09';
 
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
 export const GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></g></svg>';
@@ -96,15 +97,7 @@ function header(s) {
     ${field('University', 'course.institution', s.course.institution, { ph: 'Your university', list: 'uniList' })}
     ${field('Course website', 'offering.website', s.offering.website, { type: 'url', wide: true, ph: 'https://…' })}
   </div>
-  <h4 class="eh">Instructor</h4><div class="grid2">
-    ${field('Name', 'offering.instructor.name', s.offering.instructor?.name, { ph: 'Prof. …' })}
-    ${field('Email', 'offering.instructor.email', s.offering.instructor?.email, { type: 'email' })}
-    ${field('Office and hours', 'offering.instructor.office', s.offering.instructor?.office, { wide: true })}
-  </div>
-  <h4 class="eh">Meetings</h4><div class="grid2">
-    ${field('Day and time', 'offering.meetings.time', s.offering.meetings?.time, { ph: 'Wed 11:30-2:30 pm' })}
-    ${field('Room', 'offering.meetings.room', s.offering.meetings?.room)}
-  </div>
+  ${whoForm(s)}
   <h4 class="eh">Footer</h4><div class="grid2">
     ${field('Syllabus dated', 'dated', s.dated, { type: 'date', hint: 'Printed at the foot of each page.' })}
   </div>`;
@@ -255,6 +248,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act, r = b.closest('.erow');
     if (rds?.click(act, b) || sch?.click(act, b)) return;
+    if (x.kind === 'header' && whoClick(act, b, s, onChange)) return;
     if (act === 'rmore') return readingMenu(b, r);
     if (act === 'own' || act === 'share') {
       if (act === 'share' && !confirm(`Use the shared version of “${x.kind === 'header' ? 'Course and instructor' : x.title}” in ${vctx.name}? Its own changes here are dropped (⌘Z brings them back).`)) return;

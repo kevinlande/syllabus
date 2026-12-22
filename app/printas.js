@@ -3,9 +3,9 @@
 //   printForm(s, x)                 the panel's HTML
 //   wirePrint(host, s, x, onChange) -> { click, input, key }
 
-import { esc, md, FIELDS, PRINTS, readingText } from './model.js?v=2026-12-22.08';
-import { enrich } from './readings.js?v=2026-12-22.08';
-import { popup } from './editor.js?v=2026-12-22.08';
+import { esc, md, FIELDS, PRINTS, readingText } from './model.js?v=2026-12-22.09';
+import { enrich } from './readings.js?v=2026-12-22.09';
+import { popup } from './editor.js?v=2026-12-22.09';
 
 const formName = (b) => (FIELDS[b.f].forms.find(([v]) => v === b.v) || FIELDS[b.f].forms[0])[1];
 const print = (s) => s.options.schedule.print;

@@ -17,7 +17,7 @@ const topics = ({ york, linden }) => [
     'Keep possible readings in the <b>readings sandbox</b>, and drag one onto a week when you choose it.',
     'The schedule’s <b>Settings</b> set how readings print.'], 'schedule'],
   ['Assignments', ['The table has the names, due dates and weights. Each assignment can also have <b>instructions</b>, printed after the schedule.',
-    'Type a date any way you like: “Oct 9”, “Fri Oct 9 at 5pm”.'], 'assignments'],
+    'Type a date any way you like: “Oct 9”, “Fri Oct 9 at 5pm”.', 'Count in percent or in <b>points</b>: the switch is above the table.'], 'assignments'],
   ['Policies', [`The <b>policy library</b> has ${york ? 'York’s policies, ' : ''}the ones in your own syllabi${york ? ',' : ''} and some to start from. Click + or drag one in.`,
     '<b>Save to my policies</b> keeps your wording of one for any syllabus.',
     ...(york ? ['Short of room? <b>One line of links</b> covers York’s policies.'] : [])], 'policies'],
@@ -30,7 +30,7 @@ const topics = ({ york, linden }) => [
     '<b>Keep a copy as handed out</b> freezes the syllabus as it is, to look back at.']],
 ];
 // What's new, newest first; a few lines, for someone who used it last month.
-const NEWS = ['<b>Use a course again</b> in any term, with the right dates: from the term’s menu.', 'The whole syllabus as a <b>Word document</b>, from Share.', 'A <b>Linden group</b> for a course’s readings, from the readings sandbox.', 'Five more styles, printed and on the website, in six colours: <b>Style</b>, above the pages.', '<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
+const NEWS = ['Courses counted in <b>points</b>, and with <b>several people or meetings</b>: under Assignments, and Course and instructor.', '<b>Use a course again</b> in any term, with the right dates: from the term’s menu.', 'The whole syllabus as a <b>Word document</b>, from Share.', 'A <b>Linden group</b> for a course’s readings, from the readings sandbox.', 'Five more styles, printed and on the website, in six colours: <b>Style</b>, above the pages.', '<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
   'Tables and pictures come in from Word; tables from LaTeX. Captions can be numbered.',
   'Any university: set yours under the course’s name, at the top.', 'Two more layouts: Compact and Classic.', 'Reading lists from Zotero, Mendeley and EndNote.'];
 const KEYS = [['<kbd>⌘P</kbd>', 'Print'], ['<kbd>⌘Z</kbd>', 'Undo'], ['<kbd>Enter</kbd>', 'Next reading, class or assignment'], ['<kbd>↑</kbd> <kbd>↓</kbd>', 'Move a section or row, on its handle'], ['<kbd>Esc</kbd>', 'Close the open week, a menu or this help']];

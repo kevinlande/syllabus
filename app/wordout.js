@@ -6,16 +6,18 @@
 //   wordPictures(S)                -> that Map (in a browser)
 //   wordName(S)                    -> "COGS 4901 Full Year 2026-7 syllabus.docx"
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, duesFor, dueLabel, printed, emailsIn } from './model.js?v=2026-12-22.08';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.08';
-import { normTable } from './table.js?v=2026-12-22.08';
-import { normFig, numbered, wraps } from './figure.js?v=2026-12-22.08';
-import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-22.08';
-import { fmtOf, labelOf } from './rich.js?v=2026-12-22.08';
-import { parseXml } from './docx.js?v=2026-12-22.08';
-import { lmsOf } from './university.js?v=2026-12-22.08';
-import { lookOf, COLORS } from './styles.js?v=2026-12-22.08';
-import { zip } from './zip.js?v=2026-12-22.08';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho, teachers } from './people.js?v=2026-12-22.09';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.09';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, duesFor, dueLabel, printed, emailsIn } from './model.js?v=2026-12-22.09';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.09';
+import { normTable } from './table.js?v=2026-12-22.09';
+import { normFig, numbered, wraps } from './figure.js?v=2026-12-22.09';
+import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-22.09';
+import { fmtOf, labelOf } from './rich.js?v=2026-12-22.09';
+import { parseXml } from './docx.js?v=2026-12-22.09';
+import { lmsOf } from './university.js?v=2026-12-22.09';
+import { lookOf, COLORS } from './styles.js?v=2026-12-22.09';
+import { zip } from './zip.js?v=2026-12-22.09';
 
 const WIDE = 9648, EMU = 635;   // the text's width (letter, 0.9 in margins) in twentieths of a point; and one of those in Word's drawing units
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
@@ -133,7 +135,6 @@ function numberingXml(nums) {
 
 // ---- the sections ---------------------------------------------------------------------------------
 const heading = (doc, inner, n, o = {}) => { doc.lists.length = 0; doc.add(para(inner, { style: 'Heading' + n, ...o }), 'head'); };
-const pc = (v) => (typeof v === 'number' ? `${v}%` : v || '');
 
 function header(doc, S) {
   const o = S.offering, c = S.course, ins = o.instructor || {}, m = o.meetings || {};
@@ -141,6 +142,14 @@ function header(doc, S) {
   const sub = [o.term, c.institution].filter(Boolean).join(' · '); if (sub) doc.add(para(run(sub), { style: 'Subtitle' }));
   const link = (u, t) => `<w:hyperlink r:id="${doc.link(u)}">${run(t, { link: true })}</w:hyperlink>`, l = (...p) => p.filter(Boolean).map((t) => tt(t)).join('');
   const site = /^https?:/i.test(o.website || '') ? link(o.website, lmsOf(o.website) ? `${lmsOf(o.website)}: ${c.code}` : o.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) : o.website ? run(o.website) : '';
+  if (manyWho(o)) {   // (a table of the people, and one of the meetings: the importer reads both back)
+    const mails = (t) => (emailsIn(t).length ? emailsIn(t).map((a) => link('mailto:' + a, a)) : [t && run(t)]);
+    const grid = (W, head, rows, title) => { if (rows.length) doc.add(table(W, [row(head.map((t, i) => ({ w: W[i], body: th(t) })), { head: true }), ...rows.map((r) => row(r.map((body, i) => ({ w: W[i], body }))))], { title }), 'table'); };
+    grid([3200, 1900, 2300, 2248], ['Name', 'Role', 'Email', 'Office and hours'], peopleOf(o).map((p) => [tt(run(p.name || '')), tt(run(roleOf(p))), l(...mails(p.email)) || tt(''), tt(run(p.office || ''))]), 'People');
+    grid([2300, 4300, 3048], ['Meeting', 'Time', 'Room'], meetsOf(o).map((y) => [tt(run(kindOf(y))), tt(run(y.time || '')), tt(run(y.room || ''))]), 'Meetings');
+    if (site) doc.add(para(run('Course website: ', { b: true }) + site));
+    return;
+  }
   const cols = [['Instructor', l(ins.name && run(ins.name), ...(emailsIn(ins.email).length ? emailsIn(ins.email).map((a) => link('mailto:' + a, a)) : [ins.email && run(ins.email)]), ins.office && run(ins.office), ins.phone && run(ins.phone))],
     ['Meetings', l(m.time && run(m.time), m.room && run(m.room))], ['Course website', l(site)]].filter(([, v]) => v);
   if (!cols.length) return;
@@ -150,14 +159,15 @@ function header(doc, S) {
 
 function assignments(doc, a) {
   if (a.note) doc.add(para(runs(doc, a.note, { i: true }), { keep: true }));
-  const W = [5648, 2800, 1200], rows = [row([{ w: W[0], body: th('Assignment') }, { w: W[1], body: th('Due') }, { w: W[2], body: th('Weight', 'right') }], { head: true })];
+  const W = [5648, 2800, 1200], rows = [row([{ w: W[0], body: th('Assignment') }, { w: W[1], body: th('Due') }, { w: W[2], body: th(inPoints(a) ? 'Points' : 'Weight', 'right') }], { head: true })];
   for (const g of a.groups) {
-    if (g.name) rows.push(row([{ w: W[0] + W[1], span: 2, shade: doc.soft, body: tt(run(g.name, { b: true }), { keep: true }) }, { w: W[2], shade: doc.soft, body: tt(run(pc(g.weight), { b: true }), { align: 'right' }) }]));
+    if (g.name) rows.push(row([{ w: W[0] + W[1], span: 2, shade: doc.soft, body: tt(run(g.name, { b: true }), { keep: true }) }, { w: W[2], shade: doc.soft, body: tt(run(groupText(a, g), { b: true }), { align: 'right' }) }]));
     for (const it of g.items) {
       if (!it.name && !it.due && it.weight === '') continue;
-      rows.push(row([{ w: W[0], body: tt(runs(doc, it.name + (it.star ? '\\*' : '')), { lead: it.follow ? 480 : it.sub ? 240 : 0 }) }, { w: W[1], body: tt(run(dueLabel(it))) }, { w: W[2], body: tt(run(pc(it.weight)), { align: 'right' }) }]));
+      rows.push(row([{ w: W[0], body: tt(runs(doc, it.name + (it.star ? '\\*' : '')), { lead: it.follow ? 480 : it.sub ? 240 : 0 }) }, { w: W[1], body: tt(run(dueLabel(it))) }, { w: W[2], body: tt(run(weightText(a, it.weight)), { align: 'right' }) }]));
     }
   }
+  if (inPoints(a) && totalOf(a)) rows.push(row([{ w: W[0], body: tt(run('Total', { b: true })) }, { w: W[1], body: tt('') }, { w: W[2], body: tt(run(unitText(a, totalOf(a)), { b: true }), { align: 'right' }) }]));
   if (rows.length > 1) doc.add(table(W, rows, { title: a.title }), 'table');
 }
 
@@ -288,7 +298,7 @@ export function wordFile(S, { now = new Date(), pictures = null } = {}) {
   return zip([
     { name: '[Content_Types].xml', data: `${HEAD}<Types xmlns="${R}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="${T}document.main+xml"/>${['styles', 'numbering', 'settings', 'footer1'].map((p) => `<Override PartName="/word/${p}.xml" ContentType="${T}${p.replace(/\d/, '')}+xml"/>`).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>` },
     { name: '_rels/.rels', data: `${HEAD}<Relationships xmlns="${R}relationships"><Relationship Id="rId1" Type="${REL}officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="${R}relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>` },
-    { name: 'docProps/core.xml', data: `${HEAD}<cp:coreProperties xmlns:cp="${R}metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${x(name)}</dc:title><dc:creator>${x(S.offering.instructor?.name || '')}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${when}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${when}</dcterms:modified></cp:coreProperties>` },
+    { name: 'docProps/core.xml', data: `${HEAD}<cp:coreProperties xmlns:cp="${R}metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${x(name)}</dc:title><dc:creator>${x(teachers(S.offering))}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${when}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${when}</dcterms:modified></cp:coreProperties>` },
     { name: 'word/document.xml', data: `${HEAD}<w:document ${NS}><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rId4"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1296" w:right="1296" w:bottom="1152" w:left="1296" w:header="720" w:footer="576" w:gutter="0"/></w:sectPr></w:body></w:document>` },
     { name: 'word/_rels/document.xml.rels', data: `${HEAD}<Relationships xmlns="${R}relationships">${['styles', 'numbering', 'settings'].map((p, i) => `<Relationship Id="rId${i + 1}" Type="${REL}${p}" Target="${p}.xml"/>`).join('')}<Relationship Id="rId4" Type="${REL}footer" Target="footer1.xml"/>${doc.rels.join('')}</Relationships>` },
     { name: 'word/styles.xml', data: stylesXml(doc.c, doc.soft) },

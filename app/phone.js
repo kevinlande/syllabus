@@ -6,13 +6,15 @@
 // Anything is changed one thing at a time, in a sheet that comes up from the bottom. Setting up
 // (term dates, sections, the sandbox, an assignment's instructions) is left to the computer.
 // env, from main.js: { S, D, changed, undo, canUndo, listed, fine, open… } (see phoneEnv there).
-import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, duesFor, parseIso } from './model.js?v=2026-12-22.08';
-import { weekNumbers, dueRows, insertWeek } from './weeks.js?v=2026-12-22.08';
-import { readWeight } from './instructions.js?v=2026-12-22.08';
-import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-22.08';
-import { parseReading, readingLine } from './readings.js?v=2026-12-22.08';
-import { lindenLink } from './editor.js?v=2026-12-22.08';
-import { blocks } from './export.js?v=2026-12-22.08';
+import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, duesFor, parseIso } from './model.js?v=2026-12-22.09';
+import { weekNumbers, dueRows, insertWeek } from './weeks.js?v=2026-12-22.09';
+import { readWeight, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.09';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-22.09';
+import { meetingOn } from './ics.js?v=2026-12-22.09';
+import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-22.09';
+import { parseReading, readingLine } from './readings.js?v=2026-12-22.09';
+import { lindenLink } from './editor.js?v=2026-12-22.09';
+import { blocks } from './export.js?v=2026-12-22.09';
 
 const $ = (s, r = document) => r.querySelector(s);
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -126,8 +128,8 @@ const EDIT = {
   },
   due(gi, ii) {
     const it = one('assignments').groups[gi].items[ii], label = dueLabel(it);
-    sheet('Assignment', { fields: [['name', 'Name', it.name || '', 'rich'], ['due', 'Due', label], ['weight', 'Weight', typeof it.weight === 'number' ? it.weight + '%' : it.weight || '']],
-      save: (v, did) => { if (did('name')) it.name = v.name.replace(/\n+/g, ' '); if (did('weight')) it.weight = readWeight(v.weight); if (did('due')) setDue(it, v.due, ...year());
+    sheet('Assignment', { fields: [['name', 'Name', it.name || '', 'rich'], ['due', 'Due', label], ['weight', inPoints(one('assignments')) ? 'Points' : 'Weight', typeof it.weight === 'number' ? (inPoints(one('assignments')) ? String(it.weight) : it.weight + '%') : it.weight || '']],
+      save: (v, did) => { if (did('name')) it.name = v.name.replace(/\n+/g, ' '); if (did('weight')) it.weight = readWeight(v.weight, inPoints(one('assignments'))); if (did('due')) setDue(it, v.due, ...year());
         say(did('due') && !it.dates.length && looksDated(it.due) ? 'Saved, but not read as a date. Try “Oct 9” or “Nov 25 / Dec 2”.' : did('due') && it.seq ? 'Changed here and in the schedule.' : 'Assignment changed.'); } });
   },
   policy(id, i) {
@@ -167,7 +169,6 @@ const go = (k) => { const [f, ...a] = k.split(':'); EDIT[f](...a.map((x) => (/^\
 
 // ---- what's drawn ----------------------------------------------------------------------------------
 const mdn = (t) => md(String(t ?? '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'));   // (inside a button: no links)
-const wt = (v) => (typeof v === 'number' ? v + '%' : esc(v || ''));
 const ro = () => env.readOnly;
 const tap = (g, html, cls = '') => (ro() ? `<div class="tap ${cls}">${html}</div>` : `<button type="button" class="tap ${cls}" data-go="${g}" data-f="${g}">${html}</button>`);
 const placeOfDue = (d) => { let k = ''; one('assignments')?.groups.forEach((g, gi) => g.items.forEach((it, ii) => { if (!k && it.seq && it.name === d.name && it.dates?.[0] === d.date) k = `due:${gi}:${ii}`; })); return k; };
@@ -177,7 +178,7 @@ function week() {
   if (!l.length) return '<h2 class="pht">No schedule yet</h2><p class="hint">Set the term’s first class, days and breaks on a computer. The weeks then show here.</p>';
   at = Math.max(0, Math.min(at ?? Math.max(n, 0), l.length - 1));
   const { w, t, ti, wi } = l[at], x = one('schedule'), nx = l[at + 1], now = at === n;
-  const num = env.S.options.schedule.weeks !== 'off' && weekNumbers(x.terms, env.S.options.schedule.weeks)[ti][wi].num, dues = dueRows(x.terms, duesFor(env.S))[ti][wi], m = env.S.offering.meetings || {};
+  const num = env.S.options.schedule.weeks !== 'off' && weekNumbers(x.terms, env.S.options.schedule.weeks)[ti][wi].num, dues = dueRows(x.terms, duesFor(env.S))[ti][wi], m = (w.date && meetingOn(env.S, w.date)) || env.S.offering.meetings || {};
   const soon = (one('assignments')?.groups || []).flatMap((g, gi) => g.items.map((it, ii) => ({ it, k: `due:${gi}:${ii}`, d: (it.dates || []).find((d) => d >= today) }))).filter((y) => y.d && !dues.some((d) => d.name === y.it.name && d.date === y.d)).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)).slice(0, 3);
   const reading = (r, i) => { const url = r.key ? lindenLink(r.key) : r.doi ? 'https://doi.org/' + encodeURI(r.doi) : ''; return `<div class="rd">${tap(`reading:${ti}:${wi}:${i}`, `${r.rec ? '<i>Rec.</i> ' : ''}${mdn(readingText(r, env.S.options.schedule.print))}${r.hidden ? '<span class="sub">Hidden from the syllabus</span>' : ''}${r.note ? `<span class="sub">Note to yourself: ${esc(r.note)}</span>` : ''}`)}${url ? `<a class="pic" href="${esc(url)}" target="_blank" rel="noopener" aria-label="Open ${esc(plain(r.t || readingText(r)))} ${r.key ? 'in Linden' : 'online'}">${I.out}</a>` : ''}</div>`; };
   return `<div class="wkn"><button type="button" class="pic" data-act="prev" data-f="prev" aria-label="Week before" ${at ? '' : 'disabled'}>${I.prev}</button><div><h2 tabindex="-1">${w.date ? `${weekday(w.date)} ${dateLabel(w.date, w.also)}` : 'No date yet'}</h2><span>${[num && `Week ${num}`, t.name, now && w.date ? whenText(today, (w.also && w.date < today ? w.also : w.date)) : ''].filter(Boolean).map(esc).join(' · ')}</span></div><button type="button" class="pic" data-act="next" data-f="next" aria-label="Week after" ${nx ? '' : 'disabled'}>${I.next}</button></div>
@@ -196,10 +197,10 @@ function reading() {
   const s = env.S, o = s.offering, ins = o.instructor || {}, m = o.meetings || {}, vis = s.sections.filter((x) => !x.hidden);
   const part = (x) => {
     const name = plain(x.title || ''), h = `<h2 id="ph-${esc(x.id)}" tabindex="-1">${esc(name)}</h2>`;
-    if (x.kind === 'header') return `<h1>${esc(s.course.title || s.course.code || 'Untitled')}</h1>${ed('who', [[s.course.code, o.term].filter(Boolean).join(', '), ins.name, m.time, m.room, ins.email && 1, ins.office, o.website && 2].filter(Boolean).map((v) => (v === 1 ? `<a href="mailto:${esc(ins.email)}">${esc(ins.email)}</a>` : v === 2 ? md(`[Course website](${o.website})`) : esc(v))).join('<br>') || 'Course and instructor', 'the course and instructor')}`;
+    if (x.kind === 'header') return `<h1>${esc(s.course.title || s.course.code || 'Untitled')}</h1>${ed('who', [[s.course.code, o.term].filter(Boolean).join(', '), ...(manyWho(o) ? [...peopleOf(o).map((p) => ({ p })), ...meetsOf(o).map((y) => `${kindOf(y)}: ${[y.time, y.room].filter(Boolean).join(', ')}`)] : [ins.name, m.time, m.room, ins.email && 1, ins.office]), o.website && 2].filter(Boolean).map((v) => (v.p ? `${esc([v.p.name, roleOf(v.p).toLowerCase(), v.p.office].filter(Boolean).join(', '))}${v.p.email ? ` <a href="mailto:${esc(v.p.email)}">${esc(v.p.email)}</a>` : ''}` : v === 1 ? `<a href="mailto:${esc(ins.email)}">${esc(ins.email)}</a>` : v === 2 ? md(`[Course website](${o.website})`) : esc(v))).join('<br>') || 'Course and instructor', 'the course and instructor')}`;
     if (x.kind === 'text') return h + ed('text:' + x.id, x.text?.trim() ? lines(md(x.text)) : '<span class="hint">Nothing yet</span>', name);
     if (x.kind === 'list') return h + ed('text:' + x.id, x.items.some((t) => t.trim()) ? `<ol>${x.items.filter((t) => t.trim()).map((t) => `<li>${md(t)}</li>`).join('')}</ol>` : '<span class="hint">Nothing yet</span>', name);
-    if (x.kind === 'assignments') return h + (x.groups.map((g, gi) => (g.name || g.weight ? `<h3 class="grp"><span>${esc(g.name)}</span><span>${wt(g.weight)}</span></h3>` : '') + g.items.map((it, ii) => (it.name || it.due ? tap(`due:${gi}:${ii}`, `<span>${mdn(it.name)}<em>${esc(dueLabel(it))}</em></span><span>${wt(it.weight)}</span>`, 'row') : '')).join('')).join('') || '<p class="hint">None yet. Add assignments on a computer.</p>');
+    if (x.kind === 'assignments') return h + (x.groups.map((g, gi) => (g.name || g.weight ? `<h3 class="grp"><span>${esc(g.name)}</span><span>${esc(groupText(x, g))}</span></h3>` : '') + g.items.map((it, ii) => (it.name || it.due ? tap(`due:${gi}:${ii}`, `<span>${mdn(it.name)}<em>${esc(dueLabel(it))}</em></span><span>${esc(weightText(x, it.weight))}</span>`, 'row') : '')).join('')).join('') || '<p class="hint">None yet. Add assignments on a computer.</p>');
     if (x.kind === 'policies') return h + (x.items.map((p, i) => (p.title || p.text ? ed(`policy:${x.id}:${i}`, `${p.title ? `<b>${esc(plain(p.title))}.</b> ` : ''}${lines(mdBlanks(p.text || ''))}`, plain(p.title || '') || 'a policy') : '')).join('') || '<p class="hint">None yet. Add policies on a computer.</p>');
     if (x.kind === 'schedule') {
       const nums = weekNumbers(x.terms, s.options.schedule.weeks), under = dueRows(x.terms, duesFor(s));
