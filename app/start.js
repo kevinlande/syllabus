@@ -1,9 +1,9 @@
 // Two dialogs around starting a syllabus: "Your university", and the review after an import.
 // (Both are drawn by main.js's dialog().)
 
-import { esc } from './model.js?v=2026-12-22.01';
-import { UNIS, SCALES, uniOf, scaleRows, proxyOk } from './university.js?v=2026-12-22.01';
-import { foundIn } from './importany.js?v=2026-12-22.01';
+import { esc } from './model.js?v=2026-12-22.02';
+import { UNIS, SCALES, uniOf, scaleRows, proxyOk } from './university.js?v=2026-12-22.02';
+import { foundIn } from './importany.js?v=2026-12-22.02';
 
 export const uniOptions = () => UNIS.map((u) => `<option value="${esc(u.name)}"></option>`).join('');
 const sameScale = (a, b) => JSON.stringify(a) === JSON.stringify(b);

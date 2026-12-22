@@ -555,7 +555,11 @@ body.web .edpane, body.web .split, body.web .sbpane { display: none !important; 
 .whelp { font-size: 12.5px; margin: 0 0 8px; }
 .whelp summary { cursor: pointer; color: var(--accent); }
 .whelp ol { padding-left: 1.3em; margin: 6px 0; } .whelp li { margin-bottom: 4px; }
-#shareBtn.dotted::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 4px; }
+#webBtn { gap: 6px; } #webBtn svg { flex: none; } #webBtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+#webBtn.dotted::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+@media (max-width: 1100px) { #webBtn span { display: none; } }
+.bar > .menuwrap:has(#shareBtn) { flex: none; }
+@media (max-width: 760px) { .bar { gap: 5px; } .bar > .b, #shareBtn { padding: 0 9px; } .bar #viewSeg button { padding-left: 7px; padding-right: 7px; } }
 
 /* tables in the editor (rich.js), the size picker and the table's bar */
 .rtwrap { position: relative; }

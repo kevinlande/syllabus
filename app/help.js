@@ -20,13 +20,16 @@ const topics = ({ york, linden }) => [
   ['Policies', [`The <b>policy library</b> has ${york ? 'York’s policies, ' : ''}the ones in your own syllabi${york ? ',' : ''} and some to start from. Click + or drag one in.`,
     '<b>Save to my policies</b> keeps your wording of one for any syllabus.',
     ...(york ? ['Short of room? <b>One line of links</b> covers York’s policies.'] : [])], 'policies'],
-  ['Sharing it', [`<b>Share</b> has everything: print or PDF, a course website, and an assignment for Moodle${york ? ' (eClass)' : ''}, as a PDF or as a web page.`,
+  ['A course website', ['<b>Website</b>, in the bar, makes one from the syllabus: the schedule, readings, assignments and policies. You see it there first.',
+    'Publish it to GitHub Pages, or download it for a web host of your own.',
+    'A dot on the button means the syllabus has changed since you published.']],
+  ['Sharing it', [`<b>Share</b> has the rest: print or PDF, and an assignment for Moodle${york ? ' (eClass)' : ''}, as a PDF or as a web page.`,
     'Notes to yourself, hidden readings and the sandbox are never printed or put on the website.']],
   ['Next year', ['Click the term in the bar, then <b>Start next year’s from this one</b>. The old one stays as it was.',
     '<b>Keep a copy as handed out</b> freezes the syllabus as it is, to look back at.']],
 ];
 // What's new, newest first; a few lines, for someone who used it last month.
-const NEWS = ['Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
+const NEWS = ['<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
   'Tables and pictures come in from Word; tables from LaTeX. Captions can be numbered.',
   'Any university: set yours under the course’s name, at the top.', 'Two more layouts: Compact and Classic.', 'Reading lists from Zotero, Mendeley and EndNote.'];
 const KEYS = [['<kbd>⌘P</kbd>', 'Print'], ['<kbd>⌘Z</kbd>', 'Undo'], ['<kbd>Enter</kbd>', 'Next reading or assignment'], ['<kbd>↑</kbd> <kbd>↓</kbd>', 'Move a section or row, on its handle'], ['<kbd>Esc</kbd>', 'Close the open week, a menu or this help']];

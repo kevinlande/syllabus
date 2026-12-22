@@ -3,34 +3,34 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-22.01';
-import { render, LAYOUTS } from './render.js?v=2026-12-22.01';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.01';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.01';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.01';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.01';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.01';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.01';
-import { exampleSyllabus } from './example.js?v=2026-12-22.01';
-import { drawHelp } from './help.js?v=2026-12-22.01';
-import { startTour } from './tour.js?v=2026-12-22.01';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.01';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.01';
-import { readList } from './readingfile.js?v=2026-12-22.01';
-import { importTex } from './importtex.js?v=2026-12-22.01';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.01';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.01';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.01';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.01';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.01';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.01';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.01';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.01';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-22.01';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.01';
-import { zip } from './zip.js?v=2026-12-22.01';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.01';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.01';
+import { importDocx } from './import.js?v=2026-12-22.02';
+import { render, LAYOUTS } from './render.js?v=2026-12-22.02';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.02';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.02';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.02';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.02';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.02';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.02';
+import { exampleSyllabus } from './example.js?v=2026-12-22.02';
+import { drawHelp } from './help.js?v=2026-12-22.02';
+import { startTour } from './tour.js?v=2026-12-22.02';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.02';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.02';
+import { readList } from './readingfile.js?v=2026-12-22.02';
+import { importTex } from './importtex.js?v=2026-12-22.02';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.02';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.02';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.02';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.02';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.02';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.02';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.02';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.02';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-22.02';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.02';
+import { zip } from './zip.js?v=2026-12-22.02';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.02';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.02';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -122,6 +122,7 @@ function drawWebPane() {
   const show = !!(S && webOpen);
   document.body.classList.toggle('web', show);
   $('#webPane').hidden = !show;
+  $('#webBtn').setAttribute('aria-pressed', String(show)); markView();
   if (!show) { $('#webPane').innerHTML = ''; return; }
   drawWebsite($('#webPane'), { ...siteCtx(), close: () => setWeb(false), onStatus: webDot });
   // (Linden's library gives the readings their journals and DOIs: loaded once, then drawn again)
@@ -161,7 +162,7 @@ async function autoNow() {
   })();
   await autoRun; autoRun = null;
 }
-// Share's dot: the published website is behind the syllabus.
+// The Website button's dot: the published website is behind the syllabus.
 let webBehind = false;
 function webDot() {
   clearTimeout(webDot.t);
@@ -169,11 +170,12 @@ function webDot() {
     // (without Linden's library, or with images still on their way, it would only look behind)
     const part = S && ((keysIn(S) && !lindenCount() && lindenCan()) || missingIn(S).length);
     webBehind = !!(S && !snap && !trial && !part && websiteBehind(S, (k) => entryOf(k)));
-    const b = $('#shareBtn'); b.classList.toggle('dotted', webBehind);
-    if (webBehind) { b.title = 'The website has changes not yet published'; b.setAttribute('aria-label', 'Share (the website has changes not yet published)'); } else { b.removeAttribute('title'); b.removeAttribute('aria-label'); }
+    const b = $('#webBtn'), t = webBehind ? 'The website has changes not yet published' : S?.offering.site?.gh?.published && !snap && !trial ? 'The course website' : 'Make a course website from this syllabus';
+    b.classList.toggle('dotted', webBehind); b.title = t; b.setAttribute('aria-label', webBehind ? 'Website: changes not yet published' : 'Website');
   }, 800);
 }
-function setWeb(v) { webOpen = v; drawWebPane(); if (!v) { fitZoom(); $('#shareBtn').focus(); } }
+function setWeb(v) { const inside = $('#webPane').contains(document.activeElement); webOpen = v; drawWebPane(); if (!v) { fitZoom(); if (inside) $('#webBtn').focus(); } }
+$('#webBtn').addEventListener('click', () => setWeb(!webOpen));
 
 // ---- images kept in Drive ---------------------------------------------------------------------
 // Read once a course is open; until then figures keep their place. imagesReady(): all here, or says why not.
@@ -384,13 +386,11 @@ $('#shareBtn').addEventListener('click', () => {
   const n = snap ? 0 : listed().filter((y) => !y.ask).length;
   menu($('#shareBtn'), $('#shareMenu'), [...(n ? [{ k: 'left', label: `${n} thing${n === 1 ? '' : 's'} left to fill in`, sub: 'Show them' }, '-'] : []),
     { head: 'The whole syllabus' }, { k: 'print', label: 'Print or save as PDF', sub: /Mac/.test(navigator.platform) ? '⌘P' : 'Ctrl-P' },
-    ...(snap ? [] : [{ k: 'web', label: 'Website…', sub: webBehind ? 'Changes not yet published' : 'A page for the course, with its schedule and readings' }]),
     '-', { head: 'One assignment' }, { k: 'as:moodle', label: `Copy for ${moodleName()}…` }, { k: 'as:pdf', label: 'PDF…' }, { k: 'as:html', label: 'Web page (.html)…' },
     ...(snap ? [] : ['-', { k: 'json', label: 'Download the course file', sub: 'Every year of it, to back up or give a colleague' }])],
   (k) => {
     if (k === 'left') { leftOpen = true; memo.set('leftOpen', true); drawLeft(); ($('#left [data-left]') || $('#left button')).focus(); }
     if (k === 'print') printNow();
-    if (k === 'web') setWeb(true);
     if (k.startsWith('as:')) askAssignment(k.slice(3));
     if (k === 'json') imagesReady().catch((e) => toast(e.message + ' The file has the rest.', 9000)).then(() => download(D, fileName(D).replace(/\.syllabus\.json$/, '.json')));
   });
@@ -453,16 +453,17 @@ function setView(v) {
   if (webOpen) setWeb(false);
   view = v; memo.set('view', v);
   document.body.classList.remove('v-edit', 'v-both', 'v-page'); document.body.classList.add('v-' + v);
-  for (const b of document.querySelectorAll('#viewSeg button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
-  fitZoom();
+  markView(); fitZoom();
   if (S) drawSandboxPane();
 }
+// (with the Website panel open, none of the views is showing)
+function markView() { for (const b of document.querySelectorAll('#viewSeg button')) b.setAttribute('aria-pressed', String(b.dataset.v === view && !(S && webOpen))); }
 function drawAll() {
   const has = started();
   toastDone();
   $('#empty').hidden = has; $('#pagesBox').hidden = !has; $('#ptools').hidden = !has;
   document.body.classList.toggle('none', !has);
-  $('#shareBtn').disabled = !has;
+  $('#shareBtn').disabled = !has; $('#webBtn').disabled = !has || !!snap;
   if (!has) drawWelcome();
   crumbs();
   document.title = has ? `${S.course.code || S.course.title || 'Untitled'} — Syllabus` : 'Syllabus';
