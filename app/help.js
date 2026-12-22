@@ -7,7 +7,8 @@ const topics = ({ york, linden }) => [
     'Drag a section to move it on the page. Its ⋯ menu also hides, moves and deletes it.',
     'Everything saves by itself. The arrow in the bar, or <kbd>⌘Z</kbd>, takes back a change.']],
   ['Bringing one in', ['A Word or LaTeX syllabus is split into sections, and a list says what was found. Check it: every syllabus is laid out its own way.',
-    'Out of room on page 1? Choose <b>Classic</b> under Layout, above the pages: it runs on from page to page.']],
+    'Out of room on page 1? Choose <b>Classic</b> under Layout, above the pages: it runs on from page to page.',
+    '<b>Style</b>, above the pages, changes the type and colour. The website follows it, unless you choose another look there.']],
   ['The schedule', ['<b>Dates…</b> sets the first class, the days you meet and the breaks, and makes a row for each class.',
     'Click a week to edit it. Moving a week moves what’s in it; the dates stay put.',
     '<b>+ Assignment due</b> puts an assignment under its week.'], 'schedule'],
@@ -29,7 +30,7 @@ const topics = ({ york, linden }) => [
     '<b>Keep a copy as handed out</b> freezes the syllabus as it is, to look back at.']],
 ];
 // What's new, newest first; a few lines, for someone who used it last month.
-const NEWS = ['<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
+const NEWS = ['Five more styles, printed and on the website, in six colours: <b>Style</b>, above the pages.', '<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
   'Tables and pictures come in from Word; tables from LaTeX. Captions can be numbered.',
   'Any university: set yours under the course’s name, at the top.', 'Two more layouts: Compact and Classic.', 'Reading lists from Zotero, Mendeley and EndNote.'];
 const KEYS = [['<kbd>⌘P</kbd>', 'Print'], ['<kbd>⌘Z</kbd>', 'Undo'], ['<kbd>Enter</kbd>', 'Next reading or assignment'], ['<kbd>↑</kbd> <kbd>↓</kbd>', 'Move a section or row, on its handle'], ['<kbd>Esc</kbd>', 'Close the open week, a menu or this help']];

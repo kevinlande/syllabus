@@ -512,7 +512,7 @@ body.web .edpane, body.web .split, body.web .sbpane { display: none !important; 
 .wchk small { display: block; color: var(--muted); font-size: 12px; }
 .wfld { display: block; margin: 6px 0 10px; font-size: 12.5px; color: var(--muted); }
 .wfld input, .wfld textarea { display: block; width: 100%; margin-top: 4px; padding: 7px 9px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); font: 13.5px var(--ui); }
-.wfld textarea { resize: vertical; }
+.wfld textarea { resize: vertical; } .wfld select { display: block; width: 100%; margin-top: 4px; height: 34px; padding: 0 6px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); font: 14px var(--ui); }
 .wdate input { width: auto; }
 .wnever { background: var(--accent-soft); border-radius: 10px; padding: 9px 11px; font-size: 12.5px; margin: 8px 0 4px; }
 .wpv { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--side); }
@@ -764,3 +764,20 @@ body.none .side, body.none #offWrap, body.none #viewSeg, body.none #undoBtn, bod
 .rfl .chk { display: flex; align-items: flex-start; padding: 3px 0; } .rfl .chk input { flex: none; margin: 2px 0 0; } .rfl .chk span { min-width: 0; overflow-wrap: anywhere; } .rfl small { color: var(--muted); font-size: 12px; } .rfl s { color: var(--muted); }
 .dlg details { font-size: 13px; margin: 6px 0; } .dlg summary { cursor: pointer; } a.b { text-decoration: none; }
 .pill.addl { color: var(--accent); background: transparent; border: 1px dashed var(--accent); cursor: pointer; font: 600 11px/18px var(--ui); } .pill.addl:hover { background: var(--accent-soft); }
+
+/* Style: the panel under the button above the pages, and the colours (there and under Website) */
+.b.stylebtn b { font-weight: 600; margin-left: 4px; }
+.stylepop { position: absolute; top: calc(100% + 2px); right: 16px; width: min(600px, calc(100% - 32px)); max-height: 74vh; overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px 8px; z-index: 30; }
+.sthead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .sthead h2 { font: 600 17px var(--serif); margin: 0; } .sthead .ic { font-size: 19px; color: var(--muted); }
+.stgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.stcard { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 2px; padding: 7px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); color: inherit; font: 13.5px/1.35 var(--ui); cursor: pointer; }
+.stcard:hover { border-color: var(--accent); } .stcard[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.stcard small { color: var(--muted); font-size: 11.5px; } .stcard b { margin-top: 5px; }
+.stpage { display: block; position: relative; overflow: hidden; aspect-ratio: 816 / 700; background: #fff; border: 1px solid var(--line); border-radius: 4px; container-type: inline-size; }
+.stpage .sheet { position: absolute; left: 0; top: 0; box-shadow: none; transform-origin: 0 0; transform: scale(calc(100cqw / 816px)); pointer-events: none; }
+.stoff { position: absolute; left: -9999px; top: 0; visibility: hidden; }
+.clrs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 6px; font-size: 13px; } .clrs > span { color: var(--muted); margin-right: 2px; }
+.cdot { width: 28px; height: 28px; padding: 3px; border-radius: 50%; border: 2px solid transparent; background: none; cursor: pointer; } .cdot i { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.cdot.own { width: auto; border-radius: 8px; padding: 0 9px; font: 12.5px var(--ui); color: inherit; border: 1px solid var(--line2); } .cdot[aria-pressed="true"] { border-color: var(--accent); } .cdot.own[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--accent); font-weight: 600; }
+.cdot:not(.own)[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--accent); }
+@media print { .stylepop, .stoff { display: none !important; } }

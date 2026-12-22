@@ -3,27 +3,29 @@
 //           then the assignments beside the course policies;
 //   then:   the schedule as a table (Wk | Date | Topic | Readings | Due), its heading row repeated
 //           on each page it runs onto;
-// options.layout: that ('' : two columns), 'compact' (the same, smaller), or 'classic' (one column, each
+// options.style and options.color (styles.js): how it all looks. options.layout: that ('' : two columns), 'compact' (the same, smaller), or 'classic' (one column, each
 // section under its own heading, running on from page to page: nothing has to fit on page 1).
 //   then:   the grading scale and the assignment details, flowing from page to page.
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.04';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.04';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.04';
-import { figureHtml, numbered } from './figure.js?v=2026-12-22.04';
-import { lmsOf } from './university.js?v=2026-12-22.04';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.05';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.05';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.05';
+import { figureHtml, numbered } from './figure.js?v=2026-12-22.05';
+import { lmsOf } from './university.js?v=2026-12-22.05';
+import { lookOf, COLORS } from './styles.js?v=2026-12-22.05';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
-export const LAYOUTS = [['', 'Two columns'], ['compact', 'Compact'], ['classic', 'Classic, one column']];
 export function render(s, host) {
   host.innerHTML = '';
-  const pages = [], layout = LAYOUTS.some(([k]) => k === s.options.layout) ? s.options.layout : '';
+  const pages = [], { style, color, layout } = lookOf(s.options), plainLook = style.id === 'standard';
   let cur = null;
   const newPage = () => {
     const sheet = h('section', 'sheet fr' + (layout ? ' ' + layout : '')), body = h('div', 'sbody'), foot = h('footer', 'sfoot');
+    if (!plainLook) sheet.classList.add('st-' + style.id);
+    if (!plainLook || color !== style.color) { sheet.classList.add('clrd'); sheet.style.setProperty('--pc', COLORS[color].c); sheet.style.setProperty('--soft', COLORS[color].soft); }
     sheet.append(body, foot); host.append(sheet);
     cur = { sheet, body }; pages.push(cur);
     return cur;
@@ -74,6 +76,19 @@ export function render(s, host) {
     }
   };
 
+  // The assignments table in one column: broken between rows when it would leave much of a page empty.
+  const placeRows = (el) => {
+    cur.body.append(el); if (fits()) return;
+    const rows = [...el.querySelectorAll('table.at tr')], take = [];
+    while (rows.length && !fits()) { const r = rows.pop(); r.remove(); take.unshift(r); }
+    while (rows.length && rows.at(-1).classList.contains('g')) { const r = rows.pop(); r.remove(); take.unshift(r); }   // (a group's name stays with its rows)
+    while (take.length < 3 && rows.length > 6) { const r = rows.pop(); r.remove(); take.unshift(r); }   // (nor one or two rows alone on the next page)
+    if (rows.length < 4 && cur.body.children.length > 1) { el.remove(); const t = el.querySelector('table.at'); t.append(...rows, ...take); newPage(); placeRows(el); return; }
+    if (!rows.length) { el.querySelector('table.at').append(...take); return; }   // (a row taller than a page: as it is)
+    const more = h('div', 'hot', '<table class="at"></table>'); more.dataset.sec = el.dataset.sec; more.firstChild.append(...take);
+    newPage(); placeRows(more);
+  };
+
   // The classic layout: every section in order, whatever fits.
   if (layout === 'classic') {
     newPage(); const vis = s.sections.filter((x) => !x.hidden); let headed = false;
@@ -83,7 +98,7 @@ export function render(s, host) {
       else if (x.kind === 'text') { heading(x); for (const t of String(x.text || '').split(/\n\s*\n/)) if (t.trim()) place(hot(x, `<p>${md(t)}</p>`)); }
       else if (x.kind === 'list') { heading(x); x.items.forEach((t, i) => { if (t) place(block({ t: 'li', label: `${i + 1}.`, text: t }, x)); }); }
       else if (x.kind === 'policies') { heading(x); x.items.forEach((p, i) => { if (p.title || p.text) place(hot(x, `<div class="pol">${policy(p, i)}</div>`)); }); }
-      else if (x.kind === 'assignments') place(hot(x, assignments(s, x)));
+      else if (x.kind === 'assignments') { const e = hot(x, assignments(s, x)); if (plainLook) place(e); else placeRows(e); }
       else if (x.kind === 'scale') place(hot(x, scale(x)));
       else if (x.kind === 'schedule') {
         const last = cur.body.lastElementChild, left = cur.body.clientHeight - (last ? last.offsetTop + last.offsetHeight - cur.body.offsetTop : 0); if (left < 260) newPage();
@@ -105,10 +120,14 @@ export function render(s, host) {
   const before = schedAt >= 0 ? order.slice(0, schedAt) : order.filter((x) => !['scale', 'details', 'assignment'].includes(x.kind));
   const after = order.filter((x) => !before.includes(x));
   const cols = { assignments: null, policies: null };
+  // (Sidebar: the title, contact and assignments down the side, everything else beside them)
+  const side = style.id === 'sidebar' && before.some((x) => x.kind === 'header' || x.kind === 'assignments') ? h('aside') : null, main = side ? h('div') : front;
+  if (side) { front.classList.add('two'); front.append(side, main); cur.sheet.classList.add('sd'); }
   for (const x of before) {
-    if (x.kind === 'header') front.append(hot(x, header(s)));
-    else if (x.kind === 'text') front.append(hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${md(x.text)}</p>`));
-    else if (x.kind === 'list') front.append(hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${x.items.map((t, i) => `(${i + 1}) ${md(t)}`).join(' ')}</p>`));
+    if (side && (x.kind === 'assignments' || x.kind === 'policies')) (x.kind === 'policies' ? main : side).append(hot(x, x.kind === 'policies' ? policies(x) : assignments(s, x)));
+    else if (x.kind === 'header') (side || front).append(hot(x, header(s)));
+    else if (x.kind === 'text') main.append(hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${md(x.text)}</p>`));
+    else if (x.kind === 'list') main.append(hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${x.items.map((t, i) => `(${i + 1}) ${md(t)}`).join(' ')}</p>`));
     else if (x.kind === 'assignments' || x.kind === 'policies') {
       if (!cols.assignments && !cols.policies) { const g = h('div', 'grid'); g.append(h('div', 'gl'), h('div', 'gr')); front.append(g); cols.grid = g; }
       const side = x.kind === 'assignments' ? cols.grid.firstChild : cols.grid.lastChild;

@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="syllabus-version" content="2026-12-22.04">
+<meta name="syllabus-version" content="2026-12-22.05">
 <title>Syllabus</title>
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-22.04">
+<link rel="stylesheet" href="app/style.css?v=2026-12-22.05">
+<link rel="stylesheet" href="app/styles.css?v=2026-12-22.05">
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-22.04"></script>
+<script type="module" src="app/main.js?v=2026-12-22.05"></script>
 </head>
 <body class="v-both">
 <a class="skip" href="#pagesWrap">Skip to the pages</a>
@@ -47,7 +48,7 @@
   <aside class="sbpane lib" id="libPane" aria-label="Policy library" hidden></aside>
   <section class="webpane" id="webPane" aria-label="Website" hidden></section>
   <main class="pagewrap" id="pagesWrap" tabindex="-1">
-    <div class="ptools" id="ptools" hidden><span id="status" class="status" aria-live="polite"></span><label class="laysel">Layout <select id="layoutSel"></select></label><div class="seg" role="group" aria-label="Zoom" id="zoomSeg"><button data-z="fit" title="As wide as there’s room for">Fit</button><button data-z="0.6">60%</button><button data-z="0.8">80%</button><button data-z="1">100%</button></div></div>
+    <div class="ptools" id="ptools" hidden><span id="status" class="status" aria-live="polite"></span><button class="b sm stylebtn" id="styleBtn" aria-expanded="false" aria-controls="stylePop">Style: <b id="styleName"></b></button><label class="laysel">Layout <select id="layoutSel"></select></label><div class="seg" role="group" aria-label="Zoom" id="zoomSeg"><button data-z="fit" title="As wide as there’s room for">Fit</button><button data-z="0.6">60%</button><button data-z="0.8">80%</button><button data-z="1">100%</button></div><div id="stylePop" class="stylepop" role="group" aria-label="Style" hidden></div></div>
     <div id="empty" class="first" hidden></div>
     <div id="pagesBox"><div id="pages"></div></div>
   </main>

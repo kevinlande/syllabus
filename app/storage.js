@@ -16,8 +16,8 @@
 // way of a copy in this browser. One that can't be sent stays in the course file until next time.
 // Browser (not signed in): the same in localStorage.
 
-import { todayIso } from './model.js?v=2026-12-22.04';
-import { withImages, withRefs, imageOf, imagesIn, takeImages, putImage, refOf, setRef, extOf, b64Of, bytesOf, b64From } from './images.js?v=2026-12-22.04';
+import { todayIso } from './model.js?v=2026-12-22.05';
+import { withImages, withRefs, imageOf, imagesIn, takeImages, putImage, refOf, setRef, extOf, b64Of, bytesOf, b64From } from './images.js?v=2026-12-22.05';
 
 const MARK = { syllabus: 'course' }, FOLDER_MARK = { syllabus: 'folder' }, BACKUP_MARK = { syllabus: 'backup' };
 export const APP_FOLDER = 'Syllabi';

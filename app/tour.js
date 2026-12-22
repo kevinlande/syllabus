@@ -4,7 +4,7 @@
 const STEPS = [
   ['#secList', 'Sections', 'The parts of your syllabus, in the order they print. Click one to edit it; drag it to move it.'],
   ['#edPane', 'The editor', 'The section you chose. Everything saves by itself, and Undo takes back any change.'],
-  ['#pagesBox', 'The pages', 'What prints. Click anything here to edit it. Layout, above the pages, changes how they’re set out.'],
+  ['#pagesBox', 'The pages', 'What prints. Click anything here to edit it. Style and Layout, above the pages, change how they look.'],
   ['#left', 'What’s left', 'What’s missing or worth a look. Click an item to go to it.'],
   ['#offBtn', 'Next year', 'Starts next year’s syllabus from this one, with the dates moved on. The old one stays.'],
   ['#webBtn', 'Website', 'Makes a course website from the syllabus. You see it here first; nothing is public until you publish it.'],

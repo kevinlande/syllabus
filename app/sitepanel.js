@@ -4,15 +4,18 @@
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, ready() (its images are here), record(f) (a change that isn't an undo step), onStatus }
 // publishNow(S, ctx, token, say) publishes without the panel, for "Update it by itself" (main.js).
 
-import { esc, plain } from './model.js?v=2026-12-22.04';
-import { buildSite, siteOptions, defaultFolder, printStamp, SITE_CSS, SITE_JS } from './site.js?v=2026-12-22.04';
-import { readTimes, sayTimes } from './ics.js?v=2026-12-22.04';
-import { freeCopies } from './lookup.js?v=2026-12-22.04';
-import { uniOf } from './university.js?v=2026-12-22.04';
-import { zip } from './zip.js?v=2026-12-22.04';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-22.04';
-import { store as memo } from './google.js?v=2026-12-22.04';
-import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-22.04';
+import { esc, plain } from './model.js?v=2026-12-22.05';
+import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-22.05';
+import { readTimes, sayTimes } from './ics.js?v=2026-12-22.05';
+import { freeCopies } from './lookup.js?v=2026-12-22.05';
+import { uniOf } from './university.js?v=2026-12-22.05';
+import { zip } from './zip.js?v=2026-12-22.05';
+import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-22.05';
+import { colorButtons } from './stylepick.js?v=2026-12-22.05';
+import { withFonts } from './fonts.js?v=2026-12-22.05';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-22.05';
+import { store as memo } from './google.js?v=2026-12-22.05';
+import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-22.05';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)
@@ -34,7 +37,7 @@ export async function publishNow(S, ctx, token, say = () => {}) {
   if (r.private) throw new Error(`${gh.repo} is private. GitHub Pages serves private repositories only on paid plans: make it public in its Settings on GitHub, or choose another.`);
   if (!r.pages || (gh.domain.trim() && r.pages.cname !== gh.domain.trim())) { say(r.pages ? 'Setting its address…' : 'Turning on GitHub Pages…'); await setupPages(token, gh.repo, r.branch, gh.domain, undefined); }
   say('Publishing…');
-  const { files } = buildSite(S, { lookup: ctx.lookup });
+  const files = await withFonts(buildSite(S, { lookup: ctx.lookup }).files);
   const res = await publishSite({ token, gh, files, title: [S.course.code, S.offering.term].filter(Boolean).join(' ') || 'Course website' });
   ctx.record(() => { o.gh.published = res.published; });
   return { same: res.same, first: !r.pages };
@@ -54,6 +57,11 @@ export function drawWebsite(host, ctx) {
     <div class="whead"><h2>Website</h2><button type="button" class="b sm" data-wact="close">Back to the syllabus</button></div>
     <p class="wlead">A course website made from this syllabus. It changes only when you publish it (or download it) again.</p>
     <div class="wstat" id="wStat"></div>
+    <fieldset class="wgrp"><legend>Look</legend>
+      <label class="wfld">Style<select data-w="style"><option value="">As printed (${esc(lookOf(S.options).style.name)})</option>${STYLES.map((x) => `<option value="${x.id}" ${o.style === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      <div class="clrs" role="group" aria-label="Colour of the website" id="wClr"></div>
+      <p class="whint" id="wFonts"></p>
+    </fieldset>
     <fieldset class="wgrp"><legend>Where</legend>
       <div class="seg wwhere" role="group" aria-label="Where the website goes"><button type="button" data-where="github" aria-pressed="${o.where === 'github'}">GitHub Pages</button><button type="button" data-where="zip" aria-pressed="${o.where !== 'github'}">Download only</button></div>
       <div id="wGh" ${o.where === 'github' ? '' : 'hidden'}>
@@ -199,6 +207,18 @@ export function drawWebsite(host, ctx) {
   });
   drawFree(); drawPdf();
 
+  // ---- its look
+  const drawClr = () => {
+    const pc = S.options.color, { style } = siteLook(S.options, o);
+    host.querySelector('#wClr').innerHTML = `<span>Colour</span>${colorButtons('wclr', o.color, ['', COLORS[pc] ? `As printed (${COLORS[pc].name})` : 'The style’s own'])}`;
+    host.querySelector('#wFonts').textContent = style.fonts.length ? 'The website carries its own fonts, so nothing is fetched from a font service.' : '';
+  };
+  drawClr();
+  host.querySelector('#wClr').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-wclr]'); if (!b) return;
+    o.color = b.dataset.wclr; ctx.changed({ soft: true, quiet: true, key: 'site.color' }); drawClr(); host.querySelector(`[data-wclr="${o.color}"]`).focus(); refresh(); drawStat();
+  });
+
   const frame = host.querySelector('#wFrame');
   let built = null;
   const show = (path, hash) => {
@@ -214,7 +234,7 @@ export function drawWebsite(host, ctx) {
     const js = SITE_JS.replace("new URLSearchParams(location.search).get('today')", JSON.stringify(asOf));
     frame.srcdoc = built.files[path]
       .replace(/src="[^"]*images\/(i[\w-]+)\.\w+"/g, (a, id) => (imageOf(id) ? `src="${imageOf(id).src}"` : a))
-      .replace(/<link rel="stylesheet" href="[^"]*site\.css">/, () => `<style>${SITE_CSS}</style>`)
+      .replace(/<link rel="stylesheet" href="[^"]*site\.css">/, () => `<style>${built.files['site.css'].replace(/url\(fonts\//g, () => 'url(' + new URL('fonts/', import.meta.url).href)}</style>`)
       .replace(/<script src="[^"]*site\.js" defer><\/script>/, '')
       .replace('</body>', () => `<script>${js}<\/script></body>`);
     frame.onload = () => {
@@ -247,6 +267,7 @@ export function drawWebsite(host, ctx) {
     if (el.dataset.w === 'links.lib') host.querySelector('[data-w="proxy"]').closest('label').hidden = !val;
     ctx.changed({ soft: true, quiet: true, key: 'site.' + el.dataset.w });
     if (el.dataset.w === 'links.oa') drawFree();
+    if (el.dataset.w === 'style') drawClr();
     if (el.dataset.w === 'gh.domain') host.querySelector('#wDns').hidden = !val.trim();
     if (el.dataset.w === 'gh.folder') { const up = host.querySelector('[data-w="gh.newest"]')?.closest('label')?.querySelector('b'); if (up) up.textContent = (ghOf(S).folder.split('/').slice(0, -1).join('/') || '…') + '/'; }
     if (/^gh\./.test(el.dataset.w)) { msg = null; drawStat(); } else { clearTimeout(drawStat.t); drawStat.t = setTimeout(drawStat, 400); }
@@ -258,7 +279,7 @@ export function drawWebsite(host, ctx) {
     if (d) { device = d.dataset.dev; host.querySelector('.wbrowser').classList.toggle('phone', device === 'phone'); for (const b of host.querySelectorAll('[data-dev]')) b.setAttribute('aria-pressed', String(b === d)); return; }
     const a = e.target.closest('[data-wact]'); if (!a) return;
     if (a.dataset.wact === 'close') ctx.close();
-    if (a.dataset.wact === 'zip') Promise.resolve(ctx.ready?.()).then(() => downloadZip(S, ctx), (err) => ctx.toast(err.message, 8000));
+    if (a.dataset.wact === 'zip') Promise.resolve(ctx.ready?.()).then(() => downloadZip(S, ctx)).catch((err) => ctx.toast(err.message, 8000));
     if (a.dataset.wact === 'free') free(a);
     if (a.dataset.wact === 'pdf') host.querySelector('#wPdfIn').click();
     if (a.dataset.wact === 'nopdf') { delete o.pdf; ctx.changed({ soft: true, quiet: true, key: 'site.pdf' }); drawPdf(); drawStat(); refresh(); host.querySelector('[data-wact="pdf"]').focus(); }
@@ -281,8 +302,8 @@ export function siteFolder(S) {
   const name = [S.course.code, S.offering.term].filter(Boolean).join(' ') || S.course.title || 'course';
   return plain(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'course';
 }
-function downloadZip(S, ctx) {
-  const { files } = buildSite(S, { lookup: ctx.lookup }), folder = siteFolder(S);
+async function downloadZip(S, ctx) {
+  const files = await withFonts(buildSite(S, { lookup: ctx.lookup }).files), folder = siteFolder(S);
   const data = zip(Object.entries(files).map(([name, text]) => ({ name: folder + '/' + name, data: typeof text === 'string' ? text : bytesOf(text.b64) })));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/zip' }));

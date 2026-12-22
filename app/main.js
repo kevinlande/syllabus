@@ -3,37 +3,40 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-22.04';
-import { render, LAYOUTS } from './render.js?v=2026-12-22.04';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.04';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.04';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.04';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.04';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.04';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.04';
-import { exampleSyllabus } from './example.js?v=2026-12-22.04';
-import { drawHelp } from './help.js?v=2026-12-22.04';
-import { startTour } from './tour.js?v=2026-12-22.04';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.04';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.04';
-import { readList } from './readingfile.js?v=2026-12-22.04';
-import { importTex } from './importtex.js?v=2026-12-22.04';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.04';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.04';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.04';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.04';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.04';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.04';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.04';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.04';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-22.04';
-import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.04';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.04';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.04';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.04';
-import { zip } from './zip.js?v=2026-12-22.04';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.04';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.04';
+import { importDocx } from './import.js?v=2026-12-22.05';
+import { render } from './render.js?v=2026-12-22.05';
+import { LAYOUTS, lookOf } from './styles.js?v=2026-12-22.05';
+import { loadFonts } from './fonts.js?v=2026-12-22.05';
+import { drawStyles } from './stylepick.js?v=2026-12-22.05';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.05';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.05';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.05';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.05';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.05';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.05';
+import { exampleSyllabus } from './example.js?v=2026-12-22.05';
+import { drawHelp } from './help.js?v=2026-12-22.05';
+import { startTour } from './tour.js?v=2026-12-22.05';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.05';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.05';
+import { readList } from './readingfile.js?v=2026-12-22.05';
+import { importTex } from './importtex.js?v=2026-12-22.05';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.05';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.05';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.05';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.05';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.05';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.05';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.05';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.05';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-22.05';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.05';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.05';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.05';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.05';
+import { zip } from './zip.js?v=2026-12-22.05';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.05';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.05';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -576,19 +579,27 @@ function drawEditorPane() {
 }
 async function drawPages() {
   if (!S) { $('#pages').innerHTML = ''; return; }
+  await loadFonts(lookOf(S.options).style.fonts, JSON.stringify([S.course, S.offering, S.sections]));   // (measured in the style's own type)
   await document.fonts.ready;
   if (!S) return;
   const top = $('#pagesWrap').scrollTop, was = over;
-  $('#layoutSel').value = S.options.layout || ''; $('#layoutSel').disabled = !!snap;
+  drawLook();
   const r = render(S, $('#pages')); room = roomLeft();
   const ex = drawPages.ex = snap ? null : withExamples(S);   // (measured without the examples)
   if (ex) { render(ex.s, $('#pages')); markExamples(ex); }
   over = r.over ? Math.max(1, Math.round(r.over / 15)) : 0;
   fitZoom(); $('#pagesWrap').scrollTop = top;
   markCurrent();
-  $('#status').innerHTML = `${r.pages} page${r.pages === 1 ? '' : 's'}${S.options.layout === 'classic' ? '' : over ? ` · <span class="warn">page 1 runs over by about ${over} line${over === 1 ? '' : 's'}</span>` : ' · page 1 fits'}${ex ? ' · grey text is an example, not printed' : ''}`;
+  $('#status').innerHTML = `${r.pages} page${r.pages === 1 ? '' : 's'}${lookOf(S.options).layout === 'classic' ? '' : over ? ` · <span class="warn">page 1 runs over by about ${over} line${over === 1 ? '' : 's'}</span>` : ' · page 1 fits'}${ex ? ' · grey text is an example, not printed' : ''}`;
   crumbs(); drawLeft(); if (!$('#libPane').hidden) drawLibPane();
   if (small.matches && was !== over) phone();   // (What’s left says when page 1 runs over)
+}
+// Style and Layout, above the pages. (A style that has only one layout has no Layout menu.)
+function drawLook() {
+  const { style, layout } = lookOf(S.options), sel = $('#layoutSel');
+  $('#styleName').textContent = style.name; $('#styleBtn').disabled = !!snap;
+  sel.innerHTML = LAYOUTS.filter(([k]) => style.layouts.includes(k)).map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+  sel.value = layout; sel.disabled = !!snap; sel.closest('label').hidden = style.layouts.length < 2;
 }
 let over = 0;   // about how many lines page 1 runs over
 // About how many more lines of policies page 1 has room for; null when they aren't on it (or it isn't shown).
@@ -1135,8 +1146,17 @@ $('#viewSeg').addEventListener('click', (e) => { const b = e.target.closest('[da
 $('#zoomSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-z]'); if (!b) return; zoom = b.dataset.z === 'fit' ? 'fit' : +b.dataset.z; memo.set('zoom', zoom); fitZoom(); });
 $('#undoBtn').addEventListener('click', () => undo());
 $('#uniList').innerHTML = uniOptions();
-$('#layoutSel').innerHTML = LAYOUTS.map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
 $('#layoutSel').addEventListener('change', (e) => { if (snap) return; if (e.target.value) S.options.layout = e.target.value; else delete S.options.layout; changed({ soft: true }); });
+// The Style panel: open until closed, a click elsewhere, or Escape.
+function setStyles(v, focus) {
+  const p = $('#stylePop'); if (v && (!S || snap)) return;
+  p.hidden = !v; $('#styleBtn').setAttribute('aria-expanded', String(v));
+  if (v) { drawStyles(p, { S, changed }); p.querySelector('[data-style][aria-pressed="true"]')?.focus({ preventScroll: true }); } else { p.innerHTML = ''; if (focus) $('#styleBtn').focus(); }
+}
+$('#styleBtn').addEventListener('click', () => setStyles($('#stylePop').hidden, true));
+$('#stylePop').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) setStyles(false, true); });
+$('#stylePop').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); setStyles(false, true); } });
+document.addEventListener('pointerdown', (e) => { if (!$('#stylePop').hidden && !e.target.closest('#stylePop, #styleBtn')) setStyles(false); });
 // ---- help ------------------------------------------------------------------------------------
 let helpOpen = false;
 function help() {

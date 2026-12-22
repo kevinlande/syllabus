@@ -12,19 +12,23 @@
 //   images/<id>.jpg          the figures' images, each { b64 } instead of text
 //   course.ics               classes and due dates, for a calendar app (ics.js)
 //   readings.ris, .bib       the readings, for Zotero and the like (readingfile.js)
+//   fonts/                   the fonts of its style, each { font } until withFonts (fonts.js) reads it
 //   syllabus.pdf             the printed syllabus, when one has been attached (o.pdf)
 //
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.04';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.04';
-import { blocksToHtml } from './rich.js?v=2026-12-22.04';
-import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.04';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.04';
-import { courseIcs } from './ics.js?v=2026-12-22.04';
-import { toRis, toBib } from './readingfile.js?v=2026-12-22.04';
-import { proxyOf, lmsOf } from './university.js?v=2026-12-22.04';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.05';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.05';
+import { blocksToHtml } from './rich.js?v=2026-12-22.05';
+import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.05';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.05';
+import { courseIcs } from './ics.js?v=2026-12-22.05';
+import { toRis, toBib } from './readingfile.js?v=2026-12-22.05';
+import { proxyOf, lmsOf } from './university.js?v=2026-12-22.05';
+import { siteLook, COLORS } from './styles.js?v=2026-12-22.05';
+import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-22.05';
+import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-22.05';
 
 // The website's settings, kept with the offering (S.offering.site), filled in where missing.
 export function siteOptions(S) {
@@ -34,7 +38,7 @@ export function siteOptions(S) {
   o.title ??= ''; o.note ??= ''; o.noteDate ??= '';
   o.email ??= true; o.listed ??= false; o.auto ??= false;
   o.tz ??= Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto';   // (the calendar's times)
-  o.where ??= 'github';
+  o.where ??= 'github'; o.style ??= ''; o.color ??= '';   // (its look: '' the same as the printed syllabus, styles.js)
   o.gh = { repo: '', folder: '', domain: '', newest: true, published: null, ...(o.gh || {}) };
   return o;
 }
@@ -254,12 +258,21 @@ ${totalWeight(table) ? `<tr class="s-tot"><td colspan="2">Total</td><td class="s
     page('policies.html', 'Policies', pols.map((x, i) => `${i === 0 ? `<h1>${esc(x.title)}</h1>` : `<h2>${esc(x.title)}</h2>`}${x.items.map((p) => `${p.title ? `<h${i === 0 ? 2 : 3}>${esc(p.title)}</h${i === 0 ? 2 : 3}>` : ''}${pol(p.text)}`).join('')}`).join('\n'));
   }
 
-  files['site.css'] = SITE_CSS;
+  const look = siteLook(S.options, o);
+  files['site.css'] = siteCss(look); Object.assign(files, fontFiles(look.style.fonts));
   files['site.js'] = SITE_JS;
   return { files, pages };
 }
 
 // ---- shared by every page ------------------------------------------------------------------------
+// The style sheet for a look: the rules below, the style's own over them (its fonts first), the
+// colour, then again what holds for every style on phones and on paper.
+export function siteCss({ style, color }) {
+  const own = SITE_STYLES[style.id], c = COLORS[color], hue = `:root { --c: ${c.c}; --c-soft: ${c.soft}; }\n@media (prefers-color-scheme: dark) { :root { --c: ${c.dark}; --c-soft: ${c.darkSoft}; } }\n`;
+  if (!own) return SITE_CSS + (color === 'ochre' ? '' : hue);   // (Standard is ochre as it stands)
+  const by = style.fonts.map((k) => `/* ${FONTS[k].family}: ${FONTS[k].copyright} SIL Open Font License 1.1, in fonts/. */`).join('\n');
+  return `${by}\n${faces(style.fonts)}\n${SITE_CSS}${own}\n${hue}${SITE_PHONE}${SITE_CSS.slice(SITE_CSS.lastIndexOf('@media print'))}`;
+}
 export const SITE_CSS = `/* Made by Syllabus. */
 :root { color-scheme: light dark; --c: #85621a; --c-soft: #f6efdd; --ink: #24211b; --mut: #5c564b; --rule: #e2dccf; --bg: #ffffff; --band: #faf8f3;
   --serif: "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Georgia, serif; --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }

@@ -2,7 +2,7 @@
 // "no class" week (reading week, a holiday) stays on its own date while the classes flow around it.
 // Every function changes the array in place.
 
-import { iso, parseIso } from './model.js?v=2026-12-22.04';
+import { iso, parseIso } from './model.js?v=2026-12-22.05';
 
 const DAY = 86400000;
 const isOff = (w) => w.kind === 'off';
