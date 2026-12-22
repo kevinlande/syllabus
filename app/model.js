@@ -22,7 +22,7 @@
 // }
 // Text is Markdown (bold, italic, links), as Vita keeps it.
 
-import { takeImages } from './images.js?v=2026-12-21.09';
+import { takeImages } from './images.js?v=2026-12-22.01';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

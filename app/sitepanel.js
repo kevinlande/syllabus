@@ -4,15 +4,15 @@
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, ready() (its images are here), record(f) (a change that isn't an undo step), onStatus }
 // publishNow(S, ctx, token, say) publishes without the panel, for "Update it by itself" (main.js).
 
-import { esc, plain } from './model.js?v=2026-12-21.09';
-import { buildSite, siteOptions, defaultFolder, printStamp, SITE_CSS, SITE_JS } from './site.js?v=2026-12-21.09';
-import { readTimes, sayTimes } from './ics.js?v=2026-12-21.09';
-import { freeCopies } from './lookup.js?v=2026-12-21.09';
-import { uniOf } from './university.js?v=2026-12-21.09';
-import { zip } from './zip.js?v=2026-12-21.09';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-21.09';
-import { store as memo } from './google.js?v=2026-12-21.09';
-import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-21.09';
+import { esc, plain } from './model.js?v=2026-12-22.01';
+import { buildSite, siteOptions, defaultFolder, printStamp, SITE_CSS, SITE_JS } from './site.js?v=2026-12-22.01';
+import { readTimes, sayTimes } from './ics.js?v=2026-12-22.01';
+import { freeCopies } from './lookup.js?v=2026-12-22.01';
+import { uniOf } from './university.js?v=2026-12-22.01';
+import { zip } from './zip.js?v=2026-12-22.01';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-22.01';
+import { store as memo } from './google.js?v=2026-12-22.01';
+import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-22.01';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)

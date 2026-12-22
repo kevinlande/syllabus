@@ -3,34 +3,34 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-21.09';
-import { render, LAYOUTS } from './render.js?v=2026-12-21.09';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-21.09';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.09';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-21.09';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-21.09';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-21.09';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-21.09';
-import { exampleSyllabus } from './example.js?v=2026-12-21.09';
-import { drawHelp } from './help.js?v=2026-12-21.09';
-import { startTour } from './tour.js?v=2026-12-21.09';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-21.09';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-21.09';
-import { readList } from './readingfile.js?v=2026-12-21.09';
-import { importTex } from './importtex.js?v=2026-12-21.09';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-21.09';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.09';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.09';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-21.09';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-21.09';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.09';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.09';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-21.09';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.09';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-21.09';
-import { zip } from './zip.js?v=2026-12-21.09';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-21.09';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.09';
+import { importDocx } from './import.js?v=2026-12-22.01';
+import { render, LAYOUTS } from './render.js?v=2026-12-22.01';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.01';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.01';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.01';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.01';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.01';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.01';
+import { exampleSyllabus } from './example.js?v=2026-12-22.01';
+import { drawHelp } from './help.js?v=2026-12-22.01';
+import { startTour } from './tour.js?v=2026-12-22.01';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.01';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.01';
+import { readList } from './readingfile.js?v=2026-12-22.01';
+import { importTex } from './importtex.js?v=2026-12-22.01';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.01';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.01';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.01';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.01';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.01';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.01';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.01';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.01';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-22.01';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.01';
+import { zip } from './zip.js?v=2026-12-22.01';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.01';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.01';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -558,7 +558,22 @@ function fitZoom() {
   if (was && was !== z) wrap.scrollTop = top * z / was;   // (the same place on the page)
 }
 new ResizeObserver(() => fitZoom()).observe($('#pagesWrap'));
-const markCurrent = () => document.querySelectorAll('#pages .hot').forEach((e) => e.classList.toggle('cur', e.dataset.sec === cur && view === 'both'));
+// The section being edited has one bar in the margin, beside all of it on a page (or in a column).
+function markCurrent() {
+  document.querySelectorAll('#pages .curbar').forEach((e) => e.remove());
+  const spans = new Map();
+  for (const e of document.querySelectorAll('#pages .hot')) {
+    const on = e.dataset.sec === cur && view === 'both'; e.classList.toggle('cur', on);
+    if (!on || !e.offsetHeight) continue;
+    const s = spans.get(e.parentElement) || { first: e }; s.last = e; spans.set(e.parentElement, s);
+  }
+  for (const [box, { first, last }] of spans) {
+    const sheet = box.closest('.sheet'), p = sheet.getBoundingClientRect(), z = p.width / sheet.offsetWidth || 1, top = first.getBoundingClientRect().top, b = document.createElement('div');
+    b.className = 'curbar'; b.setAttribute('aria-hidden', 'true');
+    b.style.cssText = `left:${(box.getBoundingClientRect().left - p.left) / z - 8}px;top:${(top - p.top) / z}px;height:${(last.getBoundingClientRect().bottom - top) / z}px`;
+    sheet.append(b);
+  }
+}
 
 const EYE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
