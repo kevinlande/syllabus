@@ -14,11 +14,11 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight } from './model.js?v=2026-12-21.06';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.06';
-import { blocksToHtml } from './rich.js?v=2026-12-21.06';
-import { FIG_CSS } from './figure.js?v=2026-12-21.06';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.06';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-21.07';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.07';
+import { blocksToHtml } from './rich.js?v=2026-12-21.07';
+import { FIG_CSS } from './figure.js?v=2026-12-21.07';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.07';
 
 export const YORK_PROXY = 'https://ezproxy.library.yorku.ca/login?url=';
 
@@ -216,7 +216,7 @@ ${totalWeight(table) ? `<tr class="s-tot"><td colspan="2">Total</td><td class="s
 
   // ---- policies ----
   if (on.policies) {
-    const pol = (t) => { const lines = String(t || '').split('\n').map((l) => l.trim()).filter(Boolean); const items = lines.filter((l) => /^[-•]\s/.test(l)); return items.length === lines.length && items.length > 1 ? `<ul>${items.map((l) => `<li>${md(l.replace(/^[-•]\s+/, ''))}</li>`).join('')}</ul>` : paras(t).map((p) => `<p>${md(p.replace(/^-\s+/, '').replace(/\n-\s+/g, ' • ').replace(/\n/g, ' '))}</p>`).join(''); };
+    const pol = (t) => { const lines = String(t || '').split('\n').map((l) => l.trim()).filter(Boolean); const items = lines.filter((l) => /^[-•]\s/.test(l)); return items.length === lines.length && items.length > 1 ? `<ul>${items.map((l) => `<li>${mdBlanks(l.replace(/^[-•]\s+/, ''))}</li>`).join('')}</ul>` : paras(t).map((p) => `<p>${mdBlanks(p.replace(/^-\s+/, '').replace(/\n-\s+/g, ' • ').replace(/\n/g, ' '))}</p>`).join(''); };
     page('policies.html', 'Policies', pols.map((x, i) => `${i === 0 ? `<h1>${esc(x.title)}</h1>` : `<h2>${esc(x.title)}</h2>`}${x.items.map((p) => `${p.title ? `<h${i === 0 ? 2 : 3}>${esc(p.title)}</h${i === 0 ? 2 : 3}>` : ''}${pol(p.text)}`).join('')}`).join('\n'));
   }
 

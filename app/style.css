@@ -656,3 +656,33 @@ body.none .side, body.none #offWrap, body.none #viewSeg, body.none #undoBtn, bod
 .help .hh { display: flex; align-items: center; margin-bottom: 8px; } .help h2 { font: 600 19px var(--serif); margin: 0; flex: 1; }
 .help details { border-top: 1px solid var(--line); } .help summary { padding: 9px 2px; cursor: pointer; font-weight: 600; font-size: 14px; } .help ul { margin: 0 0 8px; padding-left: 18px; font-size: 13.5px; } .help li { margin-bottom: 5px; } .help .go { margin: 0 0 10px; }
 .help kbd { font: 12px var(--ui); border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; background: var(--panel); } .help dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13.5px; margin: 0 0 10px; } .help dd { margin: 0; }
+
+/* ---- course policies: a line a policy, and the policy library beside them (policies.js) ------------ */
+.pl.rows { gap: 0; }
+.erow.pr { display: block; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .erow.pr:last-child { border-bottom: 1px solid var(--line); }
+.prl { display: flex; align-items: center; gap: 4px; min-height: 38px; } .erow.pr:not(.open) > .prl:hover { background: var(--panel); }
+.pr .grip { opacity: 0; width: 20px; height: 32px; } .pr:hover .grip, .pr .grip:focus-visible { opacity: 1; } @media (hover: none) { .pr .grip { opacity: 1; } }
+.prt { flex: 1; min-width: 0; border: 0; background: none; text-align: left; cursor: pointer; padding: 7px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; border-radius: 6px; } .prt b { font-weight: 600; margin-right: 8px; } .prt span { color: var(--muted); } .prt .blank { color: inherit; }
+.pchip { flex: none; font-size: 11.5px; color: var(--muted); border: 1px solid var(--line2); border-radius: 10px; padding: 0 7px; line-height: 18px; background: var(--bg); }
+.erow.pr.open { border: 1px solid var(--accent); border-radius: 10px; margin: 4px 0; background: var(--panel); } .erow.pr.open + .erow.pr { border-top: 0; } .pr.open .prt { white-space: normal; }
+.pbody { padding: 2px 12px 10px 24px; } .pbody textarea { min-height: 84px; field-sizing: content; } .pbody .note, .led .note { margin: 0 0 8px; } .pbody .note a, .led .note a, .palert a, .ppaste a { color: var(--accent); }
+.how { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; font-size: 12.5px; color: var(--muted); } .how label { max-width: 100%; } .how select { border: 1px solid var(--line2); border-radius: 7px; padding: 4px 6px; background: var(--bg); color: var(--text); font: 13px var(--ui); max-width: 100%; }
+.pfoot { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .pfoot .sp { flex: 1; } .pfoot .note { margin: 0; }
+.palert { margin: 0 8px 8px 24px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 13px; } .palert p { margin: 0 0 6px; } .palert a { white-space: nowrap; margin-left: 4px; }
+.pl.dropend { box-shadow: 0 3px 0 var(--accent); min-height: 8px; }
+.padds { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; } .pnone { padding: 10px 4px; margin: 0; }
+.pticks { display: grid; gap: 2px; margin-bottom: 8px; } .pticks label { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; padding: 3px 0; } .pticks input { accent-color: var(--accent); margin: 0; } .pticks small { color: var(--muted); font-size: 12px; }
+.lib .proom { margin: 8px 0 0; } .lb { flex: 1; overflow-y: auto; padding: 4px 8px 40px; } .lb h3 { font: 600 11.5px var(--ui); color: var(--muted); letter-spacing: .05em; text-transform: uppercase; margin: 14px 6px 2px; } .lb > .note { margin: 0 6px 4px; }
+.le { border-radius: 9px; border: 1px solid transparent; } .le:not(.open):hover { background: var(--side-hover); } .le.dragging { opacity: .45; } .leh { display: flex; align-items: center; gap: 4px; }
+.leh .g { flex: 1; min-width: 0; border: 0; background: none; text-align: left; cursor: pointer; padding: 6px; font-size: 13.5px; line-height: 1.35; border-radius: 8px; } .leh small { display: block; color: var(--muted); font-size: 12px; }
+.leh .st { flex: none; font-size: 12px; color: var(--ok); font-weight: 600; padding: 5px 8px; border: 0; background: none; cursor: pointer; border-radius: 7px; } .leh .st:hover { text-decoration: underline; }
+.leh .plus { flex: none; border: 1px solid var(--line2); background: var(--bg); border-radius: 7px; width: 28px; height: 28px; cursor: pointer; color: var(--accent); font-size: 16px; line-height: 1; margin-right: 4px; } .leh .plus:hover { border-color: var(--accent); }
+.le.open { background: var(--bg); border-color: var(--line2); margin: 4px 0; } .led { padding: 0 10px 10px; } .led .pv { font: 13px/1.45 var(--serif); margin: 0 0 8px; white-space: pre-line; overflow-wrap: anywhere; } .led .pv a { color: var(--accent); }
+.prest { margin: 8px 6px 2px; padding: 9px 11px; border-radius: 9px; background: var(--accent-soft); font-size: 13px; } .prest p { margin: 0 0 6px; }
+.ppaste textarea { width: 100%; border: 1px solid var(--line2); border-radius: 7px; padding: 6px 8px; background: var(--bg); font: 13px/1.4 var(--ui); resize: vertical; margin-bottom: 6px; }
+.blank { background: #fbe7a8; color: #3a2c0c; border-radius: 3px; padding: 0 2px; } @media print { .blank { background: none; } }
+.polmeas { position: absolute !important; left: -9999px; top: 0; visibility: hidden; height: auto !important; min-height: 0 !important; padding: 0 !important; margin: 0; }
+@media print { .polmeas { display: none !important; } }
+/* Where there's no room for the pages beside the library, they're still laid out, to say what fits. */
+@media (max-width: 1280px) { body.v-both.has-lib .pagewrap { display: block; position: absolute; left: -9999px; top: 0; width: 860px; height: 600px; overflow: hidden; visibility: hidden; } }
+.ehead .b[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }

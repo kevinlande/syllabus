@@ -1,10 +1,11 @@
 // What's left to do: everything missing from a syllabus, each with the place to fill it in; and the
 // grey examples the pages show where a section is still empty (on screen only).
 
-import { plain, monthDay } from './model.js?v=2026-12-21.06';
-import { totalOf, clashes, round } from './instructions.js?v=2026-12-21.06';
-import { needsAlt } from './figure.js?v=2026-12-21.06';
-import { nameOfSection } from './sections.js?v=2026-12-21.06';
+import { plain, monthDay } from './model.js?v=2026-12-21.07';
+import { totalOf, clashes, round } from './instructions.js?v=2026-12-21.07';
+import { needsAlt } from './figure.js?v=2026-12-21.07';
+import { nameOfSection } from './sections.js?v=2026-12-21.07';
+import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-21.07';
 
 const filled = (v) => !!String(v ?? '').trim();
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
@@ -26,9 +27,10 @@ export function isEmpty(x) {
 // [{ id, what, sub, keys, ask, go }]
 //   ask    it may be fine as it is ("Worth a look")
 //   keys   what it's about (weeks, assignments…): marked fine, it isn't listed again until there's another
-//   go     { sec, sel (in the form), week: "term.week" } or { page: 1 }; none for a plain note
-// over: about how many lines page 1 runs over (0: it fits).
-export function whatsLeft(s, over = 0) {
+//   go     { sec, sel (in the form), week: "term.week", pol (a policy, to open), lib (the policy library) } or { page: 1 };
+//          none for a plain note
+// over: about how many lines page 1 runs over (0: it fits); lib: your policy library, once it's read.
+export function whatsLeft(s, over = 0, lib = null) {
   const out = [], add = (id, what, sub, go, o = {}) => out.push({ id, what, sub: sub || '', go, ask: !!o.ask, keys: o.keys || [''] });
   const at = (p) => ({ sec: 'header', sel: `[data-p="${p}"]` });
   const miss = HEAD(s).filter(([v]) => !filled(v));
@@ -63,10 +65,23 @@ export function whatsLeft(s, over = 0) {
       const guests = meets.filter((y) => filled(y.w.speaker));
       if (s.options.from) list('guests', guests, (k) => `${some(k, 'week')} still ${k === 1 ? 'names' : 'name'} last year’s speakers`, { ask: true });
     }
+    if (x.kind === 'policies') x.items.forEach((it, i) => {
+      const name = plain(it.title || '') || 'A policy', b = blanksIn(it.text), old = outOfDate(it);
+      if (old) add(`${x.id}:old`, `${name}: York’s policy has changed`, 'Its link no longer works', { sec: x.id, sel: `[data-l="items"][data-i="${i}"] [data-act="pfix"]` }, { keys: [old.id] });
+      if (b.length) add(`${x.id}:blank:${name}`, `${name}: something to fill in`, few(b), { sec: x.id, pol: i, blank: true, sel: `[data-p="items.${i}.text"]` }, { keys: b });
+      else if (it.title && !filled(it.text)) add(`${x.id}:none:${name}`, `${name}: nothing under it yet`, '', { sec: x.id, pol: i, sel: `[data-p="items.${i}.text"]` });
+    });
     if (x.kind === 'assignment' || x.kind === 'details') {
       const f = x.blocks.map((b, i) => ({ b, i })).filter(({ b }) => b.t === 'fig' && needsAlt(b));
       if (f.length) add(`${x.id}:alt`, `${some(f.length, 'image')} with no description`, `In ${n}, for people who can’t see ${f.length === 1 ? 'it' : 'them'}`, { sec: x.id, sel: `.rte [data-bi="${f[0].i}"]` }, { keys: f.map((y) => y.b.img) });
     }
+  }
+  // York's policies: the ones every course should mention, and whether they're due another look.
+  const pol = s.sections.find((x) => x.kind === 'policies' && !x.hidden && !isEmpty(x));
+  if (pol && atYork(s)) {
+    const m = missingYork(s);
+    if (m.length) add('york', m.length === 1 ? `${m[0].t} isn’t mentioned` : `${m.length} York policies not mentioned`, m.length === 1 ? 'Senate advises that every course does' : few(m.map((e) => e.t)), { sec: pol.id, lib: 'line' }, { ask: true, keys: m.map((e) => e.id) });
+    if (checkIsOld(lib) && s.sections.some((x) => x.kind === 'policies' && !x.hidden && x.items.some((it) => isLine(it) || yorkOf(it.lib)))) add('yorkold', 'York’s policies: worth checking again', `Last checked ${sayDate(checkedOn(lib))}`, { sec: pol.id, lib: 'checked' }, { ask: true, keys: [checkedOn(lib)] });
   }
   // A new year's syllabus: what came over from the last one.
   if (s.options.from) {

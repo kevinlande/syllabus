@@ -3,27 +3,29 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.06';
-import { render } from './render.js?v=2026-12-21.06';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT } from './model.js?v=2026-12-21.06';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.06';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-21.06';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-21.06';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-21.06';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-21.06';
-import { exampleSyllabus } from './example.js?v=2026-12-21.06';
-import { drawHelp } from './help.js?v=2026-12-21.06';
-import { importTex } from './importtex.js?v=2026-12-21.06';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-21.06';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.06';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.06';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.06';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.06';
-import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.06';
-import { loadLinden, onNeedLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.06';
-import { withImages } from './images.js?v=2026-12-21.06';
-import { zip } from './zip.js?v=2026-12-21.06';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.06';
+import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.07';
+import { render } from './render.js?v=2026-12-21.07';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT } from './model.js?v=2026-12-21.07';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.07';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-21.07';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-21.07';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-21.07';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-21.07';
+import { exampleSyllabus } from './example.js?v=2026-12-21.07';
+import { drawHelp } from './help.js?v=2026-12-21.07';
+import { importTex } from './importtex.js?v=2026-12-21.07';
+import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-21.07';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.07';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.07';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-21.07';
+import { fixLib, mergeLib, policiesIn } from './policylib.js?v=2026-12-21.07';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.07';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.07';
+import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.07';
+import { loadLinden, onNeedLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.07';
+import { withImages } from './images.js?v=2026-12-21.07';
+import { zip } from './zip.js?v=2026-12-21.07';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.07';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -100,7 +102,7 @@ function visit({ visit: id, block, from, row }) {
 
 function focusIn(sel, caret) {
   if (!sel) return;
-  const el = $('#edPane').querySelector(sel);
+  const el = $('#edPane').querySelector(sel) || $('#edPane').querySelector(sel.replaceAll('> [data-grip]', '> .prl > [data-grip]'));   // (a policy's handle is on its line)
   const f = el?.matches('button,input,textarea,select,a,.rte,[tabindex]') ? el : el?.querySelector('input,textarea,select');
   if (!f) return;
   f.focus({ preventScroll: true });
@@ -150,8 +152,8 @@ function lindenLoad() {
 }
 function drawSandboxPane() {
   const sched = schedOf(), show = !!(S && !snap && sched && sbOpen() && S.pool && view !== 'page');
-  document.body.classList.toggle('has-sb', show);
   $('#sbPane').hidden = !show;
+  drawLibPane();
   const b = $('[data-act="sandbox"]');
   if (b) { b.setAttribute('aria-pressed', String(!!(sched && sbOpen()))); b.nextElementSibling.textContent = sandboxCount(S) || ''; }
   if (!show) return;
@@ -171,10 +173,65 @@ function toggleSandbox() {
 }
 sandboxDrops($('#edPane'));
 
+// ---- the policy library (policies.js) ------------------------------------------------------------
+// Yours is read once, when a policies section is first opened; so are your other courses, for the
+// policies in them (the newest ones; again only when they've changed).
+let lib = null, libState = '', libBox = null, others = [], room = null;
+const looked = new Map();   // course file id -> { modified, d }
+const polOf = () => S?.sections.find((x) => x.id === cur && x.kind === 'policies') || null;
+// Open when asked for; until then, only while there are no policies yet.
+const libOpen = () => { const x = polOf(); return !!x && (memo.get('libOpen', null) ?? isEmpty(x)); };
+async function readLib(again) {
+  const b = box; if (!b || (libBox === b && !again)) return;
+  libBox = b; libState = 'loading'; lib = again ? lib : null; others = again ? others : [];
+  try {
+    const l = fixLib(await b.library()); if (box !== b) return; lib = l;
+    drawLibPane(); drawLeft();
+    const files = (await b.list()).filter((f) => f.id !== b.id).slice(0, 15);
+    const got = await Promise.all(files.map(async (f) => {
+      const had = looked.get(f.id); if (had?.modified === f.modified) return had.d;
+      try { const d = await b.peek(f.id); const slim = { v: d.v, course: d.course, offerings: d.offerings, offering: d.offering, sections: d.sections }; looked.set(f.id, { modified: f.modified, d: slim }); return slim; } catch { return null; }   // (that one is left out)
+    }));
+    if (box !== b) return; others = got.filter(Boolean); libState = 'ready';
+  } catch (e) { if (box !== b) return; libState = lib ? 'ready' : e.message; }
+  drawLibPane(); if (polOf() && !$('#edPane').contains(document.activeElement)) drawEditorPane();
+}
+async function saveLib(fn, msg, back) {
+  try { lib = fixLib(await box.saveLibrary((l) => fn(fixLib(l)))); toast(msg || 'Put back.', 0, back ? [{ label: 'Undo', run: back }] : []); }
+  catch (e) { toast('Couldn’t save your policy library: ' + e.message, 8000); return false; }
+  drawEditorPane(); drawLibPane(); drawLeft(); return true;
+}
+const libShown = () => !!(polOf() && !snap && libOpen() && view !== 'page');
+function policyEnv() {
+  setPolicyEnv({ lib, state: libState, room, isOpen: libShown(), load: readLib, save: saveLib, found: [...(trial ? [] : policiesIn(D, lib)), ...others.flatMap((d) => policiesIn(d, lib))],
+    from: `${S?.course.code || S?.course.title || 'Untitled'}, ${(S?.offering.term || '').replace(/^Full Year /i, '')}`.replace(/, $/, ''),
+    open: (id, full) => { if (id) { showEntry(id, full); if (libOpen()) { drawLibPane(); return lookAt(`[data-f="look:${id}"]`, '#plPaste'); } } toggleLib(id); } });
+}
+function drawLibPane() {
+  const x = polOf(), show = libShown(), h = $('#libPane'), was = !h.hidden;
+  if (x && !snap) readLib();
+  policyEnv();
+  h.hidden = !show;
+  document.body.classList.toggle('has-lib', show); document.body.classList.toggle('has-sb', show || !$('#sbPane').hidden);
+  for (const b of document.querySelectorAll('[data-act="plib"]')) if (b.closest('.ehead, .side')) b.setAttribute('aria-pressed', String(show));
+  if (show) drawLibrary(h, { s: S, x, at: `${box?.id} ${D.at.o} ${x.id}`, changed, close: () => toggleLib(), goTo: (sec, i) => goTo({ sec, ...(i == null ? {} : { pol: i, sel: `[data-l="items"][data-i="${i}"] .prt` }) }) });
+  else if (was) h.innerHTML = '';
+}
+function lookAt(row, focus) { const h = $('#libPane'); h.querySelector(row)?.scrollIntoView({ block: 'center' }); h.querySelector(focus)?.focus({ preventScroll: true }); }
+function toggleLib(id) {
+  const x = polOf() || S.sections.find((y) => y.kind === 'policies'), on = !polOf() || view === 'page' || !libOpen();
+  if (webOpen) setWeb(false);
+  memo.set('libOpen', on); if (view === 'page') setView('both');
+  if (cur !== x.id) choose(x.id); else { drawEditorPane(); drawLibPane(); sidebar(); }
+  drawPages();
+  if (id) lookAt(`[data-f="look:${id}"]`, '#plPaste'); else if (on) $('#plQ')?.focus(); else $('#edPane .ehead [data-act="plib"]')?.focus();
+}
+policyDrops($('#edPane'));
+
 // The editor's width: its right edge dragged (or the handle focused and ← →), kept for next time.
 {
   const sp = $('#edSplit'), MIN = 340;
-  const max = () => Math.max(MIN, innerWidth - $('.side').offsetWidth - ($('#sbPane').hidden ? 0 : $('#sbPane').offsetWidth) - 320);
+  const max = () => Math.max(MIN, innerWidth - $('.side').offsetWidth - ($('#sbPane').hidden ? 0 : $('#sbPane').offsetWidth) - ($('#libPane').hidden ? 0 : $('#libPane').offsetWidth) - 320);
   const set = (w, save = true) => {
     if (w == null) { document.body.style.removeProperty('--edw'); if (save) memo.set('edw', null); }
     else { w = Math.round(Math.min(max(), Math.max(MIN, w))); document.body.style.setProperty('--edw', w + 'px'); if (save) memo.set('edw', w); }
@@ -332,6 +389,7 @@ function drawAll() {
 function drawEditorPane() {
   if (!S) { $('#edPane').innerHTML = ''; return; }
   const off = offeringOf(D), v = variantOf(off, D.at.v);
+  if (polOf()) policyEnv();
   drawEditor($('#edPane'), S, cur, changed, v && {
     name: v.name, owns: ownsSection(D, cur),
     setOwn: (own) => { (own ? makeOwn : makeShared)(D, cur); S = viewOf(D); remember(); drawAll(); saveSoon(); },
@@ -343,16 +401,22 @@ async function drawPages() {
   await document.fonts.ready;
   if (!S) return;
   const top = $('#pagesWrap').scrollTop;
-  const r = render(S, $('#pages'));
+  const r = render(S, $('#pages')); room = roomLeft();
   const ex = drawPages.ex = snap ? null : withExamples(S);   // (measured without the examples)
   if (ex) { render(ex.s, $('#pages')); markExamples(ex); }
   over = r.over ? Math.max(1, Math.round(r.over / 15)) : 0;
   fitZoom(); $('#pagesWrap').scrollTop = top;
   markCurrent();
   $('#status').innerHTML = `${r.pages} page${r.pages === 1 ? '' : 's'} · ${over ? `<span class="warn">page 1 runs over by about ${over} line${over === 1 ? '' : 's'}</span>` : 'page 1 fits'}${ex ? ' · grey text is an example, not printed' : ''}`;
-  crumbs(); drawLeft();
+  crumbs(); drawLeft(); if (!$('#libPane').hidden) drawLibPane();
 }
 let over = 0;   // about how many lines page 1 runs over
+// About how many more lines of policies page 1 has room for; null when they aren't on it (or it isn't shown).
+function roomLeft() {
+  const p = $('#pages .front .pol'), b = p?.closest('.sbody'); if (!b?.offsetWidth) return null;
+  const r = b.getBoundingClientRect(), z = r.width / b.offsetWidth || 1;
+  return Math.max(0, Math.floor((r.bottom - p.getBoundingClientRect().bottom) / z / 14.7));
+}
 function markExamples({ secs, head }) {
   const els = [...secs.flatMap((id) => [...document.querySelectorAll(`#pages [data-sec="${CSS.escape(id)}"]`)]),
     ...head.map((k) => $('#pages .sheet').querySelector(k === 'title' ? '.top h1' : `.strip > div:nth-child(${k === 'ins' ? 1 : 2})`))];
@@ -400,7 +464,7 @@ const sideFocus = (f) => { const e = f && $(`.side [data-f="${CSS.escape(f)}"]`)
 const keepFocus = (draw) => { const a = document.activeElement, f = a?.closest?.('.side') && a.dataset.f; draw(); if (f) sideFocus(f); };
 function sidebar() {
   if (!S) { $('#secList').innerHTML = ''; $('#left').innerHTML = ''; return; }
-  const { asg, kids, top } = treeOf(S), sched = S.sections.find((x) => x.kind === 'schedule');
+  const { asg, kids, top } = treeOf(S), sched = S.sections.find((x) => x.kind === 'schedule'), polx = S.sections.find((x) => x.id === cur && x.kind === 'policies') || S.sections.find((x) => x.kind === 'policies');
   const row = (x, group) => {
     const kid = group === kids, id = esc(x.id), name = plain(nameOfSection(x)), n = sectionCount(x), i = group.indexOf(x);
     return `<div class="nv${kid ? ' kid' : ''}${x.hidden ? ' hid' : ''}${x.id === cur ? ' on' : ''}${x === asg && kids.length ? ' par' : ''}" role="listitem" data-sec="${id}" ${kid ? `data-under="${esc(asg.id)}"` : ''} ${x.kind === 'header' || snap ? '' : 'draggable="true"'}>
@@ -414,17 +478,18 @@ function sidebar() {
   keepFocus(() => {
     $('#secList').innerHTML = top.map((x) => row(x, top)
       + (x === asg && (kidsOpen || !kids.length) && (kids.length || !snap) ? under(x, 'Instructions for each assignment', kids.map((y) => row(y, kids)).join('') + (snap ? '' : `<div class="nv kid" role="listitem" data-under="${esc(x.id)}"><button class="t plus" data-act="newins" data-f="newins" aria-haspopup="menu" title="A section with the full text of an assignment">+ Instructions</button></div>`)) : '')
-      + (x === sched && !snap ? under(x, 'For the schedule', `<div class="nv kid" role="listitem" data-under="${esc(x.id)}"><button class="t" data-act="sandbox" data-f="sandbox" aria-pressed="${!!(schedOf() && sbOpen())}" title="Possible readings, to drag onto weeks">Readings sandbox</button><span class="cnt">${sandboxCount(S) || ''}</span></div>`) : '')).join('');
+      + (x === sched && !snap ? under(x, 'For the schedule', `<div class="nv kid" role="listitem" data-under="${esc(x.id)}"><button class="t" data-act="sandbox" data-f="sandbox" aria-pressed="${!!(schedOf() && sbOpen())}" title="Possible readings, to drag onto weeks">Readings sandbox</button><span class="cnt">${sandboxCount(S) || ''}</span></div>`) : '')
+      + (x === polx && !snap ? under(x, 'For the policies', `<div class="nv kid" role="listitem" data-under="${esc(x.id)}"><button class="t" data-act="plib" data-f="plib" aria-pressed="${libOpen()}" title="York’s policies and your own, to add to this syllabus">Policy library</button></div>`) : '')).join('');
   });
   drawLeft();
 }
 
 // What's left (left.js): under the sections.
 let leftOpen = memo.get('leftOpen', true), fineOpen = false;
-const listed = () => whatsLeft(S, over).filter((y) => !isFine(S, y));
+const listed = () => whatsLeft(S, over, lib).filter((y) => !isFine(S, y));
 function drawLeft() {
   if (!S || snap) { $('#left').innerHTML = ''; return; }
-  const all = whatsLeft(S, over), now = all.filter((y) => !isFine(S, y)), fine = all.filter((y) => isFine(S, y)), ask = now.filter((y) => y.ask);
+  const all = whatsLeft(S, over, lib), now = all.filter((y) => !isFine(S, y)), fine = all.filter((y) => isFine(S, y)), ask = now.filter((y) => y.ask);
   const item = (y, back) => { const id = esc(y.id), text = `${esc(y.what)}${y.sub ? `<small>${esc(y.sub)}</small>` : ''}`; return `<li>${y.go ? `<button class="g" data-left="${id}" data-f="left:${id}">${text}</button>` : `<span class="g">${text}</span>`}<button class="ic" data-${back ? 'unfine' : 'fine'}="${id}" data-f="fine:${id}" title="${back ? 'List it again' : 'That’s fine: don’t list it'}" aria-label="${back ? 'List again' : 'That’s fine, don’t list'}: ${esc(y.what)}">${back ? '↺' : CROSS}</button></li>`; };
   keepFocus(() => {
     $('#left').innerHTML = `<button class="wlh" data-act="left" data-f="left" aria-expanded="${leftOpen}">What’s left <span class="n${now.length ? '' : ' ok'}">${now.length || '✓'}</span></button>${!leftOpen ? '' : `<ul>${now.filter((y) => !y.ask).map((y) => item(y)).join('')}</ul>
@@ -433,7 +498,7 @@ function drawLeft() {
   });
 }
 $('#left').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, all = whatsLeft(S, over);
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, all = whatsLeft(S, over, lib);
   if (d.act === 'left') { leftOpen = !leftOpen; memo.set('leftOpen', leftOpen); return drawLeft(); }
   if (d.act === 'fine') { fineOpen = !fineOpen; return drawLeft(); }
   if (d.left) return goTo(all.find((y) => y.id === d.left)?.go);
@@ -451,15 +516,19 @@ function goTo(go) {
   if (view === 'page') setView('both');
   const x = S.sections.find((y) => y.id === go.sec); if (!x) return;
   if (go.week) openWeek(x, go.week);
+  if (go.pol != null) openPolicy(x.items[go.pol]);
+  if (go.lib) { memo.set('libOpen', true); showEntry(''); }
   choose(x.id, () => {
     const [ti, wi] = (go.week || '').split('.'), row = go.week && `[data-l="terms.${ti}.weeks"][data-i="${wi}"]`;
     let e;
+    if (go.lib) return lookAt(`[data-f="${go.lib}"]`, `[data-f="${go.lib}"]`);
     if (row) { const w = x.terms[ti].weeks[wi]; e = !w.date ? visible(`${row} [data-p$=".date"]`) : !(w.topic || w.speaker || w.talk) ? visible(`${row} .wf [data-p$=".topic"], ${row} .wf [data-p$=".speaker"]`) : visible(`${row} [data-act="add"][data-what="reading"]`); e ||= visible(row); }
     else e = (go.sel && visible(go.sel)) || visible('[data-s="first"]') || visible('.ef [data-act="add"]') || visible('.ef input, .ef button');
     if (!e) return;
     e.scrollIntoView({ block: 'center' });
     const lit = e.closest('.erow, .fld') || e; lit.classList.add('flash'); setTimeout(() => lit.classList.remove('flash'), 1400);
     if (e.nodeName === 'FIGURE') e.dispatchEvent(new MouseEvent('click', { bubbles: true })); else e.focus({ preventScroll: true });
+    if (go.blank) selectBlank($('#edPane'));
   });
 }
 function choose(id, then) {
@@ -476,6 +545,7 @@ $('#secList').addEventListener('click', (e) => {
   if (d.smore) return sectionMenu(b, d.smore, () => sideFocus('more:' + d.smore));
   if (d.act === 'kids') { kidsOpen = !kidsOpen; memo.set('kidsOpen', kidsOpen); return sidebar(); }
   if (d.act === 'sandbox') return toggleSandbox();
+  if (d.act === 'plib') return toggleLib();
   if (d.act === 'newins') return newInstructions(b);
   if (d.go) {
     if (webOpen) setWeb(false);
@@ -540,13 +610,15 @@ $('#secList').addEventListener('keydown', (e) => { const g = e.target.closest('[
 $('#pages').addEventListener('click', (e) => {
   const hit = e.target.closest('[data-sec]'); if (!hit || e.target.closest('a')) return;
   if (e.target.closest('.eg')) return goTo({ sec: hit.dataset.sec, sel: hit.dataset.sec !== 'header' ? (S.sections.find((x) => x.id === hit.dataset.sec)?.kind === 'schedule' ? '' : '.ef input, .ef textarea, .rte') : `[data-p="${e.target.closest('h1') ? 'course.code' : e.target.closest('.strip > :first-child') ? 'offering.instructor.name' : 'offering.meetings.time'}"]` });
-  const w = e.target.closest('[data-w]'), b = e.target.closest('[data-i]'), a = e.target.closest('[data-a]');
+  const w = e.target.closest('[data-w]'), b = e.target.closest('[data-i]'), a = e.target.closest('[data-a]'), q = e.target.closest('[data-q]');
+  if (q) openPolicy(S.sections.find((x) => x.id === hit.dataset.sec)?.items?.[q.dataset.q]);
   if (w) openWeek(S.sections.find((x) => x.id === hit.dataset.sec), w.dataset.w);
   choose(hit.dataset.sec, () => {
     if (view === 'page') return;
     let row = null;
     if (w) { const [ti, wi] = w.dataset.w.split('.'); row = $('#edPane').querySelector(`[data-l="terms.${ti}.weeks"][data-i="${wi}"]`); }
     else if (a) { const [g, i] = a.dataset.a.split('.'); row = $('#edPane').querySelector(`[data-l="groups.${g}.items"][data-i="${i}"]`); }
+    else if (q) row = $('#edPane').querySelector(`.pr[data-i="${q.dataset.q}"]`);
     else if (b && b.dataset.sec === hit.dataset.sec) row = $('#edPane').querySelector(`[data-l="blocks"][data-i="${b.dataset.i}"], .rte [data-bi="${b.dataset.i}"]`);
     if (!row) return;
     row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1400);
@@ -560,7 +632,7 @@ $('#pages').addEventListener('click', (e) => {
 const NEW = {
   text: ['Text', 'A heading and a paragraph', () => ({ kind: 'text', title: 'Text', text: '' })],
   list: ['List', 'Such as learning objectives', () => ({ kind: 'list', title: 'Learning objectives', items: [''] })],
-  policies: ['Policies', 'Each with a title', () => ({ kind: 'policies', title: 'Course policies', items: [{ title: '', text: '' }] })],
+  policies: ['Policies', 'Each with a title', () => ({ kind: 'policies', title: 'Course policies', items: [] })],
   assignments: ['Assignment table', 'Names, due dates and weights', () => ({ kind: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })],
   schedule: ['Schedule', 'Weeks, topics and readings', () => ({ kind: 'schedule', title: 'Tentative schedule', lede: '', terms: [{ name: 'Fall Term', weeks: [] }] })],
   scale: ['Grading scale', 'York’s, to change as you like', () => ({ kind: 'scale', title: 'Grading scale', text: '', rows: YORK_SCALE.map((r) => [...r]) })],
@@ -801,7 +873,9 @@ function acct() {
 async function useDrive(first) {
   const local = D && !trial && box?.kind === 'local' ? D : null;
   if (dirty) await saveNow();
+  const had = box?.kind === 'local' ? fixLib(await box.library()) : null;   // (the policy library goes along)
   box = makeDriveStorage(drive, memo); memo.set('drive', true); acct();
+  if (first && (had?.saved.length || Object.keys(had?.york || {}).length)) box.saveLibrary((l) => mergeLib(fixLib(l), had)).then(() => readLib(true), (e) => console.warn('Policy library not copied:', e.message));
   savedText('Opening…');
   try {
     const files = await box.list();

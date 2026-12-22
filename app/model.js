@@ -11,7 +11,7 @@
 //       schedule), star (printed with a *), sub}]}]}
 //     | assignment {blocks} (one assignment's instructions: its title is the section's; printed
 //       after the schedule under options.assignHeading, and exported on its own as PDF or HTML)
-//     | policies {items:[{title, text}]} | schedule {lede, terms:[{name, weeks:[{date, also, kind
+//     | policies {items:[{title, text, and from the library (policylib.js) lib, say, full, ids}]} | schedule {lede, terms:[{name, weeks:[{date, also, kind
 //       ('class'|'prep'|'talk'|'inclass'|'off'), topic, speaker, aff, talk, tba, readings:[{a, t, y,
 //       rec, raw, more, key (Linden's cite key), note (the instructor's, never printed), hidden
 //       (kept in the week, not printed)}]}]}]} | scale {text} | details {blocks:[{t:'h2'|'h3'|'h3c'|'h4'|'p'|'li'|'tip',
@@ -22,7 +22,7 @@
 // }
 // Text is Markdown (bold, italic, links), as Vita keeps it.
 
-import { takeImages } from './images.js?v=2026-12-21.06';
+import { takeImages } from './images.js?v=2026-12-21.07';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -100,6 +100,8 @@ export function md(s) {
   h = h.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^\\*])\*(?!\s)(.+?)\*/g, '$1<i>$2</i>');
   return h.replace(/\\([*\\])/g, '$1');
 }
+// A policy's text, with [[what's still to fill in]] marked.
+export const mdBlanks = (s) => md(String(s ?? '').replace(/\[\[(.+?)\]\]/g, '\u27e6$1\u27e7')).replace(/\u27e6/g, '<span class="blank">[').replace(/\u27e7/g, ']</span>');
 // Markdown to plain text.
 export const plain = (s) => String(s ?? '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*|\*/g, '').replace(/\\([*\\])/g, '$1');
 

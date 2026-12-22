@@ -4,15 +4,19 @@
 //   create(s)         -> { id, where }               a new file for this course
 //   save(s, force)    -> written; rejects with err.conflict (err.theirs) if changed elsewhere
 //   trash(id)
+//   peek(id)          -> a course file's contents, without opening it
+//   library()         -> your policy library (policylib.js), or null; saveLibrary(fn): fn changes the
+//                        latest copy of it, which is then written and returned
 // Drive (signed in, limited access): "<code>.syllabus.json" in a "Syllabi" folder in My Drive,
 // marked appProperties syllabus=course (syllabus=file: one offering, from stage 2, renamed and
-// marked again when next saved); a daily backup in "Syllabi backups" (30 kept).
+// marked again when next saved); "Policy library.json" beside them (syllabus=library); a daily backup in "Syllabi backups" (30 kept).
 // Browser (not signed in): the same in localStorage.
 
-import { withImages, imageOf, imagesIn, takeImages } from './images.js?v=2026-12-21.06';
+import { withImages, imageOf, imagesIn, takeImages } from './images.js?v=2026-12-21.07';
 
 const MARK = { syllabus: 'course' }, FOLDER_MARK = { syllabus: 'folder' }, BACKUP_MARK = { syllabus: 'backup' };
 export const APP_FOLDER = 'Syllabi';
+const LIBRARY = 'Policy library.json', LIB_MARK = { syllabus: 'library' };
 const BACKUPS = 'Syllabi backups', KEEP = 30;
 const safe = (t) => String(t).replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim() || 'Syllabus';
 export const fileName = (d) => safe(d.course.code || d.course.title || 'Untitled course') + '.syllabus.json';
@@ -74,7 +78,23 @@ export function makeDriveStorage(drive, memo) {
     return { id, where: where() };
   }
   const trash = (x) => drive.trash(x);
-  return { kind: 'drive', list, open, create, save, trash, get id() { return id; } };
+  const peek = async (x) => JSON.parse(await drive.readText(x));
+  // The policy library: read again just before each change, so two devices don't undo each other's.
+  let libId = null, libBusy = Promise.resolve();
+  async function library() {
+    libId = (await drive.findMarked('syllabus', 'library'))[0]?.id || null;
+    return libId ? JSON.parse(await drive.readText(libId)) : null;
+  }
+  function saveLibrary(fn) {
+    const go = async () => {
+      const l = fn(await library()), body = JSON.stringify(l, null, 1);
+      if (libId) await drive.update(libId, body, 'application/json');
+      else libId = (await drive.create(LIBRARY, (await ownFolder()).id, body, 'application/json', LIB_MARK)).id;
+      return l;
+    };
+    return (libBusy = libBusy.catch(() => {}).then(go));
+  }
+  return { kind: 'drive', list, open, create, save, trash, peek, library, saveLibrary, get id() { return id; } };
 }
 
 // This browser only: { id: { name, modified, s } } in localStorage, and the images, which would
@@ -140,5 +160,8 @@ export function makeLocalStorage(memo, imgs = idb) {
     const o = all(); delete o[x]; put(o); if (x === id) id = null;
     try { await imgs.keep(imagesIn(o)); kept.clear(); } catch { /* left there: harmless */ }
   }
-  return { kind: 'local', list, open, create, save, trash, get id() { return id; } };
+  const peek = async (x) => all()[x]?.s, LIB = 'syllabus.policyLibrary';   // (not a name main.js keeps a setting under)
+  const library = async () => { try { return JSON.parse(localStorage.getItem(LIB)); } catch { return null; } };
+  const saveLibrary = async (fn) => { const l = fn(await library()); localStorage.setItem(LIB, JSON.stringify(l)); return l; };
+  return { kind: 'local', list, open, create, save, trash, peek, library, saveLibrary, get id() { return id; } };
 }

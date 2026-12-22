@@ -5,14 +5,15 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-21.06';
-import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-21.06';
-import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-21.06';
-import { assignForm, wireAssign } from './assign.js?v=2026-12-21.06';
-import { YORK_SCALE } from './import.js?v=2026-12-21.06';
-import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-21.06';
-import { richEditor } from './rich.js?v=2026-12-21.06';
-import { rid } from './course.js?v=2026-12-21.06';
+import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-21.07';
+import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-21.07';
+import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-21.07';
+import { assignForm, wireAssign } from './assign.js?v=2026-12-21.07';
+import { YORK_SCALE } from './import.js?v=2026-12-21.07';
+import { policyForm, wirePolicies } from './policies.js?v=2026-12-21.07';
+import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-21.07';
+import { richEditor } from './rich.js?v=2026-12-21.07';
+import { rid } from './course.js?v=2026-12-21.07';
 
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
 export const GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></g></svg>';
@@ -114,11 +115,6 @@ function list(x) {
   return `<div class="rows">${x.items.map((t, i) => row('items', i, field(`Item ${i + 1}`, `items.${i}`, t, { area: true, rows: 2, wide: true }), '', 'item')).join('')}</div>${addBtn('items', 'item', 'Item')}<p class="hint">Printed as (1) … (2) … after the heading. ${mdHint}.</p>`;
 }
 
-function policies(x) {
-  return `<div class="rows">${x.items.map((p, i) => row('items', i, `${field('Title', `items.${i}.title`, p.title, { ph: 'Late policy' })}${field('Text', `items.${i}.text`, p.text, { area: true, rows: 4, wide: true })}`, '', 'policy')).join('')}</div>
-  ${addBtn('items', 'policy', 'Policy')}<p class="hint">A line starting “- ” is a list item. ${mdHint}. The York policy library comes in a later stage.</p>`;
-}
-
 export function readingRow(r, l, ri) {
   const p = `${l}.${ri}`;
   return `<div class="erow rd${r.hidden ? ' hid' : ''}" data-l="${esc(l)}" data-i="${ri}"><button class="grip" data-grip draggable="true" aria-label="Move reading (drag, or ↑ ↓)" title="Drag to move, also to another week (or focus and press ↑ ↓)">${GRIP}</button><div class="ebody">${readingBody(r, p, ri, openNote === p)}</div></div>`;
@@ -146,12 +142,12 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   if (!x) { host.innerHTML = '<p class="hint pad">Choose a section on the left.</p>'; return; }
   const root = x.kind === 'header' ? s : x;
   const titleF = x.kind === 'header' || x.kind === 'schedule' || x.kind === 'assignments' ? '' : field('Section title', '__title', x.title, { wide: true });
-  const body = { header: () => header(s), text: () => text(x), list: () => list(x), assignments: () => assignForm(s, x), policies: () => policies(x), schedule: () => scheduleForm(s, x), scale: () => scale(x), details: () => details(x, s), assignment: () => details(x, s) }[x.kind]?.() || '<p class="hint">This section has no form yet.</p>';
+  const body = { header: () => header(s), text: () => text(x), list: () => list(x), assignments: () => assignForm(s, x), policies: () => policyForm(s, x), schedule: () => scheduleForm(s, x), scale: () => scale(x), details: () => details(x, s), assignment: () => details(x, s) }[x.kind]?.() || '<p class="hint">This section has no form yet.</p>';
   const vnote = !vctx ? '' : vctx.owns
     ? `<div class="vnote own">Only in <b>${esc(vctx.name)}</b>: edits here don’t change the other versions. <button class="b sm" data-act="share">Use the shared version</button></div>`
     : `<div class="vnote">Shared by every version: edits here change them all. <button class="b sm" data-act="own">Make it ${esc(vctx.name)}’s own</button></div>`;
   host.innerHTML = `<div class="ehead"><h2>${esc(x.kind === 'header' ? 'Course and instructor' : x.title)}</h2>
-    ${x.kind === 'schedule' ? '<button class="b sm" data-act="schset" aria-controls="schSet" title="How readings print, week numbers, section title">Settings</button>' : x.kind === 'assignments' ? '<button class="b sm" data-act="aset" aria-controls="asgSet" title="Section title, note beside the heading">Settings</button>' : ''}
+    ${x.kind === 'schedule' ? '<button class="b sm" data-act="schset" aria-controls="schSet" title="How readings print, week numbers, section title">Settings</button>' : x.kind === 'assignments' ? '<button class="b sm" data-act="aset" aria-controls="asgSet" title="Section title, note beside the heading">Settings</button>' : x.kind === 'policies' ? '<button class="b sm" data-act="plib" aria-controls="libPane" title="York’s policies and your own, to add to this syllabus">Policy library</button>' : ''}
     ${x.kind === 'header' ? '' : `<button class="ic" data-act="secmore" aria-haspopup="menu" aria-label="More for this section: hide, move, delete" title="Hide, move, delete">${MORE}</button>`}</div>
     ${x.hidden ? '<p class="hidnote">Hidden: it isn’t on the page. <button class="lnk" data-act="hide">Show it</button></p>' : ''}
     ${x.kind === 'assignment' && s.sections.some((y) => y.kind === 'assignments') ? '<button class="lnk aback" data-act="aback">← Assignments table</button>' : ''}${vnote}${titleF}<div class="ef">${body}</div>`;
@@ -174,16 +170,17 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     if (t === 'term') { const y = /(\d{4})/.exec(v); if (y) s.offering.startYear = +y[1]; s.offering.fullYear = /full|year|\d{4}\s*-\s*\d/i.test(v); }
   };
   const rds = wireReadings(host, s, x, onChange);   // the readings of the open week (readings.js)
-  let sch = null;   // the schedule's or the assignments' own handlers (schedule.js, assign.js)
+  let sch = null;   // the schedule's, the assignments' or the policies' own handlers (schedule.js, assign.js, policies.js)
   // After rows went: say so, with Undo (and more, for weeks). The keyboard goes to the row now in that place.
   const gone = (l, i, what, more = []) => {
     const left = (getAt(root, l) || []).length, at = Math.min(i, left - 1);
     onChange({ focus: left ? `[data-l="${l}"][data-i="${at}"] > [data-grip]` : `[data-act="add"][data-l="${l}"]`, toast: `${what} deleted.`, undo: `[data-l="${l}"][data-i="${i}"] > [data-grip]`, actions: more });
   };
   // A row put in at a place: a new one, or a copy.
-  const put = (l, at, what, it) => {
+  // (fresh: an empty one, given)
+  const put = (l, at, what, it, fresh) => {
     const A = getAt(root, l), first = what === 'assignment' ? ' textarea' : '';
-    let msg = it ? 'Duplicated.' : '', undo = !!it;
+    let msg = it && !fresh ? 'Duplicated.' : '', undo = !!it && !fresh;
     it ??= blank(what, A);
     if (what === 'week') {
       const r = keepWeek(x, () => insertWeek(A, at, it)); at = r.at;
@@ -195,6 +192,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   };
   if (x.kind === 'schedule') sch = wireSchedule(host, s, x, onChange, put, gone);
   if (x.kind === 'assignments') sch = wireAssign(host, s, x, onChange, put, gone);
+  if (x.kind === 'policies') sch = wirePolicies(host, s, x, onChange, put, gone);
   for (const k of ['focusin', 'focusout']) { if (host['_' + k]) host.removeEventListener(k, host['_' + k]); host['_' + k] = (e) => { rds?.[k](e.target); sch?.[k]?.(e.target); }; host.addEventListener(k, host['_' + k]); }
   host.oninput = (e) => {
     if (sch?.input(e.target)) return;
@@ -207,6 +205,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   // (choosing a suggestion doesn't take the keyboard from the field)
   host.onmousedown = (e) => { if (e.target.closest('.rbox')) e.preventDefault(); };
   host.onchange = (e) => {
+    if (sch?.change?.(e.target)) return;
     const el = e.target.closest('[data-p]'); if (!el) return;
     if (el.tagName === 'SELECT' || el.type === 'checkbox') { set(el); onChange({ soft: el.type === 'checkbox', focus: `[data-p="${el.dataset.p}"]` }); sch?.paint?.(); }
     // The weekday beside the date, in place: drawing the form again would interrupt typing a date.
