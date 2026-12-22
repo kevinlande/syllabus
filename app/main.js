@@ -3,30 +3,34 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx, YORK_SCALE } from './import.js?v=2026-12-21.08';
-import { render } from './render.js?v=2026-12-21.08';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT } from './model.js?v=2026-12-21.08';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.08';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-21.08';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-21.08';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-21.08';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-21.08';
-import { exampleSyllabus } from './example.js?v=2026-12-21.08';
-import { drawHelp } from './help.js?v=2026-12-21.08';
-import { importTex } from './importtex.js?v=2026-12-21.08';
-import { docFrom, view as viewOf, absorb, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-21.08';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.08';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.08';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-21.08';
-import { fixLib, mergeLib, policiesIn } from './policylib.js?v=2026-12-21.08';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.08';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.08';
-import { drawWebsite, websiteBehind } from './sitepanel.js?v=2026-12-21.08';
-import { loadLinden, onNeedLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.08';
-import { withImages } from './images.js?v=2026-12-21.08';
-import { zip } from './zip.js?v=2026-12-21.08';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-21.08';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.08';
+import { importDocx } from './import.js?v=2026-12-21.09';
+import { render, LAYOUTS } from './render.js?v=2026-12-21.09';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-21.09';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-21.09';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-21.09';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-21.09';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-21.09';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-21.09';
+import { exampleSyllabus } from './example.js?v=2026-12-21.09';
+import { drawHelp } from './help.js?v=2026-12-21.09';
+import { startTour } from './tour.js?v=2026-12-21.09';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-21.09';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-21.09';
+import { readList } from './readingfile.js?v=2026-12-21.09';
+import { importTex } from './importtex.js?v=2026-12-21.09';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-21.09';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-21.09';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-21.09';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-21.09';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-21.09';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-21.09';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-21.09';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-21.09';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf } from './linden.js?v=2026-12-21.09';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-21.09';
+import { zip } from './zip.js?v=2026-12-21.09';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-21.09';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-21.09';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -59,7 +63,7 @@ function undo(redo) {
   const from = redo ? future : past, to = redo ? past : future;
   if (!from.length) return;
   toastDone();
-  to.push(JSON.stringify(D)); D = docFrom(JSON.parse(from.pop())); S = viewOf(D); lastJson = JSON.stringify(D); lastKey = '';
+  to.push(JSON.stringify(D)); D = keepPublished(D, docFrom(JSON.parse(from.pop()))); S = viewOf(D); lastJson = JSON.stringify(D); lastKey = '';
   $('#undoBtn').disabled = !past.length;
   if (!S.sections.some((x) => x.id === cur)) cur = 'header';
   drawAll(); saveSoon();
@@ -83,7 +87,7 @@ function changed(o = {}) {
   if (!o.soft) { const sc = $('#edPane').scrollTop; drawEditorPane(); $("#edPane").scrollTop = o.go ? 0 : sc; focusIn(o.focus, o.caret); if (o.flash) $('#edPane').querySelector(o.flash)?.classList.add('flash'); }
   if (!o.quiet && !(o.soft && o.key && /\.note$/.test(o.key))) drawSandboxPane();
   if (webOpen && !(o.key && o.key.startsWith('site.'))) drawWebPane();
-  webDot();
+  webDot(); autoSoon();
   sidebar(); phone();
   clearTimeout(changed.t); changed.t = setTimeout(drawPages, o.soft ? 350 : 0);
   saveSoon();
@@ -119,27 +123,83 @@ function drawWebPane() {
   document.body.classList.toggle('web', show);
   $('#webPane').hidden = !show;
   if (!show) { $('#webPane').innerHTML = ''; return; }
-  drawWebsite($('#webPane'), { S, changed, toast, close: () => setWeb(false), lookup: (k) => entryOf(k), onStatus: webDot });
+  drawWebsite($('#webPane'), { ...siteCtx(), close: () => setWeb(false), onStatus: webDot });
   // (Linden's library gives the readings their journals and DOIs: loaded once, then drawn again)
   if (!lindenTried && !lindenCount() && lindenCan()) {
     lindenTried = true; lindenLoad().then(() => { if (webOpen) drawWebPane(); }).catch(() => { /* the readings print as typed */ });
   }
+}
+// For building and publishing the site. record(f): a change that isn't an undo step (what's now on the
+// web); it may come after the syllabus was edited, or another one of its years opened.
+function siteCtx() {
+  const s = S, at = { ...D.at };
+  return { S, changed, toast, lookup: (k) => entryOf(k),
+    async ready() { await imagesReady(); if (keysIn(s) && !lindenCount() && lindenCan()) await needLinden().catch(() => { /* the readings as typed */ }); },
+    record(f) {
+      f(); const off = D.offerings.find((o) => o.id === at.o), now = off && ((at.v && off.variants.find((v) => v.id === at.v)?.own.$details) || off.s.offering);
+      if (now && now !== s.offering) { now.site = { ...(now.site || s.offering.site), auto: s.offering.site.auto, gh: { ...(now.site?.gh || s.offering.site.gh), published: s.offering.site.gh.published } }; }
+      lastJson = JSON.stringify(D); dirty = true; saveNow(); webDot();
+    } };
+}
+const keysIn = (s) => s.sections.some((x) => x.kind === 'schedule' && x.terms.some((t) => t.weeks.some((w) => (w.readings || []).some((r) => r.key))));
+// "Update it by itself": a minute after the last change, while this window is open. After a failure it
+// waits for the next change.
+let autoT = null, autoRun = null;
+function autoSoon() { clearTimeout(autoT); if (S && !snap && !trial && S.offering.site?.auto && S.offering.site.gh?.published) autoT = setTimeout(autoNow, 60000); }
+async function autoNow() {
+  const o = S?.offering.site, token = memo.get('ghToken', '');
+  if (!o?.auto || !o.gh?.published || !token || snap || trial || autoRun) return;
+  if (dirty || saving) return autoSoon();
+  const ctx = siteCtx();
+  autoRun = (async () => {
+    try {
+      await ctx.ready(); if (keysIn(S) && lindenCan() && !lindenCount()) return;   // (without Linden the references would lose their details)
+      if (!websiteBehind(S, ctx.lookup)) return;
+      await publishNow(ctx.S, ctx, token); toast('The course website is up to date.');
+      if (webOpen) drawWebPane();
+    } catch (e) { toast('The website wasn’t updated: ' + e.message, 12000, [{ label: 'Open Website', run: () => setWeb(true) }]); }
+  })();
+  await autoRun; autoRun = null;
 }
 // Share's dot: the published website is behind the syllabus.
 let webBehind = false;
 function webDot() {
   clearTimeout(webDot.t);
   webDot.t = setTimeout(() => {
-    webBehind = !!(S && !snap && !trial && websiteBehind(S, (k) => entryOf(k)));
+    // (without Linden's library, or with images still on their way, it would only look behind)
+    const part = S && ((keysIn(S) && !lindenCount() && lindenCan()) || missingIn(S).length);
+    webBehind = !!(S && !snap && !trial && !part && websiteBehind(S, (k) => entryOf(k)));
     const b = $('#shareBtn'); b.classList.toggle('dotted', webBehind);
     if (webBehind) { b.title = 'The website has changes not yet published'; b.setAttribute('aria-label', 'Share (the website has changes not yet published)'); } else { b.removeAttribute('title'); b.removeAttribute('aria-label'); }
   }, 800);
 }
 function setWeb(v) { webOpen = v; drawWebPane(); if (!v) { fitZoom(); $('#shareBtn').focus(); } }
 
+// ---- images kept in Drive ---------------------------------------------------------------------
+// Read once a course is open; until then figures keep their place. imagesReady(): all here, or says why not.
+let picsWait = null;
+function getImages() {
+  const ids = D ? missingIn(D) : []; if (!ids.length) { picsWait = null; return; }
+  if (!box.loadImages) { setLost(ids); picsWait = null; return; }
+  const d = D; setLost(ids, false);
+  const p = picsWait = box.loadImages(ids).then((lost) => {
+    setLost(lost); if (picsWait === p) picsWait = null; if (D !== d) return;
+    if (!snap) S = viewOf(D);
+    drawPages(); if (!$('#edPane').contains(document.activeElement)) drawEditorPane(); if (webOpen) drawWebPane(); webDot(); phone();
+    if (lost.length) toast(`${lost.length === 1 ? 'An image' : lost.length + ' images'} couldn’t be read from Drive.`, 12000, [{ label: 'Try again', run: getImages }]);
+  });
+}
+async function imagesReady() {
+  if (picsWait) await picsWait;
+  const n = S ? missingIn(S).length : 0; if (n) throw new Error(`${n === 1 ? 'An image in it hasn’t' : n + ' images in it haven’t'} loaded. Reload the page, or replace ${n === 1 ? 'it' : 'them'}.`);
+}
+// Printing waits for them; with some missing, it says so and prints.
+async function printNow() { if (missingIn(S).length) { try { await imagesReady(); } catch (e) { toast(e.message, 9000); } } window.print(); }
+
 // ---- the readings sandbox ----------------------------------------------------------------------
 let lindenTried = false;
-const lindenCan = () => box?.kind === 'drive' || new URLSearchParams(location.search).has('linden');
+let noLinden = false;   // (looked, and there's no Linden library in this Drive)
+const lindenCan = () => (box?.kind === 'drive' && !noLinden) || new URLSearchParams(location.search).has('linden');
 let lindenAsk = null;   // (asked for by a reading's field: once, and again a minute after it failed)
 onNeedLinden(() => { if (!lindenCan()) return Promise.reject(new Error('Not signed in.')); lindenTried = true; return lindenAsk ??= lindenLoad().catch((e) => { setTimeout(() => { lindenAsk = null; }, 60000); throw e; }); });
 // Open when asked for; until then, only when there's something in it.
@@ -149,7 +209,7 @@ function lindenLoad() {
   const url = new URLSearchParams(location.search).get('linden');
   if (url && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^\/[\w./-]+$/.test(url)) return loadLinden({ url });
   if (box?.kind !== 'drive') return Promise.reject(new Error('Sign in with Google (top right) to search your Linden library.'));
-  return loadLinden({ drive });
+  return loadLinden({ drive }).catch((e) => { if (/^No Linden library/.test(e.message)) { noLinden = true; if (!$('#sbPane').hidden) setTimeout(drawSandboxPane, 0); } throw e; });
 }
 function drawSandboxPane() {
   const sched = schedOf(), show = !!(S && !snap && sched && sbOpen() && S.pool && view !== 'page');
@@ -159,12 +219,29 @@ function drawSandboxPane() {
   if (b) { b.setAttribute('aria-pressed', String(!!(sched && sbOpen()))); b.nextElementSibling.textContent = sandboxCount(S) || ''; }
   if (!show) return;
   const ctx = { S, sched, changed, toast, close: () => { memo.set('sandbox', false); drawSandboxPane(); },
-    linden: { count: lindenCount, search: searchLinden, match: matchEntry, load: lindenLoad } };
+    importList: importReadings, linden: { on: lindenCan(), count: lindenCount, search: searchLinden, match: matchEntry, load: lindenLoad } };
   drawSandbox($('#sbPane'), ctx);
   // Linden's library, once, in the background (signed in, or a test library on this computer).
   if (!lindenTried && !lindenCount() && lindenCan()) {
     lindenTried = true; lindenLoad().then(() => { if (!$('#sbPane').hidden) drawSandbox($('#sbPane'), ctx); }).catch(() => { /* offered again in the sandbox */ });
   }
+}
+// A .bib, .ris or CSL JSON file into the sandbox, on a shelf of its own; what's already here is left out.
+async function importReadings(file) {
+  if (!started() || snap) { toast('Open a syllabus first, then add the reading list to its sandbox.', 6000); return; }
+  const bytes = new Uint8Array(await file.arrayBuffer()); let text = new TextDecoder().decode(bytes); if (text.includes('\uFFFD')) text = new TextDecoder('windows-1252').decode(bytes);
+  const l = readList(text);
+  if (!l?.length) { toast(`No readings found in ${file.name}. It takes a .bib or .ris file, or Zotero’s CSL JSON.`, 9000); return; }
+  const key = (r) => plain(`${r.a} ${r.y} ${r.t}`).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), have = new Set(), sched = S.sections.find((x) => x.kind === 'schedule');
+  const all = [...S.pool, ...S.sections.filter((x) => x.kind === 'schedule').flatMap((x) => x.terms.flatMap((t) => t.weeks.flatMap((w) => w.readings || [])))];
+  for (const r of all) { have.add(key(r)); if (r.doi) have.add(r.doi.toLowerCase()); }
+  const add = l.filter((r) => { const k = key(r), d = r.doi?.toLowerCase(); if (have.has(k) || (d && have.has(d))) return false; have.add(k); if (d) have.add(d); return true; }), n = l.length - add.length;
+  const shelf = file.name.replace(/\.\w+$/, '');
+  S.pool.unshift(...add.map((r) => ({ ...r, id: rid('r'), shelf })));
+  memo.set('sandbox', true); if (webOpen) setWeb(false);
+  if (sched && cur !== sched.id) { cur = sched.id; memo.set('section', cur); } if (view === 'page') setView('both');
+  const same = n ? ` ${n} ${n === 1 ? 'was' : 'were'} already here.` : '';
+  if (add.length) changed({ toast: `${add.length} reading${add.length === 1 ? '' : 's'} added to the sandbox.${same}`, undo: true }); else { drawAll(); toast(`Nothing new.${same}`); }
 }
 function toggleSandbox() {
   const sched = S.sections.find((x) => x.kind === 'schedule');
@@ -262,14 +339,17 @@ policyDrops($('#edPane'));
 // ---- sharing -----------------------------------------------------------------------------------
 // One assignment on its own.
 const AS = [
-  ['moodle', 'Copy for Moodle (eClass)', 'To paste into an activity’s description'],
+  ['moodle', 'Copy for Moodle', 'To paste into an activity’s description'],
   ['code', 'Copy the HTML code', 'For Moodle’s source view'],
   ['bare', 'Copy without the images, and download them', 'To put in Moodle one by one'],
   ['file', 'Moodle file (.html)', 'To upload as a File'],
   ['pdf', 'PDF', 'By way of the print window'],
   ['html', 'Web page (.html)', 'For any other course site'],
 ];
+// ("Moodle (eClass)" at York, or where the course's website is on it)
+const moodleName = () => (atYork(S) || lmsOf(S.offering.website) === 'eClass' ? 'Moodle (eClass)' : 'Moodle');
 async function shareAssignment(x, as) {
+  try { await imagesReady(); } catch (e) { toast(e.message, 9000); return; }
   if (as === 'moodle') toast(await copyForMoodle(x)
     ? 'Copied. In Moodle, click in the editor where it goes (for example, an Assignment’s Description) and paste. The title isn’t included: Moodle shows the activity’s name.'
     : 'Couldn’t copy here. Try the Moodle file instead.', 9000);
@@ -295,7 +375,7 @@ function askAssignment(as, id = cur) {
   const on = l.find((x) => x.id === id) || l[0], ways = AS.filter(([k]) => k !== 'bare' || l.some(hasImages));
   dialog(`<h2 id="dlgH">Share an assignment</h2>
     <label class="fld"><span>Assignment</span><select id="shWhich">${l.map((x) => `<option value="${esc(x.id)}" ${x === on ? 'selected' : ''}>${esc(plain(x.title) || 'Untitled')}</option>`).join('')}</select></label>
-    <fieldset class="ways1"><legend>As</legend>${ways.map(([k, t, sub]) => `<label class="wchk"><input type="radio" name="shAs" value="${k}" ${k === as ? 'checked' : ''}><span>${t}<small>${sub}</small></span></label>`).join('')}</fieldset>
+    <fieldset class="ways1"><legend>As</legend>${ways.map(([k, t, sub]) => `<label class="wchk"><input type="radio" name="shAs" value="${k}" ${k === as ? 'checked' : ''}><span>${t.replace(/^Copy for Moodle$/, 'Copy for ' + moodleName())}<small>${sub}</small></span></label>`).join('')}</fieldset>
     <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b pri" data-x="yes">Share</button></div>`, (r) => {
     if (r === 'yes') shareAssignment(l.find((x) => x.id === $('#shWhich').value), $('#sheet [name="shAs"]:checked').value);
   });
@@ -305,14 +385,14 @@ $('#shareBtn').addEventListener('click', () => {
   menu($('#shareBtn'), $('#shareMenu'), [...(n ? [{ k: 'left', label: `${n} thing${n === 1 ? '' : 's'} left to fill in`, sub: 'Show them' }, '-'] : []),
     { head: 'The whole syllabus' }, { k: 'print', label: 'Print or save as PDF', sub: /Mac/.test(navigator.platform) ? '⌘P' : 'Ctrl-P' },
     ...(snap ? [] : [{ k: 'web', label: 'Website…', sub: webBehind ? 'Changes not yet published' : 'A page for the course, with its schedule and readings' }]),
-    '-', { head: 'One assignment' }, { k: 'as:moodle', label: 'Copy for Moodle (eClass)…' }, { k: 'as:pdf', label: 'PDF…' }, { k: 'as:html', label: 'Web page (.html)…' },
+    '-', { head: 'One assignment' }, { k: 'as:moodle', label: `Copy for ${moodleName()}…` }, { k: 'as:pdf', label: 'PDF…' }, { k: 'as:html', label: 'Web page (.html)…' },
     ...(snap ? [] : ['-', { k: 'json', label: 'Download the course file', sub: 'Every year of it, to back up or give a colleague' }])],
   (k) => {
     if (k === 'left') { leftOpen = true; memo.set('leftOpen', true); drawLeft(); ($('#left [data-left]') || $('#left button')).focus(); }
-    if (k === 'print') window.print();
+    if (k === 'print') printNow();
     if (k === 'web') setWeb(true);
     if (k.startsWith('as:')) askAssignment(k.slice(3));
-    if (k === 'json') download(D, fileName(D).replace(/\.syllabus\.json$/, '.json'));
+    if (k === 'json') imagesReady().catch((e) => toast(e.message + ' The file has the rest.', 9000)).then(() => download(D, fileName(D).replace(/\.syllabus\.json$/, '.json')));
   });
 });
 
@@ -341,18 +421,19 @@ function conflict(e) {
   dialog(`<h2 id="dlgH">Changed somewhere else</h2><p>${esc(e.message)} Which copy should Syllabus keep?</p>
     <div class="dlgb"><button class="b" data-x="theirs">Use the copy in Drive</button><button class="b pri" data-x="mine">Keep mine</button></div>`, (x) => {
     if (x === 'mine') saveNow(true);
-    if (x === 'theirs') { D = docFrom(e.theirs); S = viewOf(D); snap = null; resetUndo(); dirty = false; drawAll(); saveNow(true); }
+    if (x === 'theirs') { D = docFrom(e.theirs); S = viewOf(D); snap = null; resetUndo(); dirty = false; drawAll(); getImages(); saveNow(true); }
   });
 }
 
 // ---- a small dialog --------------------------------------------------------------------------
-function dialog(html, onPick) {
+// ok(x, d): whether it may close with x.
+function dialog(html, onPick, ok) {
   const bg = $('#sheet'), d = bg.querySelector('.dlg'), back = document.activeElement;
   d.innerHTML = html; bg.hidden = false;
   (d.querySelector('.pri') || d.querySelector('button'))?.focus();
   const close = (x) => { bg.hidden = true; d.onclick = null; document.removeEventListener('keydown', key, true); back?.focus?.(); onPick?.(x); };
   const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } };
-  d.onclick = (e) => { const b = e.target.closest('[data-x]'); if (b) close(b.dataset.x); };
+  d.onclick = (e) => { const b = e.target.closest('[data-x]'); if (b && (!ok || ok(b.dataset.x, d))) close(b.dataset.x); };
   document.addEventListener('keydown', key, true);
 }
 
@@ -395,7 +476,7 @@ function phone() {
     S, D, changed, toast, undo, canUndo: !snap && past.length > 0, listed, readOnly: !!snap, welcome, at: S ? `${trial ? 'example' : box.id} ${D.at.o} ${D.at.v || ''} ${snap?.id || ''}` : '',
     account: box.kind === 'drive' ? (auth.email || 'Google') : '', site: S?.offering.site?.gh?.published?.url || '', behind: webBehind,
     fine: (id) => { const y = whatsLeft(S, over, lib).find((z) => z.id === id); if (y) { setFine(S, y, true); changed({ soft: true, toast: 'Not listed any more.', undo: true }); } },
-    print: () => window.print(), shareOne: () => askAssignment('moodle'), start: openWelcome, acct: account,
+    print: printNow, shareOne: () => askAssignment('moodle'), start: openWelcome, acct: account,
     async courses() {
       let files = []; try { files = await box.list(); } catch (e) { toast('Couldn’t list your courses: ' + e.message); }
       const off = offeringOf(D), to = (o, v) => () => { snap = null; D.at = { o, v }; refresh({ undo: false }); };
@@ -425,13 +506,14 @@ async function drawPages() {
   await document.fonts.ready;
   if (!S) return;
   const top = $('#pagesWrap').scrollTop, was = over;
+  $('#layoutSel').value = S.options.layout || ''; $('#layoutSel').disabled = !!snap;
   const r = render(S, $('#pages')); room = roomLeft();
   const ex = drawPages.ex = snap ? null : withExamples(S);   // (measured without the examples)
   if (ex) { render(ex.s, $('#pages')); markExamples(ex); }
   over = r.over ? Math.max(1, Math.round(r.over / 15)) : 0;
   fitZoom(); $('#pagesWrap').scrollTop = top;
   markCurrent();
-  $('#status').innerHTML = `${r.pages} page${r.pages === 1 ? '' : 's'} · ${over ? `<span class="warn">page 1 runs over by about ${over} line${over === 1 ? '' : 's'}</span>` : 'page 1 fits'}${ex ? ' · grey text is an example, not printed' : ''}`;
+  $('#status').innerHTML = `${r.pages} page${r.pages === 1 ? '' : 's'}${S.options.layout === 'classic' ? '' : over ? ` · <span class="warn">page 1 runs over by about ${over} line${over === 1 ? '' : 's'}</span>` : ' · page 1 fits'}${ex ? ' · grey text is an example, not printed' : ''}`;
   crumbs(); drawLeft(); if (!$('#libPane').hidden) drawLibPane();
   if (small.matches && was !== over) phone();   // (What’s left says when page 1 runs over)
 }
@@ -655,13 +737,14 @@ $('#pages').addEventListener('click', (e) => {
 });
 
 // adding a section
+const scaleFor = (name) => { const k = uniOf(name), mine = lib?.uni; return (mine?.scale && (!name || mine.name === name) ? mine.scale : k?.scale ? scaleRows(k.scale) : []).map((r) => [...r]); };
 const NEW = {
   text: ['Text', 'A heading and a paragraph', () => ({ kind: 'text', title: 'Text', text: '' })],
   list: ['List', 'Such as learning objectives', () => ({ kind: 'list', title: 'Learning objectives', items: [''] })],
   policies: ['Policies', 'Each with a title', () => ({ kind: 'policies', title: 'Course policies', items: [] })],
   assignments: ['Assignment table', 'Names, due dates and weights', () => ({ kind: 'assignments', title: 'Assignments', note: '', groups: [{ name: '', weight: '', items: [] }] })],
   schedule: ['Schedule', 'Weeks, topics and readings', () => ({ kind: 'schedule', title: 'Tentative schedule', lede: '', terms: [{ name: 'Fall Term', weeks: [] }] })],
-  scale: ['Grading scale', 'York’s, to change as you like', () => ({ kind: 'scale', title: 'Grading scale', text: '', rows: YORK_SCALE.map((r) => [...r]) })],
+  scale: ['Grading scale', 'Your university’s, or a common one to change', () => ({ kind: 'scale', title: 'Grading scale', text: '', rows: scaleFor(S?.course.institution) })],
   assignment: ['Assignment instructions', 'The full text of one assignment', () => ({ kind: 'assignment', title: 'New assignment', blocks: [{ t: 'p', text: '' }] })],
   details: ['Text with headings', 'Longer, with lists, tables and images', () => ({ kind: 'details', title: 'More information', blocks: [{ t: 'p', text: '' }] })],
 };
@@ -687,20 +770,42 @@ $('#addSecBtn').addEventListener('click', () => menu($('#addSecBtn'), $('#addSec
 
 // ---- syllabi: open, import, blank, delete ---------------------------------------------------
 const THIS_TERM = () => { const d = new Date(), m = d.getMonth(), y = d.getFullYear(); return m > 9 ? `Winter ${y + 1}` : m < 2 ? `Winter ${y}` : `Fall ${y}`; };
-function blankSyllabus({ code = '', title = '', term = THIS_TERM() } = {}) {
+function blankSyllabus({ code = '', title = '', term = THIS_TERM(), uni = '' } = {}) {
   const y = +(/\d{4}/.exec(term)?.[0] || new Date().getFullYear()), fullYear = /full|year|\d{4}\s*-\s*\d/i.test(term), season = /winter|spring|summer|fall/i.exec(term)?.[0];
   const names = fullYear ? ['Fall Term', 'Winter Term'] : [season ? `${season[0].toUpperCase()}${season.slice(1).toLowerCase()} Term` : ''];
-  return normalize({ v: 1, dated: new Date().toISOString().slice(0, 10), course: { code, title, institution: 'York University' },
-    offering: { term, startYear: y, fullYear, website: '', instructor: { name: '', email: '', office: '' }, meetings: { time: '', room: '' } },
+  return normalize({ v: 1, dated: todayIso(), course: { code, title, institution: uni },
+    offering: { term, startYear: y, fullYear, website: '', instructor: { name: '', email: '', office: '' }, meetings: { time: '', room: '' }, ...uniSite(uni) },
     sections: [{ id: 'header', kind: 'header', title: 'Header' }, { id: 'description', kind: 'text', title: 'Course description', text: '' },
-      { id: 'objectives', kind: 'list', title: 'Learning objectives', items: [''] }, NEW.assignments[2](), NEW.policies[2](), { ...NEW.schedule[2](), terms: names.map((name) => ({ name, weeks: [] })) }, NEW.scale[2]()]
+      { id: 'objectives', kind: 'list', title: 'Learning objectives', items: [''] }, NEW.assignments[2](), NEW.policies[2](), { ...NEW.schedule[2](), terms: names.map((name) => ({ name, weeks: [] })) }, { ...NEW.scale[2](), rows: scaleFor(uni) }]
       .map((x) => ({ id: x.id || x.kind, ...x })),
     options: { schedule: { weeks: 'term', print: DEFAULT_PRINT.map((p) => ({ ...p })) } } });
+}
+// (a library address of your own, for the course's website)
+const uniSite = (name) => (lib?.uni?.proxy && lib.uni.name === name && lib.uni.proxy !== uniOf(name)?.proxy ? { site: { proxy: lib.uni.proxy } } : {});
+// Your university: the setting, else the one in the newest course (and none on a first visit).
+async function myUni() {
+  try { lib = fixLib(await box.library()); } catch { /* without it */ }
+  if (lib) lib.uni = fixUni(lib.uni) || undefined;
+  if (lib?.uni) return lib.uni.name;
+  try { const f = (await box.list())[0]; return f ? (await box.peek(f.id)).course?.institution || '' : ''; } catch { return ''; }
+}
+async function saveUni(uni) {
+  try { lib = fixLib(await box.saveLibrary((l) => Object.assign(fixLib(l), { uni: fixUni(uni) }))); return true; } catch (e) { toast('Couldn’t save your university: ' + e.message, 8000); return false; }
+}
+async function askUni() {
+  await myUni(); const mine = S?.sections.find((x) => x.kind === 'scale')?.rows, had = lib?.uni || (S?.course.institution && !trial ? fixUni({ name: S.course.institution }) : null);
+  let read = null;
+  dialog(uniHtml(had, mine), async (x) => { if (x === 'ok' && await saveUni(read().uni)) { toast('Saved. New syllabi start with it.'); if (!started()) drawWelcome(); } }, (x, d) => {
+    if (x !== 'ok') return true; const r = read(); if (r.uni) return true;
+    const e = d.querySelector('.dlgerr'); e.textContent = r.say; e.hidden = false; r.at.focus(); return false;
+  });
+  read = wireUni($('#sheet .dlg'), had, mine);
 }
 const savedOk = () => savedText(box.kind === 'drive' ? 'Saved in Drive' : 'Saved in this browser', 'ok');
 // A syllabus just imported or started: a course of its own, or another offering of a course
 // already here (same code).
 async function adopt(s, msg) {
+  clearTimeout(autoT); if (autoRun) await autoRun;
   if (dirty) await saveNow();
   let files = [];
   try { files = await box.list(); } catch { /* just a new course */ }
@@ -730,19 +835,24 @@ async function adopt(s, msg) {
 async function openFile(file) {
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    let s;
+    let s, kept = false;   // (kept: a file of Syllabus's own, with nothing to review)
+    if (/\.(bib|ris)$/i.test(file.name)) return importReadings(file);
     if (/\.tex$/i.test(file.name)) s = importTex(new TextDecoder().decode(bytes));
     else if (/\.json$/i.test(file.name) || bytes[0] === 0x7b) {
-      const j = JSON.parse(new TextDecoder().decode(bytes));
+      const j = JSON.parse(new TextDecoder().decode(bytes)); kept = true;
+      if (Array.isArray(j) || (Array.isArray(j.items) && !j.sections)) return importReadings(file);
       s = j.v === 2 ? viewOf(docFrom(j)) : normalize(j);
       if (j.v === 2) { if (dirty) await saveNow(); D = docFrom(j); S = viewOf(D); snap = null; cur = 'header'; welcome = trial = false; resetUndo(); const r = await box.create(D); where = r.where; savedOk(); drawAll(); toast(`Opened ${file.name}: ${D.offerings.length} offering${D.offerings.length === 1 ? '' : 's'}.`); return; }
     } else s = await importDocx(bytes);
     if (!s.course || !s.sections) throw new Error('not a syllabus');
-    const weeks = (s.sections.find((x) => x.kind === 'schedule')?.terms || []).reduce((a, t) => a + t.weeks.length, 0);
-    await adopt(s, `Imported ${file.name}: ${s.sections.length} sections${weeks ? `, ${weeks} weeks` : ''}.`);
+    if (!s.course.institution) s.course.institution = await myUni(); else if (!lib) await myUni();
+    const site = uniSite(s.course.institution).site; if (site && !kept) s.offering.site ??= site;
+    if (!await adopt(s, kept ? `Opened ${file.name}.` : '') || kept) return;
+    dialog(reviewHtml(S, file.name), (x) => { if (x?.startsWith('go:')) { const id = x.slice(3); if (S.sections.some((y) => y.id === id)) { if (!small.matches) choose(id); } } });
   } catch (err) { console.error(err); toast(`Couldn’t read ${file.name}: ${err.message}`); }
 }
 async function openId(id) {
+  clearTimeout(autoT); if (autoRun) await autoRun;   // (what it published is kept in the file that's open)
   if (dirty) await saveNow();
   let old = false;
   try { const r = await box.open(id); old = r && r.s.v !== 2; D = r ? docFrom(r.s) : null; S = D ? viewOf(D) : null; where = r?.where || ''; }
@@ -750,7 +860,7 @@ async function openId(id) {
   snap = null; welcome = trial = false;
   if (old) setTimeout(saveSoon, 0);   // a stage-2 file: saved as a course file (and renamed)
   if (S && !S.sections.some((x) => x.id === cur)) cur = 'header';
-  resetUndo(); savedText(S ? (box.kind === 'drive' ? 'In Drive' : 'In this browser') : ''); drawAll();
+  resetUndo(); savedText(S ? (box.kind === 'drive' ? 'In Drive' : 'In this browser') : ''); drawAll(); getImages();
 }
 const pick = () => $('#fileIn').click();
 // ---- the first page: no syllabus yet, or "New syllabus…" ---------------------------------------
@@ -760,9 +870,10 @@ async function drawWelcome() {
   $('#empty').innerHTML = `${back ? `<button class="lnk back" data-w1="back">← Back to ${esc(S.course.code || S.course.title || 'your syllabus')}</button>` : ''}<h1 tabindex="-1">Start a syllabus</h1>
     <p class="lead">Write it once: Syllabus lays out the pages, keeps the dates straight, and makes the PDF, the course website and next year’s version.</p>
     <div class="ways"><section class="way"><h2>Bring in one you have</h2><p>It’s split into sections you can edit. The original isn’t changed.</p><div class="dz"><button class="b pri" data-w1="import">Choose a file…</button><span class="note">or drop it here: Word (.docx), LaTeX (.tex) or a Syllabus file</span></div></section>
-    <form class="way" id="newForm"><h2>Start a new one</h2><p>Leave out what you don’t know yet.</p><div class="g2"><label class="fld"><span>Course code</span><input id="nwCode" placeholder="PHIL 1000" autocomplete="off"></label><label class="fld"><span>Title</span><input id="nwTitle" placeholder="Introduction to Philosophy" autocomplete="off"></label></div><label class="fld"><span>Term</span><input id="nwTerm" value="${esc(THIS_TERM())}" autocomplete="off"></label><button class="b pri">Start</button></form></div>
+    <form class="way" id="newForm"><h2>Start a new one</h2><p>Leave out what you don’t know yet.</p><div class="g2"><label class="fld"><span>Course code</span><input id="nwCode" placeholder="PHIL 1000" autocomplete="off"></label><label class="fld"><span>Title</span><input id="nwTitle" placeholder="Introduction to Philosophy" autocomplete="off"></label></div><div class="g2"><label class="fld"><span>Term</span><input id="nwTerm" value="${esc(THIS_TERM())}" autocomplete="off"></label><label class="fld"><span>University</span><input id="nwUni" list="uniList" autocomplete="off"></label></div><button class="b pri">Start</button></form></div>
     <h2 class="oh">Or open</h2><div class="yours"><button data-w1="example"><b>An example</b><span>A made-up course, to look around and try things in</span></button></div>
-    <p class="note where">${inDrive ? `Kept in your Google Drive, in “${APP_FOLDER}”.` : 'Kept in this browser. <button class="lnk" data-w1="signin">Sign in with Google</button> to keep your syllabi in your Drive, on any computer.'}</p>`;
+    <p class="note where">${inDrive ? `Kept in your Google Drive, in “${APP_FOLDER}”.` : 'Kept in this browser. <button class="lnk" data-w1="signin">Sign in with Google</button> to keep your syllabi in your Drive, on any computer.'} <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>`;
+  myUni().then((n) => { const i = $('#nwUni'); if (i && !i.value && n && !/^an example$/i.test(n)) i.value = n; });
   let files = []; try { files = await box.list(); } catch { /* the bar says what's wrong */ }
   if (started() || $('#empty [data-w1^="open:"]')) return;
   $('#empty .yours')?.insertAdjacentHTML('afterbegin', files.map((f) => `<button data-w1="open:${esc(f.id)}"><b>${esc(f.name)}</b><span class="r">${esc(when(f.modified))}</span></button>`).join(''));
@@ -777,7 +888,8 @@ $('#empty').addEventListener('click', (e) => {
 });
 $('#empty').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const v = (id) => $(id).value.trim(), f = { code: v('#nwCode'), title: v('#nwTitle'), term: v('#nwTerm') || undefined };
+  const v = (id) => $(id).value.trim(), f = { code: v('#nwCode'), title: v('#nwTitle'), term: v('#nwTerm') || undefined, uni: uniOf(v('#nwUni'))?.name || v('#nwUni') };
+  if (f.uni && !lib?.uni) await saveUni({ name: f.uni });
   if (await adopt(blankSyllabus(f))) $(`#edPane [data-p="${!f.code ? 'course.code' : !f.title ? 'course.title' : 'offering.instructor.name'}"]`)?.focus();
 });
 function leaveWelcome() { welcome = false; drawAll(); $(small.matches ? '#phTop button' : '#openBtn').focus(); }
@@ -786,6 +898,7 @@ async function openExample() {
   if (dirty) await saveNow();
   D = docFrom(exampleSyllabus()); S = viewOf(D); D.pool = S.pool = exampleSyllabus().pool; snap = null; cur = 'header'; welcome = false; trial = true;
   resetUndo(); savedText(''); drawAll();
+  if (!memo.get('toured') && !small.matches) { memo.set('toured', true); toast('New here? The tour takes a minute.', 15000, [{ label: 'Take the tour', run: () => startTour({ setView }) }]); }
 }
 $('#fileIn').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); });
 $('#openBtn').addEventListener('click', async () => {
@@ -796,11 +909,12 @@ $('#openBtn').addEventListener('click', async () => {
   menu($('#openBtn'), m, [{ head: box.kind === 'drive' ? `Courses in Drive › ${APP_FOLDER}` : 'Courses in this browser' },
     ...files.map((f) => ({ k: 'open:' + f.id, label: f.name, on: f.id === box.id && !!S && !trial })),
     ...(files.length ? [] : [{ head: 'None yet' }]), '-',
-    { k: 'new', label: 'New syllabus…', sub: 'Import one, or start from blank' },
+    { k: 'new', label: 'New syllabus…', sub: 'Import one, or start from blank' }, { k: 'uni', label: 'Your university…', sub: lib?.uni?.name || 'Its grading scale and library, for new syllabi' },
     ...(D && !trial && !welcome ? ['-', { k: 'delete', label: 'Delete this course…', danger: true }] : [])],
   async (k) => {
     if (k.startsWith('open:')) openId(k.slice(5));
     if (k === 'new') openWelcome();
+    if (k === 'uni') askUni();
     if (k === 'delete') dialog(`<h2 id="dlgH">Delete ${esc(fileName(D).replace(/\.syllabus\.json$/, ''))}?</h2><p>All ${D.offerings.length} of its offerings, with their versions and kept copies. ${box.kind === 'drive' ? 'It goes to Drive’s trash, where you can still restore it for 30 days.' : 'It’s removed from this browser and can’t be brought back. To keep a copy, download the course file first (Share).'}</p>
       <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, async (x) => {
       if (x !== 'yes') return;
@@ -931,18 +1045,21 @@ function account() {
 $('#viewSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { setView(b.dataset.v); markCurrent(); } });
 $('#zoomSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-z]'); if (!b) return; zoom = b.dataset.z === 'fit' ? 'fit' : +b.dataset.z; memo.set('zoom', zoom); fitZoom(); });
 $('#undoBtn').addEventListener('click', () => undo());
+$('#uniList').innerHTML = uniOptions();
+$('#layoutSel').innerHTML = LAYOUTS.map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+$('#layoutSel').addEventListener('change', (e) => { if (snap) return; if (e.target.value) S.options.layout = e.target.value; else delete S.options.layout; changed({ soft: true }); });
 // ---- help ------------------------------------------------------------------------------------
 let helpOpen = false;
 function help() {
   $('#help').hidden = !helpOpen; $('#helpBtn').setAttribute('aria-expanded', String(helpOpen));
-  if (helpOpen) drawHelp($('#help'), { has: (k) => started() && !snap && S.sections.some((x) => x.kind === k), close: () => setHelp(false),
+  if (helpOpen) drawHelp($('#help'), { york: !!S && offerYork(S) && (atYork(S) || !lib?.uni || uniOf(lib.uni.name)?.scale === 'york'), linden: lindenCan(), tour: started() && !small.matches ? () => { if (webOpen) setWeb(false); startTour({ setView }); } : null, has: (k) => started() && !snap && S.sections.some((x) => x.kind === k), close: () => setHelp(false),
     go: (k) => { if (webOpen) setWeb(false); if (view === 'page') setView('both'); choose(S.sections.find((x) => x.kind === k).id); } });
 }
 function setHelp(v) { helpOpen = v; help(); (v ? $('#help [data-h="x"]') : $('#helpBtn')).focus(); }
 $('#helpBtn').addEventListener('click', () => setHelp(!helpOpen));
 window.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
-  if (mod && e.key === 'p') { e.preventDefault(); if (started()) window.print(); }
+  if (mod && e.key === 'p') { e.preventDefault(); if (started()) printNow(); }
   if (e.key === 'Escape' && welcome && S && !helpOpen && $('#sheet').hidden && !document.querySelector('.menu:not([hidden])')) { leaveWelcome(); return; }
   if (mod && e.key.toLowerCase() === 'z' && started()) {
     // In a field, the field's own undo first (Shift-⌘Z: redo); outside one, Syllabus's.

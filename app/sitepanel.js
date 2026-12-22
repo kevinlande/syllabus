@@ -1,14 +1,18 @@
 // The Website panel: the website's settings beside a preview of it (site.js), and the site as
 // a .zip to upload to any web host. (Publishing to GitHub Pages: stage 2, docs/website-plan.md.)
 //
-// drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, readOnly }
+// drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, ready() (its images are here), record(f) (a change that isn't an undo step), onStatus }
+// publishNow(S, ctx, token, say) publishes without the panel, for "Update it by itself" (main.js).
 
-import { esc, plain } from './model.js?v=2026-12-21.08';
-import { buildSite, siteOptions, defaultFolder, SITE_CSS, SITE_JS, YORK_PROXY } from './site.js?v=2026-12-21.08';
-import { zip } from './zip.js?v=2026-12-21.08';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-21.08';
-import { store as memo } from './google.js?v=2026-12-21.08';
-import { imageOf, bytesOf } from './images.js?v=2026-12-21.08';
+import { esc, plain } from './model.js?v=2026-12-21.09';
+import { buildSite, siteOptions, defaultFolder, printStamp, SITE_CSS, SITE_JS } from './site.js?v=2026-12-21.09';
+import { readTimes, sayTimes } from './ics.js?v=2026-12-21.09';
+import { freeCopies } from './lookup.js?v=2026-12-21.09';
+import { uniOf } from './university.js?v=2026-12-21.09';
+import { zip } from './zip.js?v=2026-12-21.09';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-21.09';
+import { store as memo } from './google.js?v=2026-12-21.09';
+import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-21.09';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)
@@ -18,12 +22,34 @@ const ghOf = (S) => { const o = siteOptions(S); return { ...o.gh, folder: o.gh.f
 export function websiteBehind(S, lookup) { const o = siteOptions(S); if (!o.gh.published) return null; return siteHash(buildSite(S, { lookup }).files) !== o.gh.published.hash; }
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 
+// The syllabus as a website, on GitHub. say(text): what's going on. -> { same, first }
+export async function publishNow(S, ctx, token, say = () => {}) {
+  const o = siteOptions(S), gh = ghOf(S);
+  if (!repoOk(gh.repo)) throw Object.assign(new Error('Give the repository as owner/name, for example you/teaching.'), { at: '[data-w="gh.repo"]' });
+  if (!token) throw Object.assign(new Error('Paste a GitHub token first (see “How to make a token”).'), { at: '#wTok' });
+  await ctx.ready?.();
+  say('Checking the repository…');
+  const r = await checkRepo(token, gh.repo);
+  if (!r.exists) { const e = new Error(`There’s no repository ${gh.repo} that this token can see.`); e.act = ['create', `Create ${gh.repo}`]; throw e; }
+  if (r.private) throw new Error(`${gh.repo} is private. GitHub Pages serves private repositories only on paid plans: make it public in its Settings on GitHub, or choose another.`);
+  if (!r.pages || (gh.domain.trim() && r.pages.cname !== gh.domain.trim())) { say(r.pages ? 'Setting its address…' : 'Turning on GitHub Pages…'); await setupPages(token, gh.repo, r.branch, gh.domain, undefined); }
+  say('Publishing…');
+  const { files } = buildSite(S, { lookup: ctx.lookup });
+  const res = await publishSite({ token, gh, files, title: [S.course.code, S.offering.term].filter(Boolean).join(' ') || 'Course website' });
+  ctx.record(() => { o.gh.published = res.published; });
+  return { same: res.same, first: !r.pages };
+}
+// The readings on the website that a free copy could be looked up for, with their DOIs.
+const withDoi = (S, lookup) => S.sections.filter((x) => x.kind === 'schedule' && !x.hidden).flatMap((x) => x.terms.flatMap((t) => t.weeks.flatMap((w) => w.readings || []))).filter((r) => !r.hidden && r.a && r.t)
+  .map((r) => ({ r, doi: r.doi || String((r.key && lookup?.(r.key)?.f?.doi) || '').replace(/[{}]/g, '').trim() }));
+const kb = (n) => (n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1000)) + ' KB');
+
 const chk = (key, label, on, hint, dis) => `<label class="wchk"><input type="checkbox" data-w="${key}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''}><span>${label}${hint ? `<small>${hint}</small>` : ''}</span></label>`;
 
 export function drawWebsite(host, ctx) {
   const { S } = ctx, o = siteOptions(S);
   if (!asOf) asOf = firstClassOnOrAfter(S, todayIso()) ? todayIso() : firstClass(S) || todayIso();
-  const code = S.course.code || S.course.title || 'Course';
+  const code = S.course.code || S.course.title || 'Course', times = readTimes(S.offering.meetings?.time);
   host.innerHTML = `<div class="wopts">
     <div class="whead"><h2>Website</h2><button type="button" class="b sm" data-wact="close">Back to the syllabus</button></div>
     <p class="wlead">A course website made from this syllabus. It changes only when you publish it (or download it) again.</p>
@@ -35,7 +61,7 @@ export function drawWebsite(host, ctx) {
         <label class="wfld">Folder<input data-w="gh.folder" value="${esc(o.gh.folder)}" placeholder="${esc(defaultFolder(S))}" autocomplete="off" spellcheck="false"></label>
         ${chk('gh.newest', `Also at <b>${esc(ghOf(S).folder.split('/').slice(0, -1).join('/') || '…')}/</b>`, o.gh.newest, 'Goes to the newest year. Past years stay up at their own folders.')}
         <label class="wfld">Your own address <span class="faint">(optional)</span><input data-w="gh.domain" value="${esc(o.gh.domain)}" placeholder="teaching.example.com" autocomplete="off" spellcheck="false"></label>
-        <p class="whint" id="wDns" ${o.gh.domain.trim() ? '' : 'hidden'}>Set up once at your domain’s DNS (for kevinlande.com, in DreamHost’s panel):<code class="wdns" id="wDnsRec"></code>GitHub adds HTTPS once the address answers, which can take an hour.</p>
+        <p class="whint" id="wDns" ${o.gh.domain.trim() ? '' : 'hidden'}>Set up once at your domain’s DNS (where you bought or host the domain):<code class="wdns" id="wDnsRec"></code>GitHub adds HTTPS once the address answers, which can take an hour.</p>
         <label class="wfld">GitHub token<input type="password" id="wTok" value="${esc(memo.get('ghToken', ''))}" placeholder="github_pat_…" autocomplete="off" spellcheck="false"></label>
         <p class="whint">Kept in this browser only: never in the syllabus, on Drive or on the website. <button type="button" class="linkish" data-wact="forget" ${memo.get('ghToken', '') ? '' : 'hidden'}>Forget it</button></p>
         <details class="whelp"><summary>How to make a token</summary>
@@ -44,6 +70,7 @@ export function drawWebsite(host, ctx) {
           <li>Repository access: <b>Only select repositories</b>, the repository above. (To let Syllabus create the repository, choose <b>All repositories</b> for now.)</li>
           <li>Permissions › Repository: <b>Contents</b> and <b>Pages</b>: Read and write. To create the repository here, also <b>Administration</b>: Read and write.</li>
           <li>Generate it, copy it, and paste it above.</li></ol></details>
+        ${chk('auto', 'Update it by itself', o.auto, 'A minute after you stop editing, while Syllabus is open in this browser. Off: only when you click Publish changes')}
       </div>
     </fieldset>
     <fieldset class="wgrp"><legend>Pages</legend>
@@ -52,6 +79,7 @@ export function drawWebsite(host, ctx) {
       ${chk('pages.readings', 'Readings', o.pages.readings, 'Every reading in full, with its links')}
       ${chk('pages.assignments', 'Assignments', o.pages.assignments, 'One page each, the weights and the grading scale')}
       ${chk('pages.policies', 'Policies', o.pages.policies)}
+      ${chk('pages.calendar', 'Calendar', o.pages.calendar, times ? `Classes (${sayTimes(times)}) and due dates, for students’ own calendars` : 'Due dates and classes, for students’ own calendars. Classes are all-day: no single start and end time was found under Meetings')}
     </fieldset>
     <fieldset class="wgrp"><legend>Home page</legend>
       <label class="wfld">Site title<input data-w="title" value="${esc(o.title)}" placeholder="${esc(S.course.title || code)}"></label>
@@ -62,8 +90,15 @@ export function drawWebsite(host, ctx) {
     <fieldset class="wgrp"><legend>Readings</legend>
       ${chk('links.doi', 'Publisher link (DOI)', o.links.doi)}
       ${chk('links.lib', 'Library link', o.links.lib, 'Through the library’s sign-in, for reading off campus')}
-      <label class="wfld" ${o.links.lib ? '' : 'hidden'}>Library sign-in address<input data-w="proxy" value="${esc(o.proxy)}" placeholder="${YORK_PROXY}"></label>
-      <p class="wnever">Never on the website: hidden sections and readings, your notes on readings, the readings sandbox and other versions. No PDFs are uploaded.</p>
+      <label class="wfld" ${o.links.lib ? '' : 'hidden'}>Library sign-in address<input data-w="proxy" value="${esc(o.proxy ?? uniOf(S.course.institution)?.proxy ?? '')}" placeholder="https://ezproxy.library.example.edu/login?url="></label>
+      ${chk('links.oa', 'Free copy', o.links.oa, 'A legal open copy, where there is one')}
+      <div id="wFree"></div>
+      ${chk('links.file', 'All the readings as a file', o.links.file, 'For Zotero, Mendeley, EndNote (.ris) and BibTeX (.bib)')}
+      <p class="whint">A link of your own to one reading, to your course’s eClass or Canvas page, or a shared Drive file, for example, goes in its Details in the schedule.</p>
+      <p class="wnever">Never on the website: hidden sections and readings, your notes on readings, the readings sandbox and other versions. No PDFs of readings are uploaded.</p>
+    </fieldset>
+    <fieldset class="wgrp"><legend>The syllabus as a PDF</legend>
+      <div id="wPdf"></div><input type="file" id="wPdfIn" accept="application/pdf,.pdf" hidden>
     </fieldset>
     <fieldset class="wgrp"><legend>Search engines</legend>
       ${chk('listed', 'Let search engines list the site', o.listed, 'Off: Google won’t show it, but anyone with its address can open it')}
@@ -112,20 +147,10 @@ export function drawWebsite(host, ctx) {
     busy = ''; drawStat(); ctx.onStatus?.();
   };
   const publish = () => run('Publishing…', async () => {
-    const gh = ghOf(S);
-    if (!repoOk(gh.repo)) { host.querySelector('[data-w="gh.repo"]').focus(); throw new Error('Give the repository as owner/name, for example you/teaching.'); }
-    if (!token()) { host.querySelector('#wTok').focus(); throw new Error('Paste a GitHub token first (see “How to make a token”).'); }
-    busy = 'Checking the repository…'; drawStat();
-    const r = await checkRepo(token(), gh.repo);
-    if (!r.exists) { const e = new Error(`There’s no repository ${gh.repo} that this token can see.`); e.act = ['create', `Create ${gh.repo}`]; throw e; }
-    if (r.private) throw new Error(`${gh.repo} is private. GitHub Pages serves private repositories only on paid plans: make it public in its Settings on GitHub, or choose another.`);
-    if (!r.pages || (gh.domain.trim() && r.pages.cname !== gh.domain.trim())) { busy = r.pages ? 'Setting its address…' : 'Turning on GitHub Pages…'; drawStat(); await setupPages(token(), gh.repo, r.branch, gh.domain, undefined); }
-    busy = 'Publishing…'; drawStat();
-    const { files } = buildSite(S, { lookup: ctx.lookup });
-    const res = await publishSite({ token: token(), gh, files, title: [S.course.code, S.offering.term].filter(Boolean).join(' ') || 'Course website' });
-    o.gh.published = res.published;
-    ctx.changed({ soft: true, quiet: true, key: 'site.published' });
-    msg = { kind: 'ok', text: res.same ? 'Nothing had changed on GitHub.' : `Published. GitHub usually has it live within a minute${r.pages ? '' : ' (the first time, a few minutes)'}.` };
+    let r;
+    try { r = await publishNow(S, ctx, token(), (t) => { busy = t; drawStat(); }); }
+    catch (e) { if (e.at) host.querySelector(e.at)?.focus(); throw e; }
+    msg = { kind: 'ok', text: r.same ? 'Nothing had changed on GitHub.' : `Published. GitHub usually has it live within a minute${r.first ? ' (the first time, a few minutes)' : ''}.` };
   });
   const create = () => run('Creating the repository…', async () => {
     const gh = ghOf(S);
@@ -139,18 +164,49 @@ export function drawWebsite(host, ctx) {
     if (!confirm(`Take the website down? Its ${gh.published.files.length} files are removed from ${gh.repo}/${gh.folder}. Other folders, other years and the rest of the repository stay.`)) return;
     run('Taking it down…', async () => {
       await takeDown({ token: token(), gh });
-      o.gh.published = null;
-      ctx.changed({ soft: true, quiet: true, key: 'site.published' });
+      ctx.record(() => { o.gh.published = null; o.auto = false; }); const a = host.querySelector('[data-w="auto"]'); if (a) a.checked = false;
       msg = { kind: 'ok', text: 'Taken down. GitHub stops serving it within a minute or two.' };
     });
   };
   drawStat();
 
+  // ---- free copies, and the PDF
+  const drawFree = (say = '') => {
+    const l = withDoi(S, ctx.lookup), d = l.filter((x) => x.doi), got = d.filter((x) => x.r.oa?.d === x.doi).length;
+    host.querySelector('#wFree').innerHTML = !o.links.oa ? '' : `<p class="whint" role="status">${say ? esc(say) : got ? `${got} of ${l.length} readings ha${got === 1 ? 's' : 've'} one.` : d.length ? 'Not looked for yet.' : 'None of the readings has a DOI to look one up by.'}${d.length && d.length < l.length ? ` ${l.length - d.length} ha${l.length - d.length === 1 ? 's' : 've'} no DOI to look up.` : ''}</p>
+      ${d.length ? `<button type="button" class="b sm" data-wact="free" title="Looks up only the DOIs, at OpenAlex">Look for free copies</button>` : ''}`;
+  };
+  const free = async (b) => {
+    b.disabled = true; b.textContent = 'Looking…';
+    try {
+      const l = withDoi(S, ctx.lookup).filter((x) => x.doi), got = await freeCopies(l.map((x) => x.doi)); let n = 0;
+      if (!host.contains(b)) return;
+      for (const { r, doi } of l) { const u = got.get(doi.toLowerCase()); if (u) { r.oa = { d: doi, u }; n++; } else delete r.oa; }
+      ctx.changed({ soft: true, quiet: true, key: 'site.free' }); drawFree(`Found free copies of ${n} of ${l.length}.`); refresh(); drawStat();
+    } catch (e) { drawFree(e.message); }
+    host.querySelector('[data-wact="free"]')?.focus();
+  };
+  const drawPdf = (err = '') => {
+    const p = o.pdf, old = p && p.of !== printStamp(S);
+    host.querySelector('#wPdf').innerHTML = `${p ? `<p class="${old ? 'wmsg err' : 'whint'}"><b>${esc(p.name)}</b>, ${kb(p.bytes)}, added ${esc(when(p.at).replace(/\.$/, ""))}. ${old ? 'The syllabus has changed since: print it to PDF again and replace this one.' : 'On the home page, as syllabus.pdf.'}</p>` : '<p class="whint">Students can download the printed syllabus. Save it with Share › Print or save as PDF, then choose that file here.</p>'}
+      ${err ? `<p class="wmsg err" role="alert">${esc(err)}</p>` : ''}<div class="wrow"><button type="button" class="b sm" data-wact="pdf">${p ? 'Replace…' : 'Choose the PDF…'}</button>${p ? '<button type="button" class="b sm" data-wact="nopdf">Remove</button>' : ''}</div>`;
+  };
+  host.querySelector('#wPdfIn').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { const r = await readPdf(f); if (!host.querySelector('#wPdf')) return; o.pdf = { t: 'pdf', img: r.id, name: f.name, bytes: r.bytes, at: new Date().toISOString(), of: printStamp(S) }; ctx.changed({ soft: true, quiet: true, key: 'site.pdf' }); drawPdf(); drawStat(); refresh(); }
+    catch (x) { drawPdf(x.message); }
+    host.querySelector('[data-wact="pdf"]')?.focus();
+  });
+  drawFree(); drawPdf();
+
   const frame = host.querySelector('#wFrame');
   let built = null;
   const show = (path, hash) => {
     built = buildSite(S, { lookup: ctx.lookup });
-    if (!built.files[path] || !path.endsWith('.html')) path = 'index.html';
+    if (built.files[path] && !path.endsWith('.html')) {   // (the calendar, the readings, the PDF: downloaded)
+      const f = built.files[path], a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([typeof f === 'string' ? f : bytesOf(f.b64)])); a.download = path; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); return;
+    }
+    if (!built.files[path]) path = 'index.html';
     at = path;
     const base = (o.where === 'github' && siteUrl(ghOf(S))) || code.toLowerCase().replace(/\s+/g, '') + '/';
     host.querySelector('#wUrl').innerHTML = `<b>${esc(base.replace(/^https:\/\//, ''))}</b>${esc(path === 'index.html' ? '' : path)}`;
@@ -190,6 +246,7 @@ export function drawWebsite(host, ctx) {
     if (el.dataset.w === 'note' && val.trim() && !o.noteDate) { o.noteDate = todayIso(); host.querySelector('[data-w="noteDate"]').value = o.noteDate; }
     if (el.dataset.w === 'links.lib') host.querySelector('[data-w="proxy"]').closest('label').hidden = !val;
     ctx.changed({ soft: true, quiet: true, key: 'site.' + el.dataset.w });
+    if (el.dataset.w === 'links.oa') drawFree();
     if (el.dataset.w === 'gh.domain') host.querySelector('#wDns').hidden = !val.trim();
     if (el.dataset.w === 'gh.folder') { const up = host.querySelector('[data-w="gh.newest"]')?.closest('label')?.querySelector('b'); if (up) up.textContent = (ghOf(S).folder.split('/').slice(0, -1).join('/') || '…') + '/'; }
     if (/^gh\./.test(el.dataset.w)) { msg = null; drawStat(); } else { clearTimeout(drawStat.t); drawStat.t = setTimeout(drawStat, 400); }
@@ -201,7 +258,10 @@ export function drawWebsite(host, ctx) {
     if (d) { device = d.dataset.dev; host.querySelector('.wbrowser').classList.toggle('phone', device === 'phone'); for (const b of host.querySelectorAll('[data-dev]')) b.setAttribute('aria-pressed', String(b === d)); return; }
     const a = e.target.closest('[data-wact]'); if (!a) return;
     if (a.dataset.wact === 'close') ctx.close();
-    if (a.dataset.wact === 'zip') { downloadZip(S, ctx); }
+    if (a.dataset.wact === 'zip') Promise.resolve(ctx.ready?.()).then(() => downloadZip(S, ctx), (err) => ctx.toast(err.message, 8000));
+    if (a.dataset.wact === 'free') free(a);
+    if (a.dataset.wact === 'pdf') host.querySelector('#wPdfIn').click();
+    if (a.dataset.wact === 'nopdf') { delete o.pdf; ctx.changed({ soft: true, quiet: true, key: 'site.pdf' }); drawPdf(); drawStat(); refresh(); host.querySelector('[data-wact="pdf"]').focus(); }
     if (a.dataset.wact === 'publish') publish();
     if (a.dataset.wact === 'create') create();
     if (a.dataset.wact === 'down') down();

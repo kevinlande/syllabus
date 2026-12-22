@@ -3,23 +3,27 @@
 //           then the assignments beside the course policies;
 //   then:   the schedule as a table (Wk | Date | Topic | Readings | Due), its heading row repeated
 //           on each page it runs onto;
+// options.layout: that ('' : two columns), 'compact' (the same, smaller), or 'classic' (one column, each
+// section under its own heading, running on from page to page: nothing has to fit on page 1).
 //   then:   the grading scale and the assignment details, flowing from page to page.
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-21.08';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.08';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-21.08';
-import { figureHtml } from './figure.js?v=2026-12-21.08';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-21.09';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.09';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-21.09';
+import { figureHtml, numbered } from './figure.js?v=2026-12-21.09';
+import { lmsOf } from './university.js?v=2026-12-21.09';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
+export const LAYOUTS = [['', 'Two columns'], ['compact', 'Compact'], ['classic', 'Classic, one column']];
 export function render(s, host) {
   host.innerHTML = '';
-  const pages = [];
+  const pages = [], layout = LAYOUTS.some(([k]) => k === s.options.layout) ? s.options.layout : '';
   let cur = null;
   const newPage = () => {
-    const sheet = h('section', 'sheet fr'), body = h('div', 'sbody'), foot = h('footer', 'sfoot');
+    const sheet = h('section', 'sheet fr' + (layout ? ' ' + layout : '')), body = h('div', 'sbody'), foot = h('footer', 'sfoot');
     sheet.append(body, foot); host.append(sheet);
     cur = { sheet, body }; pages.push(cur);
     return cur;
@@ -70,6 +74,29 @@ export function render(s, host) {
     }
   };
 
+  // The classic layout: every section in order, whatever fits.
+  if (layout === 'classic') {
+    newPage(); const vis = s.sections.filter((x) => !x.hidden); let headed = false;
+    const heading = (x, small = '') => { const e = h('h2', 'hot', esc(x.title) + small); e.dataset.sec = x.id; e.dataset.keep = '1'; place(e); };
+    for (const x of vis) {
+      if (x.kind === 'header') place(hot(x, header(s)));
+      else if (x.kind === 'text') { heading(x); for (const t of String(x.text || '').split(/\n\s*\n/)) if (t.trim()) place(hot(x, `<p>${md(t)}</p>`)); }
+      else if (x.kind === 'list') { heading(x); x.items.forEach((t, i) => { if (t) place(block({ t: 'li', label: `${i + 1}.`, text: t }, x)); }); }
+      else if (x.kind === 'policies') { heading(x); x.items.forEach((p, i) => { if (p.title || p.text) place(hot(x, `<div class="pol">${policy(p, i)}</div>`)); }); }
+      else if (x.kind === 'assignments') place(hot(x, assignments(s, x)));
+      else if (x.kind === 'scale') place(hot(x, scale(x)));
+      else if (x.kind === 'schedule') {
+        const last = cur.body.lastElementChild, left = cur.body.clientHeight - (last ? last.offsetTop + last.offsetHeight - cur.body.offsetTop : 0); if (left < 260) newPage();
+        schedule(s, x, { place, newPage: () => newPage(), get cur() { return cur; } });
+      } else {
+        if (x.kind === 'assignment') { if (!headed && s.options.assignHeading) { const e = h('h2', 'hot', esc(s.options.assignHeading)); e.dataset.sec = x.id; e.dataset.keep = '1'; place(e); } headed = true; const e = h('h3', 'dh2 clr hot', md(x.title)); e.dataset.sec = x.id; e.dataset.keep = '1'; place(e); }
+        else heading(x);
+        numbered(x).forEach((b, i) => { if (b.t === 'table') { placeTable(b, x, i); return; } const e = block(b, x); e.dataset.i = i; place(e); });
+      }
+    }
+    return done(0);
+  }
+
   // ---- page 1 ---------------------------------------------------------------------------
   newPage();
   const front = h('div', 'front');
@@ -102,25 +129,29 @@ export function render(s, host) {
     else if (x.kind === 'details') {
       if (!cur.sheet.classList.contains('det')) { newPage(); cur.sheet.classList.add('det'); }
       const head = h('h2', 'hot', `${esc(x.title)}`); head.dataset.sec = sid(x); head.dataset.keep = '1'; place(head);
-      x.blocks.forEach((b, i) => { if (b.t === 'table') { placeTable(b, x, i); return; } const e = block(b, x); e.dataset.i = i; place(e); });
+      numbered(x).forEach((b, i) => { if (b.t === 'table') { placeTable(b, x, i); return; } const e = block(b, x); e.dataset.i = i; place(e); });
     } else if (x.kind === 'assignment') {
       if (!cur.sheet.classList.contains('det')) { newPage(); cur.sheet.classList.add('det'); }
       if (!headed && s.options.assignHeading) { const hh = h('h2', 'hot', esc(s.options.assignHeading)); hh.dataset.sec = x.id; hh.dataset.keep = '1'; place(hh); }
       headed = true;
       const head = h('h3', 'dh2 clr hot', md(x.title)); head.dataset.sec = x.id; head.dataset.keep = '1'; place(head);
-      x.blocks.forEach((b, i) => { if (b.t === 'table') { placeTable(b, x, i); return; } const e = block(b, x); e.dataset.i = i; place(e); });
+      numbered(x).forEach((b, i) => { if (b.t === 'table') { placeTable(b, x, i); return; } const e = block(b, x); e.dataset.i = i; place(e); });
     } else if (x.kind === 'text' || x.kind === 'list' || x.kind === 'policies' || x.kind === 'assignments') {
       const e = x.kind === 'text' ? hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${md(x.text)}</p>`) : x.kind === 'list' ? hot(x, `<p><span class="rh">${esc(x.title)}.</span> ${x.items.map((t, i) => `(${i + 1}) ${md(t)}`).join(' ')}</p>`) : hot(x, x.kind === 'policies' ? policies(x) : assignments(s, x));
       place(e);
     }
   }
 
+  return done(over);
+
   // footers
+  function done(over) {
   const n = pages.length, d = s.dated ? parseIso(s.dated) : null;
   pages.forEach((p, i) => {
     p.sheet.querySelector('.sfoot').innerHTML = `<span>${esc([s.course.code, s.offering.term].filter(Boolean).join(' · '))}${d ? ` · syllabus of ${monthDay(s.dated)}, ${d.getFullYear()}` : ''} (subject to change)</span><span>${i + 1} of ${n}</span>`;
   });
   return { pages: n, over };
+  }
 }
 
 // A section's part of the page, marked so a click can find the section.
@@ -128,7 +159,7 @@ function hot(x, html) { const e = h('div', 'hot', html); e.dataset.sec = x.id; r
 
 function header(s) {
   const o = s.offering, c = s.course, ins = o.instructor || {}, m = o.meetings || {};
-  const site = o.website ? (/eclass\./i.test(o.website) ? `eClass: ${esc(c.code)}` : esc(o.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))) : '';
+  const site = o.website ? (lmsOf(o.website) ? `${lmsOf(o.website)}: ${esc(c.code)}` : esc(o.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))) : '';
   return `<div class="top"><h1>${esc(c.code)}${c.code ? ' | ' : ''}${esc(c.title)}</h1><span class="term">${esc([o.term, c.institution].filter(Boolean).join(' · '))}</span></div>
     <div class="strip">
       <div><span class="k">Instructor</span>${esc(ins.name)}${ins.email ? ` · <a href="mailto:${esc(ins.email)}">${esc(ins.email)}</a>` : ''}${ins.office ? `<br>${esc(ins.office)}` : ''}</div>
@@ -148,8 +179,9 @@ function assignments(s, x) {
 }
 
 function policies(x) {
-  return `<h2>${esc(x.title)}</h2><div class="pol">${x.items.map((p, i) => (!p.title && !p.text ? '' : `<p data-q="${i}">${p.title ? `<span class="rh">${esc(p.title.replace(/ policy$/i, ''))}.</span> ` : ''}${mdBlanks(p.text.replace(/^- /, '').replace(/\n- /g, ' • ').replace(/\n/g, ' '))}</p>`)).join('')}</div>`;
+  return `<h2>${esc(x.title)}</h2><div class="pol">${x.items.map((p, i) => policy(p, i)).join('')}</div>`;
 }
+const policy = (p, i) => (!p.title && !p.text ? '' : `<p data-q="${i}">${p.title ? `<span class="rh">${esc(p.title.replace(/ policy$/i, ''))}.</span> ` : ''}${mdBlanks(p.text.replace(/^- /, '').replace(/\n- /g, ' • ').replace(/\n/g, ' '))}</p>`);
 
 function scale(x) {
   const r = x.rows || [];

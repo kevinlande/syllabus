@@ -13,8 +13,8 @@
 // back. A variant's own sections (and its own course and instructor details) replace the
 // shared ones; adding, deleting or moving sections changes them for every variant.
 
-import { takeImages } from './images.js?v=2026-12-21.08';
-import { normalize, monthDay, readDue, splitDetails } from './model.js?v=2026-12-21.08';
+import { takeImages } from './images.js?v=2026-12-21.09';
+import { normalize, monthDay, readDue, splitDetails, todayIso } from './model.js?v=2026-12-21.09';
 
 export const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -38,6 +38,13 @@ function fixDoc(d) {
   if (!d.split) { for (const o of d.offerings) if (!o.variants.some((v) => Object.values(v.own).some((x) => x?.kind === 'details'))) splitDetails(o.s); d.split = 1; }
   for (const r of d.pool) r.id ??= rid('r');
   return d;
+}
+// Undo puts the syllabus back, not what's on the web: what was last published stays known.
+export function keepPublished(from, to) {
+  const each = (d) => d.offerings.flatMap((o) => [[o.id, o.s.offering], ...(o.variants || []).map((v) => [o.id + '/' + v.id, v.own.$details])]).filter(([, x]) => x);
+  const had = new Map(each(from));
+  for (const [id, x] of each(to)) { const p = had.get(id)?.site?.gh; if (p && x.site?.gh) x.site.gh.published = p.published; else if (p?.published) x.site = JSON.parse(JSON.stringify(had.get(id).site)); }
+  return to;
 }
 export const offeringOf = (d, id = d.at.o) => d.offerings.find((o) => o.id === id) || d.offerings[0];
 export const variantOf = (off, id) => (off.variants.length ? off.variants.find((x) => x.id === id) || off.variants[0] : null);
@@ -70,6 +77,7 @@ export function addVariant(d, name, firstName) {
   if (!off.variants.length) off.variants.push({ id: rid('v'), name: firstName || 'A', own: { $details: clone(off.s.offering) } });
   const cur = variantOf(off, d.at.v);
   const nv = { id: rid('v'), name, own: { $details: clone(cur.own.$details || off.s.offering) } };
+  nv.own.$details.vname = name; freshSite(nv.own.$details);   // (its website is another one, in a folder of its own)
   off.variants.push(nv); d.at.v = nv.id;
   return nv;
 }
@@ -120,19 +128,22 @@ export function shiftSyllabus(s, days) {
       if (wasAll) it.due = it.dates.map(monthDay).join(' / ') + (was.rest ? (was.rest.startsWith('(') ? ' ' : ', ') + was.rest : '');
     }
   }
-  s.dated = new Date().toISOString().slice(0, 10);
+  s.dated = todayIso();
   return s;
 }
+// A copy's website: the same settings, but not published yet, and never in the folder of the one it's a
+// copy of; what was said to that class, and its PDF, stay behind.
+function freshSite(off) { const o = off.site; if (!o) return; o.note = o.noteDate = ''; delete o.pdf; o.auto = false; if (o.gh) { o.gh.published = null; o.gh.folder = ''; } }
 // Named `term` if given. What came over from last year is listed in "What's left" (left.js), by options.from.
 export function newOffering(d, term) {
   const last = offeringOf(d);
   const s = clone(last.s), variants = clone(last.variants);
   shiftSyllabus(s, 364);
   if (term) s.offering.term = term;
-  s.options = { ...s.options, from: termOf(last) }; delete s.options.fine;
+  s.options = { ...s.options, from: termOf(last) }; delete s.options.fine; freshSite(s.offering);
   for (const v of variants) {
     v.id = rid('v');
-    if (v.own.$details) { v.own.$details.term = s.offering.term; v.own.$details.startYear = s.offering.startYear; }
+    if (v.own.$details) { freshSite(v.own.$details); v.own.$details.term = s.offering.term; v.own.$details.startYear = s.offering.startYear; }
     for (const [k, x] of Object.entries(v.own)) if (k !== '$details') shiftSyllabus({ offering: { ...s.offering, term: termOf(last), startYear: s.offering.startYear - 1 }, sections: [x] }, 364);
   }
   delete s.importNotes;
@@ -154,7 +165,7 @@ export function sortOfferings(d) {
 // ---- snapshots --------------------------------------------------------------------------------
 export function takeSnapshot(d, name) {
   const off = offeringOf(d), v = variantOf(off, d.at.v);
-  const snap = { id: rid('s'), name, date: new Date().toISOString().slice(0, 10), variant: v?.name || '', s: clone(view(d)) };
+  const snap = { id: rid('s'), name, date: todayIso(), variant: v?.name || '', s: clone(view(d)) };
   delete snap.s.importNotes; delete snap.s.pool;
   off.snapshots.push(snap);
   return snap;

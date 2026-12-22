@@ -5,9 +5,13 @@
 // A line: { text (Markdown), size (pt), bold (the whole line), caps, center, indent (pt),
 //           head (a Word heading level: 1, 2, … or 0; the Title style is 1), cols ([Markdown]
 //           when tabs or a table row split it), para (lines broken by ⇧↵ share it), bullet }
-// Footnotes, headers, footers and pictures are left out.
+// A table's lines carry tb: n, and the first of them tbl: the table itself (table.js), with its merged
+// cells; a caption's line, capt. A picture is a line with no text: { pic: { name, type, bytes, width (% of
+// the text's), wrap, alt, deco } } (import.js makes it a figure). lines.lost: pictures in tables, left out.
+// Footnotes, headers and footers are left out.
 
-import { unzip } from './unzip.js?v=2026-12-21.08';
+import { unzip } from './unzip.js?v=2026-12-21.09';
+import { normTable } from './table.js?v=2026-12-21.09';
 
 // ---- a small XML reader: enough for Word's own files ----------------------------------
 // -> { name, attrs, kids: [node | string] }
@@ -57,7 +61,7 @@ function readStyles(xml) {
     if (hm) head = +hm[1]; else if (name === 'title') head = 1; else if (lvl != null && +lvl < 9) head = +lvl + 1;
     styles[id] = { type: s.attrs['w:type'], basedOn: val(s, 'w:basedOn'), size: sz ? +sz / 2 : null,
       bold: rPr ? on(rPr, 'w:b') : null, caps: rPr ? on(rPr, 'w:caps') || on(rPr, 'w:smallCaps') : null,
-      italic: rPr ? on(rPr, 'w:i') : null, head, center: val(pPr, 'w:jc') === 'center' };
+      italic: rPr ? on(rPr, 'w:i') : null, capt: name === 'caption', head, center: val(pPr, 'w:jc') === 'center' };
     if (s.attrs['w:default'] === '1' && s.attrs['w:type'] === 'paragraph' && sz) def.size = +sz / 2;
   }
   // Fill in from basedOn.
@@ -80,7 +84,7 @@ function readNumbering(xml) {
 
 // ---- the document --------------------------------------------------------------------
 export async function docxLines(bytes) {
-  const files = await unzip(bytes, (n) => /^word\/(document|styles|numbering)\.xml$|^word\/_rels\/document\.xml\.rels$/.test(n));
+  const files = await unzip(bytes, (n) => /^word\/(document|styles|numbering)\.xml$|^word\/_rels\/document\.xml\.rels$|^word\/media\//.test(n));
   const dec = new TextDecoder();
   const docXml = files['word/document.xml'];
   if (!docXml) throw new Error('not a Word document (no word/document.xml)');
@@ -91,8 +95,28 @@ export async function docxLines(bytes) {
   }
   const nums = readNumbering(files['word/numbering.xml'] && dec.decode(files['word/numbering.xml']));
   const body = kid(kid(parseXml(dec.decode(docXml)), 'w:document'), 'w:body');
-  const lines = [];
-  let paraNo = 0;
+  const lines = []; lines.lost = 0;
+  let paraNo = 0, tbNo = 0, quiet = 0;   // (quiet: reading a table's cells a second time)
+  // The width of the text, in EMUs (Word's unit for pictures; a twip is 635).
+  const sect = (function last(n) { for (const k of [...n.kids].reverse()) if (typeof k !== 'string') { if (k.name === 'w:sectPr') return k; const r = last(k); if (r) return r; } return null; })(body);
+  const pg = kid(sect, 'w:pgSz')?.attrs, mar = kid(sect, 'w:pgMar')?.attrs, colsN = +(kid(sect, 'w:cols')?.attrs['w:num'] || 1);
+  const textW = (((+pg?.['w:w'] || 12240) - (+mar?.['w:left'] || 1440) - (+mar?.['w:right'] || 1440)) * 635) / Math.max(1, colsN);
+  const TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', svg: 'image/svg+xml', tif: 'image/tiff', tiff: 'image/tiff', emf: 'image/emf', wmf: 'image/wmf' };
+  const deep = (n, name) => { for (const k of n.kids) { if (typeof k === 'string') continue; if (k.name === name) return k; const r = deep(k, name); if (r) return r; } return null; };
+  function pictures(n, out = []) {
+    for (const k of n.kids) {
+      if (typeof k === 'string' || k.name === 'mc:Fallback' || k.name === 'w:txbxContent') continue;
+      if (k.name === 'w:drawing') {
+        const an = kid(k, 'wp:anchor'), box = an || kid(k, 'wp:inline'), blip = box && !deep(box, 'w:txbxContent') && deep(box, 'a:blip'); if (!blip) continue;
+        const pr = kid(box, 'wp:docPr')?.attrs || {}, w = (+(kid(box, 'wp:extent')?.attrs.cx) || textW) / textW * 100;
+        const beside = an && ['wp:wrapSquare', 'wp:wrapTight', 'wp:wrapThrough'].some((x) => kid(an, x)), ph = an && kid(an, 'wp:positionH'), al = kid(ph, 'wp:align')?.kids.join('').trim(), po = +(kid(ph, 'wp:posOffset')?.kids.join('') || 0);
+        const right = al ? /right|outside/.test(al) : po + (w / 200) * textW > textW / 2;
+        out.push({ rid: blip.attrs['r:embed'] || blip.attrs['r:link'], width: w, wrap: beside && w <= 70 ? (al === 'center' ? 'center' : right ? 'wrap-right' : 'wrap-left') : an ? (al === 'right' ? 'right' : al === 'left' ? 'left' : 'center') : '', alt: (pr.descr || '').trim(), deco: deep(box, 'adec:decorative')?.attrs.val === '1' });
+      } else if (k.name === 'v:imagedata') out.push({ rid: k.attrs['r:id'], width: 0, wrap: '', alt: (k.attrs['o:title'] || '').trim() });
+      else { const at = out.length; pictures(k, out); const st = /(?:^|;)\s*width:\s*([\d.]+)(pt|in)/.exec(k.attrs.style || ''); if (st) for (const p of out.slice(at)) if (!p.width) p.width = (+st[1] * (st[2] === 'in' ? 914400 : 12700)) / textW * 100; }
+    }
+    return out;
+  }
 
   // A paragraph -> lines (one per ⇧↵ break), each split at tabs.
   let boxNo = 0;
@@ -105,6 +129,7 @@ export async function docxLines(bytes) {
     return out;
   }
   function paragraph(p, extra = {}) {
+    const pics = quiet ? [] : pictures(p);
     for (const tb of textBoxes(p)) { const n = ++boxNo; for (const b of blocks(tb)) b.name === 'w:tbl' ? table(b, { box: n }) : paragraph(b, { box: n }); }
     const pPr = kid(p, 'w:pPr');
     const sid = val(pPr, 'w:pStyle');
@@ -148,16 +173,57 @@ export async function docxLines(bytes) {
     let num;
     if (numPr) { const id = val(numPr, 'w:numId'), level = +(val(numPr, 'w:ilvl') || 0), lv = nums[id]?.[level] || {};
       num = { id, level, fmt: lv.fmt || 'bullet', text: lv.text ?? '' }; }
-    const para = ++paraNo;
+    const para = ++paraNo, jc = val(pPr, 'w:jc') ?? (st.center ? 'center' : '');
+    for (const x of pics) {
+      if (extra.tb || extra.box) { lines.lost++; continue; }
+      const f = String(rels[x.rid] || '').replace(/^\/?(?:word\/)?/, 'word/'), bytes = files[f], type = TYPES[/\.(\w+)$/.exec(f)?.[1]?.toLowerCase()];
+      if (!bytes || !type) { lines.lost++; continue; }
+      lines.push({ text: '', size: def.size, bold: false, caps: false, center, indent: 0, head: 0, para, bullet: false, pic: { name: f.split('/').pop(), type, bytes, width: Math.round(x.width) || 50, wrap: x.wrap || (jc === 'center' ? 'center' : jc === 'right' || jc === 'end' ? 'right' : 'left'), alt: x.alt, ...(x.deco ? { deco: true } : {}) } });
+    }
     for (const seg of segs) {
       const line = toLine(seg, { size: def.size });
       if (!line) continue;
-      lines.push({ ...line, center, indent, head: st.head || 0, para, bullet, ...(num ? { num } : {}), ...extra });
+      lines.push({ ...line, center, indent, head: st.head || 0, para, bullet, ...(num ? { num } : {}), ...(st.capt ? { capt: true } : {}), ...extra });
     }
     if (pStyleRun) { /* paragraph mark formatting: ignored */ }
   }
 
   function table(tbl, extra = {}) {
+    const own = !quiet && !extra.tb && !extra.box, g = own ? grid(tbl) : null, tb = g ? ++tbNo : 0, at = lines.length;
+    tableLines(tbl, tb ? { ...extra, tb } : extra);
+    if (tb && lines[at]) lines[at].tbl = g;
+  }
+  // The table as a block: merged cells, header rows, each cell's lines. null: one column (a box).
+  function grid(tbl) {
+    quiet++;
+    const text = (tc) => blocks(tc).map((b) => {
+      if (b.name === 'w:tbl') return kidsOf(b, 'w:tr').map((tr) => kidsOf(tr, 'w:tc').map((c) => text(c).text).filter(Boolean).join(' · ')).join('\n');
+      const at = lines.length; paragraph(b); const got = lines.splice(at).filter((l) => !l.box);
+      if (got[0]?.center) mid = true;
+      return got.map((l, i) => (l.num && !i ? (l.num.fmt === 'bullet' ? '• ' : '') : '') + (l.bold ? `**${l.text.replace(/\*\*/g, '')}**` : l.text).replace(/\t/g, ' ')).join('\n');
+    }).filter(Boolean).reduce((a, x) => ({ text: a.text ? a.text + '\n' + x : x }), { text: '' });
+    let mid = false, head = 0; const cells = [], open = {};   // open: column -> the cell a vertical merge is growing
+    for (const tr of kidsOf(tbl, 'w:tr').concat(kidsOf(tbl, 'w:sdt').flatMap((x) => kidsOf(kid(x, 'w:sdtContent'), 'w:tr')))) {
+      const row = [], trPr = kid(tr, 'w:trPr'); let c = +(val(trPr, 'w:gridBefore') || 0); for (let i = 0; i < c; i++) row[i] = { text: '' };
+      for (const tc of kidsOf(tr, 'w:tc')) {
+        const pr = kid(tc, 'w:tcPr'), cs = +(val(pr, 'w:gridSpan') || 1), vm = kid(pr, 'w:vMerge');
+        if (vm && vm.attrs['w:val'] !== 'restart' && open[c]) { open[c].rs = (open[c].rs || 1) + 1; for (let i = 0; i < cs; i++) row[c + i] = null; c += cs; continue; }
+        mid = false; const x = text(tc); if (cs > 1) x.cs = cs; if (mid) x.align = 'center';
+        row[c] = x; for (let i = 1; i < cs; i++) row[c + i] = null;
+        if (vm) open[c] = x; else delete open[c];
+        c += cs;
+      }
+      if (trPr && on(trPr, 'w:tblHeader') && head === cells.length) head++;
+      cells.push(row);
+    }
+    quiet--;
+    if (!cells.length || Math.max(...cells.map((r) => r.length)) < 2 || !cells.some((r) => r.some((x) => x?.text))) return null;
+    const bold = (x) => !x?.text || /^\*\*[^*]+\*\*$/.test(x.text.replace(/\*\*\n\*\*/g, ' '));
+    if (!head && cells.length > 1 && cells[0].every(bold) && !cells.every((r) => r.every(bold))) head = 1;
+    for (const r of cells.slice(0, head)) for (const x of r) if (x) x.text = x.text.replace(/\*\*/g, '');
+    return normTable({ t: 'table', head, cells });
+  }
+  function tableLines(tbl, extra = {}) {
     for (const tr of kidsOf(tbl, 'w:tr')) {
       const cells = kidsOf(tr, 'w:tc');
       const paras = cells.map((tc) => blocks(tc));
@@ -178,7 +244,7 @@ export async function docxLines(bytes) {
         lines.splice(at, 0, { ...first, ...extra, text: nonEmpty.join('\t'), cols: nonEmpty.length > 1 ? nonEmpty : undefined, row: true, lead: { caps: first.caps, bold: first.bold, size: first.size } });
         if (nonEmpty.length <= 1) delete lines[at].cols;
       } else {
-        for (const ps of paras) for (const p of ps) p.name === 'w:tbl' ? table(p, extra) : paragraph(p, { ...extra, cell: true });
+        for (const ps of paras) for (const p of ps) p.name === 'w:tbl' ? tableLines(p, extra) : paragraph(p, { ...extra, cell: true });
       }
     }
   }

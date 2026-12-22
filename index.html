@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="syllabus-version" content="2026-12-21.08">
+<meta name="syllabus-version" content="2026-12-21.09">
 <title>Syllabus</title>
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-21.08">
+<link rel="stylesheet" href="app/style.css?v=2026-12-21.09">
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-21.08"></script>
+<script type="module" src="app/main.js?v=2026-12-21.09"></script>
 </head>
 <body class="v-both">
 <a class="skip" href="#pagesWrap">Skip to the pages</a>
@@ -28,7 +28,7 @@
   <div class="menuwrap"><button class="b pri" id="shareBtn" aria-haspopup="menu" aria-expanded="false" disabled>Share <span aria-hidden="true">▾</span></button><div class="menu" id="shareMenu" role="menu" hidden></div></div>
   <button class="b hbtn" id="helpBtn" aria-label="Help" title="Help" aria-expanded="false" aria-controls="help">?</button>
   <button class="b acct" id="acctBtn">Sign in</button>
-  <input type="file" id="fileIn" accept=".docx,.tex,.json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json" hidden>
+  <input type="file" id="fileIn" accept=".docx,.tex,.json,.bib,.ris,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json" hidden>
 </header>
 <div id="needBar" class="needbar" role="status" hidden></div>
 <div id="snapBar" class="snapbar" role="status" hidden></div>
@@ -46,7 +46,7 @@
   <aside class="sbpane lib" id="libPane" aria-label="Policy library" hidden></aside>
   <section class="webpane" id="webPane" aria-label="Website" hidden></section>
   <main class="pagewrap" id="pagesWrap" tabindex="-1">
-    <div class="ptools" id="ptools" hidden><span id="status" class="status" aria-live="polite"></span><div class="seg" role="group" aria-label="Zoom" id="zoomSeg"><button data-z="fit" title="As wide as there’s room for">Fit</button><button data-z="0.6">60%</button><button data-z="0.8">80%</button><button data-z="1">100%</button></div></div>
+    <div class="ptools" id="ptools" hidden><span id="status" class="status" aria-live="polite"></span><label class="laysel">Layout <select id="layoutSel"></select></label><div class="seg" role="group" aria-label="Zoom" id="zoomSeg"><button data-z="fit" title="As wide as there’s room for">Fit</button><button data-z="0.6">60%</button><button data-z="0.8">80%</button><button data-z="1">100%</button></div></div>
     <div id="empty" class="first" hidden></div>
     <div id="pagesBox"><div id="pages"></div></div>
   </main>
@@ -54,6 +54,7 @@
 </div>
 <nav id="phTabs" class="phonly" aria-label="Views"></nav>
 <div id="sheet" class="sheetbg" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgH"></div></div>
+<datalist id="uniList"></datalist>
 <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>

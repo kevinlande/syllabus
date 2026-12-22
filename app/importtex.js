@@ -6,8 +6,10 @@
 //     block of recommended ones, "Coursework" with \section and run-in \paragraph headings.
 // Due-date banners are left out (the page makes them from the assignments).
 
-import { parseDates, normalize, iso } from './model.js?v=2026-12-21.08';
-import { readingOf, YORK_SCALE } from './import.js?v=2026-12-21.08';
+import { parseDates, normalize, iso } from './model.js?v=2026-12-21.09';
+import { readingOf, YORK_SCALE } from './import.js?v=2026-12-21.09';
+import { normTable } from './table.js?v=2026-12-21.09';
+import { importAny } from './importany.js?v=2026-12-21.09';
 
 // ---- LaTeX text -> Markdown -------------------------------------------------------------------
 const ACC = { "'": '\u0301', '`': '\u0300', '"': '\u0308', '~': '\u0303', '^': '\u0302', '=': '\u0304', '.': '\u0307', u: '\u0306', v: '\u030C', H: '\u030B', c: '\u0327' };
@@ -71,7 +73,7 @@ const one = (t) => inline(t).replace(/\n/g, ' ').trim();
 // { t: 'sec'|'sub'|'par'|'item'|'begin'|'end'|'text'|'blank'|'box', s, opt, env }
 function pieces(body) {
   const out = [];
-  const re = /\\(section|subsection|subsubsection|paragraph)\*?\s*|\\item\s*(\[[^\]]*(?:\[[^\]]*\][^\]]*)*\])?|\\begin\{(\w+\*?)\}|\\end\{(\w+\*?)\}|\\fbox\s*|\n\s*\n/g;
+  const re = /\\(section|subsection|subsubsection|paragraph)\*?\s*|\\item\s*(\[[^\]]*(?:\[[^\]]*\][^\]]*)*\])?|\\begin\{(\w+\*?)\}|\\end\{(\w+\*?)\}|\\fbox\s*|\\caption\*?\s*(?:\[[^\]]*\])?(?=\{)|\n\s*\n/g;
   let last = 0, m;
   const text = (s) => { if (s.trim()) out.push({ t: 'text', s }); };
   while ((m = re.exec(body))) {
@@ -80,11 +82,12 @@ function pieces(body) {
     if (m[1]) { const [a, j] = group(body, i); out.push({ t: m[1] === 'section' ? 'sec' : m[1] === 'paragraph' ? 'par' : 'sub', s: a ?? '' }); i = j; }
     else if (m[0].startsWith('\\item')) out.push({ t: 'item', opt: m[2] ? m[2].slice(1, -1) : null });
     else if (m[3]) {
-      const env = m[3];
-      if (/^(minipage|tabular|tabularx)$/.test(env)) { while (body[i] === '[') i = body.indexOf(']', i) + 1; const [, j] = group(body, i); i = j; if (env === 'tabularx') { const [, k] = group(body, i); i = k; } }
-      if (/^(tabular|tabularx)$/.test(env)) { const end = body.indexOf('\\end{' + env + '}', i); out.push({ t: 'table', env, s: body.slice(i, end) }); i = end + ('\\end{' + env + '}').length; }
+      const env = m[3]; let spec = '';
+      if (/^(minipage|tabular|tabularx)$/.test(env)) { while (body[i] === '[') i = body.indexOf(']', i) + 1; const [a, j] = group(body, i); i = j; spec = a || ''; if (env === 'tabularx') { const [c, k] = group(body, i); i = k; spec = c || ''; } }
+      if (/^(tabular|tabularx)$/.test(env)) { const end = body.indexOf('\\end{' + env + '}', i); out.push({ t: 'table', env, spec, s: body.slice(i, end) }); i = end + ('\\end{' + env + '}').length; }
       else out.push({ t: 'begin', env });
     } else if (m[4]) out.push({ t: 'end', env: m[4] });
+    else if (m[0].startsWith('\\caption')) { const [a, j] = group(body, i); out.push({ t: 'caption', s: a ?? '' }); i = j; }
     else if (m[0].startsWith('\\fbox')) { const [a, j] = group(body, i); out.push({ t: 'box', s: a ?? '' }); i = j; }
     else out.push({ t: 'blank' });
     last = i; re.lastIndex = i;
@@ -94,6 +97,37 @@ function pieces(body) {
 }
 const rows = (s) => stripComments(s).split(/\\\\/).map((r) => r.replace(/\\hline/g, '').trim()).filter(Boolean).map((r) => r.split(/(?<!\\)&/).map((c) => c.trim()));
 
+// A tabular as a table block: \multicolumn and \multirow as merged cells; the rows above the first rule
+// under them (or a first row all in bold) as header rows. null when it isn't one (one row or column).
+export function tableOf(src, spec = '') {
+  const cols = spec.replace(/\\[A-Za-z]+/g, '').replace(/[@!><]\{[^}]*\}/g, '').replace(/\*\{(\d+)\}\{([^}]*)\}/g, (m, n, c) => c.repeat(+n)).replace(/\{[^}]*\}/g, '').replace(/[^lcrpmbXCLRS]/g, '');
+  const AL = { c: 'center', C: 'center', r: 'right', R: 'right' }, cells = [], open = []; let head = 0;
+  // (rows end at \\, and cells at &, but not inside braces)
+  const cut = (t, sep) => { const out = []; let d = 0, cur = ''; for (let i = 0; i < t.length; i++) { if (t[i] === '\\') { if (sep === '\\' && t[i + 1] === '\\' && !d) { out.push(cur); cur = ''; i++; const o = /^\*?\s*\[[^\]]*\]/.exec(t.slice(i + 1)); if (o) i += o[0].length; continue; } cur += t[i] + (t[++i] ?? ''); continue; } if (t[i] === '{') d++; if (t[i] === '}') d--; if (sep === '&' && t[i] === '&' && !d) { out.push(cur); cur = ''; continue; } cur += t[i]; } out.push(cur); return out; };
+  for (let r of cut(stripComments(src), '\\')) {
+    const rule = /^\s*(?:\\(?:hline|toprule|midrule|bottomrule)(?:\[[^\]]*\])?\s*)+/.exec(r); if (rule && cells.length && !head) head = cells.length;
+    r = r.replace(/\\(?:hline|toprule|midrule|bottomrule|addlinespace)\b(?:\[[^\]]*\])?|\\c(?:mid)?(?:line|rule)(?:\([^)]*\))?\{[^}]*\}/g, '').trim(); if (!r) continue;
+    const row = []; let c = 0;
+    for (let t of cut(r, '&')) {
+      const x = { text: '' }; let m;
+      if ((m = /^\s*\\multicolumn\s*\{(\d+)\}\s*/.exec(t))) { const [a, j] = group(t, m[0].length), [b] = group(t, j); if (+m[1] > 1) x.cs = +m[1]; const al = AL[(a || '').replace(/[^lcr]/g, '')[0]]; if (al) x.align = al; t = b ?? ''; }
+      else if (AL[cols[c]]) x.align = AL[cols[c]];
+      if ((m = /^\s*\\multirow\s*(?:\[[^\]]*\])?\s*\{(\d+)\}\s*/.exec(t))) { const [, j] = group(t, m[0].length), [b] = group(t, j); if (+m[1] > 1) x.rs = +m[1]; t = b ?? ''; }
+      x.text = inline(t.replace(/\\(?:newline|par)\b/g, '\\\\')).trim();
+      const cs = x.cs || 1;
+      if (open[c] > 0 && !x.text) { for (let i = 0; i < cs; i++) { row[c + i] = null; open[c + i]--; } c += cs; continue; }
+      row[c] = x; for (let i = 0; i < cs; i++) { if (i) row[c + i] = null; open[c + i] = (x.rs || 1) - 1; } c += cs;
+    }
+    for (; open[c] > 0; c++) { row[c] = null; open[c]--; }
+    cells.push(row);
+  }
+  if (cells.length < 2 || Math.max(...cells.map((r) => r.length)) < 2) return null;
+  if (head > 3 || head >= cells.length) head = 0;
+  const bold = (r) => r.every((x) => !x?.text || /^\*\*[^*]+\*\*$/.test(x.text)); if (!head && bold(cells[0]) && !cells.every(bold)) head = 1;
+  for (const r of cells.slice(0, head)) for (const x of r) if (x) x.text = x.text.replace(/\*\*/g, '');
+  return normTable({ t: 'table', head, cells });
+}
+
 // ---- the importer -----------------------------------------------------------------------------
 export function importTex(src, { today = new Date() } = {}) {
   const doc = stripComments(src);
@@ -102,6 +136,8 @@ export function importTex(src, { today = new Date() } = {}) {
   const s = { v: 1, dated: iso(today.getFullYear(), today.getMonth(), today.getDate()), course: { code: '', title: '', institution: '' },
     offering: { term: '', startYear: today.getFullYear(), fullYear: true, website: '', instructor: { name: '', email: '', office: '' }, meetings: { time: '', room: '' } },
     sections: [{ id: 'header', kind: 'header', title: 'Header' }] };
+  // (laid out some other way: its headings, paragraphs, lists and tables, read as Word's are)
+  if (!/Assignments|\\begin\{framed\}/.test(body) || !/\\paragraph\{Course Description|Tentative Schedule|\\begin\{framed\}/.test(body)) { const r = importAny(texLines(doc, body, notes), { today, title: one((cmd(doc, 'title', (x) => `\u0001${x}\u0002`).match(/\u0001([^\u0002]*)\u0002/) || [, ''])[1]) }); r.importNotes = [...notes, ...(r.importNotes || [])]; return r; }
   const add = (x) => { x.id ??= x.kind; let n = 1, id = x.id; while (s.sections.some((y) => y.id === id)) id = x.id + ++n; x.id = id; s.sections.push(x); return x; };
 
   // Where the parts are.
@@ -277,7 +313,7 @@ export function importTex(src, { today = new Date() } = {}) {
     const det = add({ kind: 'details', id: 'details', title: /Coursework/.test(body.slice(detailsAt, detailsAt + 40)) ? 'Coursework' : 'Assignment details', blocks: [] });
     const P = pieces(src);
     const lists = [];   // [{ env, n }]
-    let box = null, scaleDone = false, lastP = null;
+    let box = null, scaleDone = false, lastP = null, flt = null, pics = 0;   // (flt: in a table or figure environment)
     const push = (b) => { if (box) { box.text += (box.text ? '\n' : '') + (b.t === 'li' ? (b.label ? b.label + ' ' : '• ') : '') + b.text; return; } det.blocks.push(b); lastP = b.t === 'p' ? b : null; };
     const label = (env, n, lv) => (env !== 'enumerate' ? '' : lv === 0 ? `(${n})` : lv === 1 ? `(${String.fromCharCode(96 + n)})` : ['i', 'ii', 'iii', 'iv', 'v', 'vi'][n - 1] + '.');
     for (let i = 0; i < P.length; i++) {
@@ -293,19 +329,24 @@ export function importTex(src, { today = new Date() } = {}) {
           add({ kind: 'scale', id: 'scale', title: 'Grading scale', text: intro, rows: scale.length === 10 ? scale : YORK_SCALE.map((x) => [...x]) });
           continue;
         }
+        const b = !box && tableOf(p.s, p.spec); if (b) { push(b); if (flt) flt.b = b; continue; }
         push({ t: 'p', text: r[0] && r[1] ? r[0].map((g, k) => `${g} ${r[1][k] || ''}`.trim()).join(' · ') : r.map((x) => x.join(' · ')).join('\n') });
         continue;
       }
       if (p.t === 'begin') {
         if (p.env === 'enumerate' || p.env === 'itemize') lists.push({ env: p.env, n: 0 });
         else if (p.env === 'framed' && !box) box = { t: 'tip', text: '' };
+        else if (/^(table|figure)\*?$/.test(p.env)) flt = { env: p.env };
         continue;
       }
       if (p.t === 'end') {
         if (p.env === 'enumerate' || p.env === 'itemize') lists.pop();
+        else if (flt && p.env === flt.env) { if (flt.b && flt.cap != null) { flt.b.caption = flt.cap; det.num = true; } else if (flt.cap) push({ t: 'p', text: flt.cap }); flt = null; }
         else if (p.env === 'framed' && box) { const b = box; box = null; b.text = b.text.trim(); if (b.text) push(b); }
         continue;
       }
+      if (p.t === 'caption') { if (flt) flt.cap = one(p.s); else push({ t: 'p', text: one(p.s) }); continue; }
+      if (p.t === 'text' && /\\includegraphics/.test(p.s)) { p.s = p.s.replace(/\\includegraphics\s*(?:\[[^\]]*\])?\s*\{[^}]*\}/g, () => { pics++; return ''; }); if (!p.s.trim()) continue; }
       if (p.t === 'item') {
         const L = lists[lists.length - 1]; if (!L) continue;
         L.n++;
@@ -329,8 +370,36 @@ export function importTex(src, { today = new Date() } = {}) {
         for (const l of t.split('\n')) if (l.trim()) push({ t: 'p', text: l.trim() });
       }
     }
+    if (pics) notes.push(`${pics === 1 ? 'A picture is' : pics + ' pictures are'} in ${pics === 1 ? 'a file' : 'files'} beside the .tex: add ${pics === 1 ? 'it' : 'them'} with the image button.`);
     if (!scaleDone && /standard grading/i.test(src)) notes.push('No grading scale table found.');
   }
   s.importNotes = notes;
   return normalize(s);
+}
+
+// Any other LaTeX as lines like a Word file's (docx.js), for importany.js.
+function texLines(doc, body, notes) {
+  const out = [], lists = []; let para = 0, tb = 0, env = 0, cap = null, last = null, center = 0;
+  const line = (text, o = {}) => { if (text || o.tbl) out.push({ text, size: 11, bold: false, caps: false, center: !!center, indent: 0, head: 0, para: ++para, bullet: false, ...o }); };
+  const t = /\\title\s*(?=\{)/.exec(doc); if (t) line(one(group(doc, t.index + t[0].length)[0] || ''), { head: 1, size: 17, bold: true });
+  for (const k of ['author', 'date']) { const m = new RegExp('\\\\' + k + '\\s*(?=\\{)').exec(doc), v = m && one(group(doc, m.index + m[0].length)[0] || ''); if (v) line(k === 'author' ? 'Instructor: ' + v : v); }
+  let pics = 0; const P = pieces(body.replace(/\\maketitle/g, ''));
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    if (p.t === 'sec' || p.t === 'sub') line(one(p.s), { head: p.t === 'sec' ? 2 : 3, bold: true, size: p.t === 'sec' ? 14 : 12 });
+    else if (p.t === 'par') { const next = P[i + 1]?.t === 'text' ? P[++i].s : '', l = inline(next).split('\n').filter(Boolean); line(`**${one(p.s).replace(/:$/, '')}:** ${l.shift() || ''}`.trim()); l.forEach((x) => line(x)); }
+    else if (p.t === 'begin') { if (p.env === 'itemize' || p.env === 'enumerate') lists.push({ id: 'l' + ++env, env: p.env }); if (p.env === 'center') center++; if (/^(table|figure)\*?$/.test(p.env)) { cap = null; last = null; } }
+    else if (p.t === 'end') { if (p.env === 'itemize' || p.env === 'enumerate') lists.pop(); if (p.env === 'center') center--; if (/^(table|figure)\*?$/.test(p.env) && cap != null) { if (last) out.splice(out.indexOf(last), 0, { text: 'Table 1: ' + cap, capt: true, size: 11, head: 0, para: ++para }); else line(cap); } }
+    else if (p.t === 'caption') cap = one(p.s);
+    else if (p.t === 'table') { const b = tableOf(p.s, p.spec); if (b) { line(b.cells.flat().filter(Boolean).map((x) => x.text).join(' '), { tb: ++tb, tbl: b }); last = out.at(-1); } else rows(p.s).forEach((r) => line(r.map(one).filter(Boolean).join(' '))); }
+    else if (p.t === 'box') inline(p.s).split('\n').forEach((x) => line(x));
+    else if (p.t === 'item') { const L = lists.at(-1); let s = p.opt != null ? `**${one(p.opt)}** ` : ''; while (P[i + 1]?.t === 'text') s += inline(P[++i].s).replace(/\n/g, ' '); const lv = Math.max(0, lists.length - 1); line(s.trim(), { bullet: true, num: { id: L?.id || 'l0', level: lv, fmt: L?.env === 'enumerate' ? ['decimal', 'lowerLetter', 'lowerRoman'][lv] || 'decimal' : 'bullet', text: L?.env === 'enumerate' ? (lv ? '(%1)' : '%1.') : '' } }); }
+    else if (p.t === 'text') {
+      const src = p.s.replace(/\\includegraphics\s*(?:\[[^\]]*\])?\s*\{[^}]*\}/g, () => { pics++; return ''; });
+      const bold = /^\s*(?:\{?\\(?:large|Large|LARGE|huge|Huge|centering)\s*)*(?:\\textbf\{|\{\\bf)/.test(src), size = /\\(?:LARGE|huge|Huge)\b/.test(src) ? 17 : /\\[lL]arge\b/.test(src) ? 14 : 11;
+      src.split(/\\\\(?:\[[^\]]*\])?/).forEach((x) => { const v = one(x.replace(/\\(?:huge|Huge)\b/g, '')), all = /^\*\*[^*]+\*\*$/.test(v); line(all ? v.replace(/\*\*/g, '') : v, { bold: all, size: bold || size > 11 ? size : 11 }); });
+    }
+  }
+  if (pics) notes.push(`${pics === 1 ? 'A picture is' : pics + ' pictures are'} in ${pics === 1 ? 'a file' : 'files'} beside the .tex: add ${pics === 1 ? 'it' : 'them'} with the image button.`);
+  return out;
 }

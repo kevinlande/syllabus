@@ -16,7 +16,7 @@ export const cleanFolder = (f) => String(f || '').trim().replace(/\\/g, '/').spl
 // A short hash of the site's files (to tell when the website is behind the syllabus).
 export function siteHash(files) {
   let h = 0x811c9dc5;
-  for (const k of Object.keys(files).sort()) { const s = k + '\0' + (typeof files[k] === 'string' ? files[k] : '') + '\0'; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } }
+  for (const k of Object.keys(files).sort()) { const s = k + '\0' + (typeof files[k] === 'string' ? files[k] : files[k].id || '') + '\0'; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } }
   return h.toString(36);
 }
 
@@ -92,9 +92,9 @@ export async function commitFiles(token, repo, folder, files, gone, message, fet
     const t = await gh.get(`/repos/${repo}/git/trees/${parent.tree.sha}?recursive=1`, 'list its files');
     for (const x of t.tree) if (x.type === 'blob') have.add(x.path);
   }
-  // (an image already there is the same image, by its name: not sent again)
+  // (an image already there is the same image, by its name: not sent again. The PDF keeps one name, so it is.)
   const sent = [];
-  for (const p of pics) if (!have.has(at(p))) sent.push({ path: at(p), mode: '100644', type: 'blob', sha: (await gh.post(`/repos/${repo}/git/blobs`, { content: files[p].b64, encoding: 'base64' }, 'write an image')).sha });
+  for (const p of pics) if (files[p].again || !have.has(at(p))) sent.push({ path: at(p), mode: '100644', type: 'blob', sha: (await gh.post(`/repos/${repo}/git/blobs`, { content: files[p].b64, encoding: 'base64' }, 'write an image')).sha });
   const tree = [
     ...Object.entries(files).filter(([, c]) => typeof c === 'string').map(([p, content]) => ({ path: at(p), mode: '100644', type: 'blob', content })),
     ...sent,

@@ -22,7 +22,7 @@
 // }
 // Text is Markdown (bold, italic, links), as Vita keeps it.
 
-import { takeImages } from './images.js?v=2026-12-21.08';
+import { takeImages } from './images.js?v=2026-12-21.09';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -178,7 +178,7 @@ export function splitDetails(s) {
     if (first > 0) out.push({ ...x, blocks: x.blocks.slice(0, first) });
     else used.delete(x.id);
     for (const b of x.blocks.slice(first)) {
-      if (b.t === 'h2') out.push({ id: uid('a-' + slug(b.text)), kind: 'assignment', title: plain(b.text).trim(), hidden: !!x.hidden, blocks: [] });
+      if (b.t === 'h2') out.push({ id: uid('a-' + slug(b.text)), kind: 'assignment', title: plain(b.text).trim(), hidden: !!x.hidden, blocks: [], ...(x.num ? { num: true } : {}) });
       else out.at(-1).blocks.push(b);
     }
     s.options ??= {}; s.options.assignHeading ??= x.title || 'Assignment details';
@@ -193,7 +193,7 @@ export function splitAt(s, x, i) {
   let j = i + 1; while (j < x.blocks.length && !((rank[x.blocks[j].t] || 9) <= r)) j++;
   const [head, ...rest] = x.blocks.splice(i, j - i);
   const used = new Set(s.sections.map((y) => y.id)); let id = 'a-' + slug(head.text), n = 1; while (used.has(id)) id = 'a-' + slug(head.text) + '-' + ++n;
-  const nx = { id, kind: 'assignment', title: plain(head.text).trim(), hidden: false, blocks: rest };
+  const nx = { id, kind: 'assignment', title: plain(head.text).trim(), hidden: false, blocks: rest, ...(x.num ? { num: true } : {}) };
   s.sections.splice(s.sections.indexOf(x) + 1, 0, nx);
   return nx;
 }
@@ -214,3 +214,5 @@ export function normalize(s) {
   }
   return s;
 }
+// Today where the person is (toISOString() alone is tomorrow, in a Canadian evening).
+export const todayIso = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);

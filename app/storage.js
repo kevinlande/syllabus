@@ -10,9 +10,14 @@
 // Drive (signed in, limited access): "<code>.syllabus.json" in a "Syllabi" folder in My Drive,
 // marked appProperties syllabus=course (syllabus=file: one offering, from stage 2, renamed and
 // marked again when next saved); "Policy library.json" beside them (syllabus=library); a daily backup in "Syllabi backups" (30 kept).
+// Images: each a file of its own in "Images used by your syllabi", marked syllabus=image and img=<its
+// id> (named for its content: images.js), sent once and named in the course file. They're never taken
+// away: a kept copy, a backup or another course may still show one. loadImages(ids) reads them back, by
+// way of a copy in this browser. One that can't be sent stays in the course file until next time.
 // Browser (not signed in): the same in localStorage.
 
-import { withImages, imageOf, imagesIn, takeImages } from './images.js?v=2026-12-21.08';
+import { todayIso } from './model.js?v=2026-12-21.09';
+import { withImages, withRefs, imageOf, imagesIn, takeImages, putImage, refOf, setRef, extOf, b64Of, bytesOf, b64From } from './images.js?v=2026-12-21.09';
 
 const MARK = { syllabus: 'course' }, FOLDER_MARK = { syllabus: 'folder' }, BACKUP_MARK = { syllabus: 'backup' };
 export const APP_FOLDER = 'Syllabi';
@@ -21,10 +26,11 @@ const BACKUPS = 'Syllabi backups', KEEP = 30;
 const safe = (t) => String(t).replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim() || 'Syllabus';
 export const fileName = (d) => safe(d.course.code || d.course.title || 'Untitled course') + '.syllabus.json';
 export const nameOf = (f) => String(f.name || '').replace(/\.syllabus\.json$/, '');
-const today = () => new Date().toISOString().slice(0, 10);
-const json = (s) => JSON.stringify({ ...withImages(s), importNotes: undefined }, null, 1);
+const today = () => todayIso();
+const json = (s, put = withImages) => JSON.stringify({ ...put(s), importNotes: undefined }, null, 1);
+const IMAGES = 'Images used by your syllabi';
 
-export function makeDriveStorage(drive, memo) {
+export function makeDriveStorage(drive, memo, cache = idb) {
   let folder = null, id = null, seen = null, backedUp = null, name = '', legacy = false;
   const ownFolder = async () => folder || (folder = (await drive.findMarked('syllabus', 'folder'))[0] || await drive.folder(APP_FOLDER, 'root', true, FOLDER_MARK));
   const where = () => APP_FOLDER + ' › ' + name;
@@ -43,10 +49,39 @@ export function makeDriveStorage(drive, memo) {
   }
   async function create(s) {
     const fo = await ownFolder();
-    name = fileName(s);
-    const r = await drive.create(name, fo.id, json(s), 'application/json', MARK);
+    name = fileName(s); await sendImages(s);
+    const r = await drive.create(name, fo.id, json(s, withRefs), 'application/json', MARK);
     id = r.id; seen = r.modifiedTime; backedUp = null; legacy = false; memo.set('fileId', id);
     return { id, where: where() };
+  }
+  let picFolder = null;
+  async function sendImages(s) {
+    for (const x of imagesIn(s)) {
+      const m = imageOf(x); if (!m || refOf(x)) continue;
+      const type = /^data:([\w/]+);/.exec(m.src)[1];
+      try {
+        let f = (await drive.findMarked('img', x))[0];
+        if (!f) { picFolder ||= await drive.folder(IMAGES, (await ownFolder()).id, true); f = await drive.create(`${x}.${extOf(m.src)}`, picFolder.id, bytesOf(b64Of(m.src)), type, { syllabus: 'image', img: x }); }
+        setRef(x, { file: f.id, w: m.w, h: m.h, type }); cache.put({ [x]: m }).catch(() => {});
+      } catch (e) { console.warn('Image kept in the course file for now:', e.message); }
+    }
+  }
+  // -> the ids it couldn't get
+  async function loadImages(ids) {
+    try { for (const [k, m] of Object.entries(await cache.get(ids))) putImage(k, m); } catch { /* no cache here: from Drive */ }
+    const todo = ids.filter((x) => !imageOf(x)), lost = [];
+    const one = async () => {
+      for (let x; (x = todo.pop());) {
+        const ref = refOf(x) || {}, get = async (f) => putImage(x, { ...ref, src: `data:${ref.type};base64,${b64From(await drive.readBytes(f))}` });
+        try {
+          let ok = false; try { ok = ref.file && await get(ref.file); } catch (e) { if (e.status !== 404 && e.status !== 403) throw e; }
+          if (!ok && ref.type) { const f = (await drive.findMarked('img', x))[0]; if (f && f.id !== ref.file) { ok = await get(f.id); if (ok) setRef(x, { ...ref, file: f.id }); } }
+          if (ok) cache.put({ [x]: imageOf(x) }).catch(() => {}); else lost.push(x);
+        } catch { lost.push(x); }
+      }
+    };
+    await Promise.all([one(), one(), one(), one()]);
+    return lost;
   }
   async function backup() {
     if (!id || backedUp === today()) return;
@@ -68,8 +103,8 @@ export function makeDriveStorage(drive, memo) {
         e.conflict = true; e.theirs = JSON.parse(await drive.readText(id)); throw e;
       }
     }
-    await backup();
-    const r = await drive.update(id, json(s), 'application/json');
+    await backup(); await sendImages(s);
+    const r = await drive.update(id, json(s, withRefs), 'application/json');
     seen = r.modifiedTime;
     // The name follows the course and term.
     const want = fileName(s);
@@ -94,7 +129,7 @@ export function makeDriveStorage(drive, memo) {
     };
     return (libBusy = libBusy.catch(() => {}).then(go));
   }
-  return { kind: 'drive', list, open, create, save, trash, peek, library, saveLibrary, get id() { return id; } };
+  return { kind: 'drive', list, open, create, save, trash, peek, library, saveLibrary, loadImages, get id() { return id; } };
 }
 
 // This browser only: { id: { name, modified, s } } in localStorage, and the images, which would

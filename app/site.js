@@ -10,25 +10,30 @@
 //   site.css, site.js        shared by all; every page works without site.js
 //
 //   images/<id>.jpg          the figures' images, each { b64 } instead of text
+//   course.ics               classes and due dates, for a calendar app (ics.js)
+//   readings.ris, .bib       the readings, for Zotero and the like (readingfile.js)
+//   syllabus.pdf             the printed syllabus, when one has been attached (o.pdf)
 //
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-21.08';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.08';
-import { blocksToHtml } from './rich.js?v=2026-12-21.08';
-import { FIG_CSS } from './figure.js?v=2026-12-21.08';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.08';
-
-export const YORK_PROXY = 'https://ezproxy.library.yorku.ca/login?url=';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-21.09';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-21.09';
+import { blocksToHtml } from './rich.js?v=2026-12-21.09';
+import { FIG_CSS, numbered } from './figure.js?v=2026-12-21.09';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-21.09';
+import { courseIcs } from './ics.js?v=2026-12-21.09';
+import { toRis, toBib } from './readingfile.js?v=2026-12-21.09';
+import { proxyOf, lmsOf } from './university.js?v=2026-12-21.09';
 
 // The website's settings, kept with the offering (S.offering.site), filled in where missing.
 export function siteOptions(S) {
   const o = (S.offering.site ??= {});
-  o.pages = { schedule: true, readings: true, assignments: true, policies: true, ...(o.pages || {}) };
-  o.links = { doi: true, lib: true, ...(o.links || {}) };
+  o.pages = { schedule: true, readings: true, assignments: true, policies: true, calendar: true, ...(o.pages || {}) };
+  o.links = { doi: true, lib: true, oa: true, file: true, ...(o.links || {}) };
   o.title ??= ''; o.note ??= ''; o.noteDate ??= '';
-  o.email ??= true; o.listed ??= false; o.proxy ??= YORK_PROXY;
+  o.email ??= true; o.listed ??= false; o.auto ??= false;
+  o.tz ??= Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto';   // (the calendar's times)
   o.where ??= 'github';
   o.gh = { repo: '', folder: '', domain: '', newest: true, published: null, ...(o.gh || {}) };
   return o;
@@ -39,7 +44,14 @@ export function defaultFolder(S) {
   const off = S.offering, y = +off.startYear;
   const when = y && off.fullYear !== false && /full|year|fw|20\d\d-\d/i.test(off.term || '') ? `${y}-${String((y + 1) % 100).padStart(2, '0')}`
     : plain(off.term || (y ? String(y) : 'site')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return code + '/' + (when || 'site');
+  const v = plain(off.vname || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');   // (another version of the same term: a folder of its own)
+  return code + '/' + (when || 'site') + (v ? '-' + v : '');
+}
+// What the printed pages depend on, as a short code: whether an attached PDF is older than the syllabus.
+export function printStamp(S) {
+  const { site, ...offering } = S.offering, s = JSON.stringify([S.course, offering, S.options, S.sections.filter((x) => !x.hidden)], (k, v) => (['key', 'oa', 'url', 'id', 'fine', 'from'].includes(k) ? undefined : v));
+  let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
 }
 
 const unbrace = (s) => String(s || '').replace(/[{}]/g, '').replace(/\\(?:emph|textit|textbf)\b/g, '').replace(/\\&/g, '&').replace(/\s+/g, ' ').trim();
@@ -67,21 +79,26 @@ const topicOf = (w) => (w.kind === 'talk' ? `Talk: ${esc(w.speaker)}${w.aff ? ` 
 const dueText = (d) => `${md(d.name.replace(/\s*\(.*\)$/, ''))} <span class="s-when">${weekday(d.date)} ${monthDay(d.date)}</span>`;
 
 // A reading in full: authors (year). Title. Where. And its links.
+const web = (u) => (/^https?:\/\/[^\s"<>]+$/i.test(u || '') ? u : '');
 function fullRef(r, o, lookup) {
-  if (!r.a || !r.t) return `<span class="s-cite">${md(r.raw || readingText(r))}</span>`;
+  const own = web(r.url) ? `<a href="${esc(r.url)}">Read</a>` : '';
+  if (!r.a || !r.t) return `<span class="s-cite">${md(r.raw || readingText(r))}</span>${own ? `<span class="s-links">${own}</span>` : ''}`;
   const e = r.key && lookup ? lookup(r.key) : null;
   const venue = e ? unbrace(e.f?.journaltitle || e.f?.journal || e.f?.booktitle || e.f?.publisher) : r.j || '';
   const doi = r.doi || (e && unbrace(e.f?.doi)) || '';
   const t = plain(r.t).replace(/[.?!]$/, '');
-  const links = [];
-  if (doi && o.links.doi) links.push(`<a href="https://doi.org/${esc(doi)}">Publisher</a>`);
+  const links = own ? [own] : [];
+  // (a free copy, if one was found for this DOI: when it's the publisher's own, the link says so)
+  const free = o.links.oa && doi && r.oa?.d === doi ? web(r.oa.u) : '', atPub = /^https?:\/\/(dx\.)?doi\.org\//i.test(free);
+  if (free && !(atPub && o.links.doi)) links.push(`<a href="${esc(free)}">Free copy</a>`);
+  if (doi && o.links.doi) links.push(`<a href="https://doi.org/${esc(doi)}">Publisher${atPub ? ' (free)' : ''}</a>`);
   if (doi && o.links.lib && o.proxy) links.push(`<a href="${esc(o.proxy + encodeURIComponent('https://doi.org/' + doi))}">Library</a>`);
   return `<span class="s-cite">${esc(r.a)} (${esc(r.y)}). ${esc(t)}${/[?!]$/.test(plain(r.t)) ? plain(r.t).slice(-1) : '.'}${venue ? ` <i>${esc(venue)}</i>.` : ''}${r.pp ? ` ${esc(r.pp[0].toUpperCase() + r.pp.slice(1))}.` : ''}${r.more ? ' ' + md(r.more.replace(/^[\s,;:.]+/, '')) : ''}</span>`
     + (r.rec ? ' <span class="s-rec">Recommended</span>' : '') + (links.length ? `<span class="s-links">${links.join('')}</span>` : '');
 }
 
 export function buildSite(S, { lookup = null } = {}) {
-  const o = siteOptions(S);
+  const o = { ...siteOptions(S), proxy: proxyOf(S) };
   const shownSecs = S.sections.filter((x) => !x.hidden);
   const sched = shownSecs.find((x) => x.kind === 'schedule');
   const asgs = shownSecs.filter((x) => x.kind === 'assignment');
@@ -99,6 +116,19 @@ export function buildSite(S, { lookup = null } = {}) {
   const updated = S.dated ? `${monthDay(S.dated)}, ${S.dated.slice(0, 4)}` : '';
   const M = sched ? meetings(S, sched) : [];
   const files = {}, pages = [];
+  // The files to download: the calendar, the readings and the PDF.
+  const events = [], short = (t) => plain(t || '').replace(/\s*\(.*\)$/, '');
+  if (o.pages.calendar) {
+    for (const { w, readings } of M) {
+      if (!w.date || w.kind === 'off') continue;
+      const topic = w.kind === 'talk' ? `Talk: ${w.speaker}${w.talk ? `, ${w.talk}` : ''}` : w.kind === 'prep' ? `Preparation for ${w.speaker}` : w.topic || '';
+      [w.date, w.also].filter(Boolean).forEach((d) => events.push({ id: 'class-' + d + (events.some((e) => e.id === 'class-' + d) ? '-' + events.length : ''), date: d, timed: true, place: m.room || '', title: [code || title, plain(topic)].filter(Boolean).join(': '),
+        text: [w.note && plain(w.note), ...readings.map((r) => `${r.rec ? 'Recommended: ' : 'Read: '}${plain(readingText(r))}`)].filter(Boolean).join('\n') }));
+    }
+    for (const it of table?.groups.flatMap((g) => g.items) || []) for (const d of it.dates || []) events.push({ id: `due-${events.length}-${d}`, date: d, title: `${code || title}: ${short(it.name)} due`, text: dueLabel(it) + (typeof it.weight === 'number' ? ` (${it.weight}%)` : '') });
+    if (events.length) files['course.ics'] = courseIcs(S, events, o.tz);
+  }
+  const pdf = o.pdf && imageOf(o.pdf.img); if (pdf) files['syllabus.pdf'] = { b64: b64Of(pdf.src), id: o.pdf.img, again: true };
   // (an image's file, named for its content: the same image is one file, and a changed one a new file)
   const imgAt = (root) => (id) => { const m = imageOf(id), p = `images/${id}.${extOf(m.src)}`; files[p] ??= { b64: b64Of(m.src) }; return root + p; };
 
@@ -107,6 +137,8 @@ export function buildSite(S, { lookup = null } = {}) {
   for (const r of M.flatMap((x) => x.readings)) { const k = `${r.a}|${r.t}|${r.y}|${r.raw}`; if (!refId.has(k)) { refId.set(k, 'r' + (refs.length + 1)); refs.push(r); } }
   const idOf = (r) => refId.get(`${r.a}|${r.t}|${r.y}|${r.raw}`);
 
+  if (on.readings && o.links.file) { files['readings.ris'] = toRis(refs, lookup); files['readings.bib'] = toBib(refs, lookup); }
+  const calLinks = files['course.ics'] ? '<a href="course.ics" download>Add to your calendar</a><a data-sub href="course.ics" hidden>Subscribe (follows changes)</a>' : '';
   const NAV = [['index.html', 'Home', true], ['schedule.html', 'Schedule', on.schedule], ['readings.html', 'Readings', on.readings], ['assignments/index.html', 'Assignments', on.assignments], ['policies.html', 'Policies', on.policies]];
   const page = (path, name, body, { wide = false } = {}) => {
     const root = path.includes('/') ? '../' : '';
@@ -145,7 +177,9 @@ ${body}
   if (ins.email && o.email) { const [u, d] = ins.email.split('@'); facts.push(['Email', `<span class="s-mail" data-u="${esc(u)}" data-d="${esc(d || '')}">${esc(u)} [at] ${esc(d || '')}</span>`]); }
   if (ins.office) facts.push(['Office hours', esc(ins.office)]);
   if (m.time || m.room) facts.push(['Class', esc([m.time, m.room].filter(Boolean).join(', '))]);
-  if (off.website) facts.push(['Course page', `<a href="${esc(off.website)}">${/eclass\./i.test(off.website) ? `${esc(code || 'This course')} on eClass` : esc(off.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`]);
+  if (off.website) facts.push(['Course page', `<a href="${esc(off.website)}">${lmsOf(off.website) ? `${esc(code || 'This course')} on ${lmsOf(off.website)}` : esc(off.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`]);
+  if (files['syllabus.pdf']) facts.push(['Syllabus', '<a href="syllabus.pdf">Printed syllabus (PDF)</a>']);
+  if (calLinks) facts.push(['Calendar', `<span class="s-cal">${calLinks}</span>`]);
   const next = M.filter((x) => x.w.date && x.w.kind !== 'off').map((x) => `<article class="s-week" data-date="${x.w.date}" data-until="${x.next}" hidden aria-labelledby="nw-${x.w.date}">
 <p class="s-kick"><span class="s-when-now">Next class</span>${x.num !== '' ? ` · Week ${x.num}` : ''} · ${weekday(x.w.date)}, ${monthDay(x.w.date)}</p>
 <h2 id="nw-${x.w.date}">${topicOf(x.w)}</h2>
@@ -156,7 +190,7 @@ ${on.schedule ? `<p class="s-more"><a href="schedule.html#week-${esc(x.w.date)}"
   const homeText = shownSecs.map((x) => {
     if (x.kind === 'text') return `<h2>${esc(x.title)}</h2>${paras(x.text).map((p) => `<p>${md(p)}</p>`).join('')}`;
     if (x.kind === 'list') return `<h2>${esc(x.title)}</h2><ol>${x.items.filter((t) => plain(t).trim()).map((t) => `<li>${md(t)}</li>`).join('')}</ol>`;
-    if (x.kind === 'details') return `<h2>${esc(x.title)}</h2>${blocksToHtml(x.blocks, { src: imgAt('') })}`;
+    if (x.kind === 'details') return `<h2>${esc(x.title)}</h2>${blocksToHtml(numbered(x), { src: imgAt('') })}`;
     return '';
   }).join('\n');
   page('index.html', 'Home', `${o.note.trim() ? `<div class="s-note" role="note">${o.noteDate ? `<p class="s-kick">${esc(monthDay(o.noteDate))}</p>` : ''}${paras(o.note).map((p) => `<p>${md(p)}</p>`).join('')}</div>` : ''}
@@ -179,7 +213,7 @@ ${facts.length ? `<dl class="s-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>
       const rd = x.readings.map((r) => { const t = on.readings ? md(readingText(r, S.options.schedule.print)).replace(/<\/?a\b[^>]*>/g, '') : md(readingText(r, S.options.schedule.print)); return `<span>${on.readings ? `<a href="readings.html#${idOf(r)}">${t}</a>` : t}${r.rec ? ' <span class="s-rec">Rec.</span>' : ''}</span>`; }).join('') || (x.w.tba ? '<i>Reading to be announced</i>' : '');
       rows += `<tr id="week-${x.w.date || x.num}" data-date="${x.w.date || ''}" data-until="${x.next}">${wk ? `<td class="s-num">${x.num}</td>` : ''}<td class="s-date">${date}</td><td class="s-topic">${topicOf(x.w)}${x.w.note ? `<br><span class="s-wnote">${md(x.w.note)}</span>` : ''}</td><td class="s-rd">${rd}</td><td class="s-due-c">${x.due.map(dueText).join('<br>')}</td></tr>`;
     }
-    page('schedule.html', 'Schedule', `<h1>${esc(sched.title || 'Schedule')}</h1>${sched.lede ? `<p class="s-lede">${esc(sched.lede)}</p>` : ''}
+    page('schedule.html', 'Schedule', `<h1>${esc(sched.title || 'Schedule')}</h1>${sched.lede ? `<p class="s-lede">${esc(sched.lede)}</p>` : ''}${calLinks ? `<p class="s-get">${calLinks}</p>` : ''}
 <table class="s-sched"><thead><tr>${wk ? '<th scope="col">Week</th>' : ''}<th scope="col">Date</th><th scope="col">Topic</th><th scope="col">Readings</th><th scope="col">Due</th></tr></thead><tbody>${rows}</tbody></table>`, { wide: true });
   }
 
@@ -189,7 +223,7 @@ ${facts.length ? `<dl class="s-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>
 <ul class="s-refs">${x.readings.map((r) => `<li id="${idOf(r)}">${fullRef(r, o, lookup)}</li>`).join('')}</ul>`).join('\n');
     const az = [...refs].sort((a, b) => plain(a.a || a.raw).localeCompare(plain(b.a || b.raw)) || String(a.y).localeCompare(String(b.y)));
     page('readings.html', 'Readings', `<h1>Readings</h1>
-<div class="s-order" role="group" aria-label="Order" hidden><button type="button" data-order="week" aria-pressed="true">By week</button><button type="button" data-order="az" aria-pressed="false">A–Z</button></div>
+${o.links.file ? '<p class="s-get">For Zotero, Mendeley or EndNote: <a href="readings.ris" download>all the readings (.ris)</a> For BibTeX: <a href="readings.bib" download>.bib</a></p>\n' : ''}<div class="s-order" role="group" aria-label="Order" hidden><button type="button" data-order="week" aria-pressed="true">By week</button><button type="button" data-order="az" aria-pressed="false">A–Z</button></div>
 <div data-list="week">${byWeek}</div>
 <div data-list="az" hidden><ul class="s-refs">${az.map((r) => `<li>${fullRef(r, o, lookup)}</li>`).join('')}</ul></div>`);
   }
@@ -209,7 +243,7 @@ ${totalWeight(table) ? `<tr class="s-tot"><td colspan="2">Total</td><td class="s
     for (const x of asgs) {
       page(assignmentFile(x), plain(x.title), `<p class="s-crumb"><a href="index.html">Assignments</a> › ${md(x.title)}</p>
 <h1>${md(x.title)}</h1>
-<div class="s-doc">${blocksToHtml(x.blocks, { src: imgAt('../') })}</div>
+<div class="s-doc">${blocksToHtml(numbered(x), { src: imgAt('../') })}</div>
 <p class="s-print" hidden><button type="button" data-print>Print this assignment</button></p>`);
     }
   }
@@ -301,6 +335,7 @@ ${FIG_CSS}
 .s-refs li { padding-left: 1.6em; text-indent: -1.6em; margin: 0 0 14px; }
 .s-links { display: block; text-indent: 0; font: 14px var(--ui); margin-top: 3px; }
 .s-links a { margin-right: 14px; }
+.s-get { font: 14px/1.6 var(--ui); color: var(--mut); } .s-get a { margin-right: 14px; } .s-cal a { display: block; }
 .s-order { display: flex; gap: 6px; margin: 0 0 14px; font: 14px var(--ui); }
 .s-order button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 7px; padding: 5px 12px; cursor: pointer; }
 .s-order button[aria-pressed="true"] { border-color: var(--c); color: var(--c); font-weight: 650; }
@@ -349,7 +384,7 @@ ${FIG_CSS}
 }
 @media print {
   body { font-size: 11pt; background: #fff; color: #000; }
-  .s-nav, .s-skip, .s-print, .s-order, .s-week { display: none !important; }
+  .s-nav, .s-skip, .s-print, .s-order, .s-get, .s-cal, .s-week { display: none !important; }
   .s-head { border-bottom-width: 2px; padding-top: 0; }
   a { color: inherit; } tr.s-past td { opacity: 1; } tr.s-now td { background: none; }
   .s-sched tr, .tb tr, .s-refs li, blockquote { break-inside: avoid; } h2, h3 { break-after: avoid; }
@@ -381,6 +416,9 @@ export const SITE_JS = `// Made by Syllabus. The next class, past weeks, the ema
     var a = document.createElement('a'), addr = m[k].getAttribute('data-u') + '@' + m[k].getAttribute('data-d');
     a.href = 'mailto:' + addr; a.textContent = addr; m[k].replaceWith(a);
   }
+  // the calendar: an address that calendar apps subscribe to, where the page is on a website
+  var sub = document.querySelectorAll('[data-sub]');
+  if (/^https?:$/.test(location.protocol)) for (var s = 0; s < sub.length; s++) { sub[s].href = sub[s].href.replace(/^https?:/, 'webcal:'); sub[s].hidden = false; }
   // the readings: by week or A–Z
   var o = document.querySelector('.s-order');
   if (o) {

@@ -728,3 +728,29 @@ body.none .side, body.none #offWrap, body.none #viewSeg, body.none #undoBtn, bod
 .uph { flex: none; display: flex; align-items: center; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); } .uph h2 { flex: 1; font: 600 18px/1.25 var(--serif); margin: 0; outline: 0; } .upb { overflow-y: auto; padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
 .pf { display: block; margin: 0 0 12px; } .pf, .pfl { font-size: 14px; color: var(--muted); } .pf :is(input, textarea) { display: block; width: 100%; margin-top: 4px; border: 1px solid var(--line2); border-radius: 10px; padding: 10px 12px; background: var(--bg); color: var(--text); font: 16px/1.45 var(--ui); min-height: 46px; resize: none; field-sizing: content; } .pf textarea { min-height: 72px; }
 .prt2 { border: 1px solid var(--line2); border-radius: 10px; padding: 10px 12px; margin: 4px 0 12px; font: 16px/1.5 var(--serif); min-height: 46px; overflow-wrap: anywhere; color: var(--text); }
+
+/* captions numbered, in the editor (figure.js numbers them elsewhere) */
+.rte[data-num] { counter-reset: tbn fgn; }
+.rte[data-num] caption { counter-increment: tbn; } .rte[data-num] figcaption { counter-increment: fgn; }
+.rte[data-num] caption::before, .rte[data-num] caption.ph::before { content: "Table " counter(tbn) ". "; position: static; color: inherit; font-weight: 700; }
+.rte[data-num] figcaption::before, .rte[data-num] figcaption.ph::before { content: "Figure " counter(fgn) ". "; position: static; color: inherit; font-weight: 700; }
+.nofig.wait { display: grid; place-items: center; padding: 0; }
+
+/* layouts: compact (the same pages, a little smaller) and classic (one column, larger type) */
+.sheet.compact .sbody { zoom: .92; height: 1048px; }
+.sheet.classic { padding: 56px 74px 0; font-size: 13.6px; line-height: 1.36; } .sheet.classic .sbody { height: 936px; } .sheet.classic .sfoot { left: 74px; right: 74px; }
+.fr.classic h1 { font-size: 21px; } .fr.classic h2 { font-size: 12.4px; margin: 12px 0 5px; } .fr.classic .strip { font-size: 12.6px; margin-bottom: 4px; }
+.fr.classic .pol p { font-size: 13.4px; line-height: 1.34; margin-bottom: 6px; } .fr.classic table.at { font-size: 13px; margin-bottom: 6px; } .fr.classic table.sch { font-size: 12.2px; } .fr.classic table.sch .dc { font-size: 11.6px; }
+.laysel { font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; } .laysel select { font: 12.5px var(--ui); border: 1px solid var(--line2); border-radius: 7px; background: var(--bg); color: inherit; padding: 3px 4px; height: 28px; }
+.scset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.lnk.imp { font-size: 12.5px; margin: 2px 0 4px; }
+.found { margin: 6px 0 10px; padding: 0; list-style: none; max-height: 40vh; overflow-y: auto; } .found li { padding: 3px 0; } .found .lnk { text-align: left; }
+.dlg h3 { font-size: 13px; margin: 10px 0 2px; } .fnotes { margin: 0 0 4px; padding-left: 18px; font-size: 13px; max-height: 26vh; overflow-y: auto; } .dlgerr { color: var(--warn); font-size: 13px; }
+.help .hfoot { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; border-top: 1px solid var(--line); padding-top: 10px; }
+.tour { position: fixed; inset: 0; z-index: 60; } .tour .tring { position: absolute; border-radius: 10px; box-shadow: 0 0 0 3px var(--accent), 0 0 0 200vmax rgba(20,16,8,.45); transition: all .18s ease; }
+.tour .tcard { position: absolute; width: 300px; max-width: calc(100vw - 16px); background: var(--bg); border-radius: 12px; box-shadow: var(--shadow); padding: 14px 16px; font-size: 14px; } .tour h2 { font: 600 18px var(--serif); margin: 0 0 4px; } .tour .tn { font-size: 12px; color: var(--muted); margin: 0 0 2px; } .tour .dlgb .sp { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .tour .tring { transition: none; } }
+@media print { .tour { display: none !important; } }
+:is(.first .where, .help .hfoot, .help li) a { color: var(--accent); }
+.ptools { flex-wrap: wrap; } .ptools .status { flex: 1 1 190px; }
+.dys { flex-wrap: wrap; } .dys button { flex: 1 0 auto; padding-left: 7px; padding-right: 7px; }

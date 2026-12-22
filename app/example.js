@@ -1,9 +1,9 @@
 // The example course, to look around and try things in: made up, except for its readings. Its dates are
 // for the fall of the year it's opened in. Two things are left to fill in, so "What's left" has something to show.
 
-import { YORK_SCALE } from './import.js?v=2026-12-21.08';
-import { planTerm, applyPlan } from './weeks.js?v=2026-12-21.08';
-import { normalize, monthDay } from './model.js?v=2026-12-21.08';
+import { YORK_SCALE } from './university.js?v=2026-12-21.09';
+import { planTerm, applyPlan } from './weeks.js?v=2026-12-21.09';
+import { normalize, monthDay, todayIso } from './model.js?v=2026-12-21.09';
 
 const r = (a, t, y, o = {}) => ({ a, t, y, rec: false, ...o });
 const WEEKS = [
@@ -29,7 +29,7 @@ export function exampleSyllabus(year = new Date().getFullYear()) {
   weeks.filter((w) => w.kind !== 'off').forEach((w, i) => { w.topic = WEEKS[i][0]; w.readings = WEEKS[i][1]; });
   weeks.filter((w) => w.kind !== 'off')[8].tba = true;
   const due = (name, week, weight) => { const d = plus(first, week * 7 + 2); return { name, due: monthDay(d), dates: [d], weight, seq: true, star: false, sub: false }; };
-  return normalize({ v: 1, dated: new Date().toISOString().slice(0, 10), course: { code: 'PHIL 1234', title: 'Minds and Machines', institution: 'An example' },
+  return normalize({ v: 1, dated: todayIso(), course: { code: 'PHIL 1234', title: 'Minds and Machines', institution: 'An example' },
     offering: { term: `Fall ${year}`, startYear: year, fullYear: false, website: '', instructor: { name: 'Prof. A. Example', email: 'a.example@example.edu', office: '' }, meetings: { time: 'Wed 11:30-2:30 pm', room: 'Hall 101' } },
     pool: [{ id: 'ex1', ...r('Block', 'Troubles with functionalism', 1978), note: 'Perhaps for the week on machines?' }, { id: 'ex2', ...r('Putnam', 'The nature of mental states', 1967) }],
     options: {},

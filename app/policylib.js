@@ -9,13 +9,14 @@
 // page by whoever wants it, and kept in their library.
 //
 // The person's library (kept in Drive, or this browser: storage.js):
+//   uni: "Your university" (university.js)
 //   { v: 1, saved: [{ id, title, text, from, at }], york: { id: text }, checked: 'YYYY-MM-DD' }
 //
 // A policy taken from the library keeps where it came from: { title, text, lib: id, say: k, full }.
 // The one line of links to York's pages: { title, text, lib: 'line', ids: [entry ids] }.
 // [[…]] in a policy's text is something to fill in.
 
-import { parseIso, monthDay } from './model.js?v=2026-12-21.08';
+import { parseIso, monthDay, todayIso } from './model.js?v=2026-12-21.09';
 
 const P = 'https://www.yorku.ca/secretariat/policies/policies/', HUB = 'https://www.yorku.ca/laps/teaching-hub/course-policies/';
 const CONDUCT = P + 'academic-conduct-policy-and-procedures/', MISSED = P + 'academic-consideration-for-missed-course-work-policy-on/';
@@ -58,7 +59,7 @@ export const isLine = (it) => it?.lib === LINE;
 export const yorkOf = (id) => YORK.find((e) => e.id === id);
 export const libOf = (id) => yorkOf(id) || START.find((e) => e.id === id);
 // Its own checks are for York's syllabi only; its policies are also offered while there's no university yet.
-export const atYork = (s) => /\byork\b/i.test(s.course?.institution || '');
+export const atYork = (s) => /(?<!\bnew )\byork\b/i.test(s.course?.institution || '');
 export const offerYork = (s) => atYork(s) || !s.course?.institution?.trim() || /^an example$/i.test(s.course.institution);
 
 export const lineText = (ids) => YORK.filter((e) => ids.includes(e.id)).map((e) => `[${e.t}](${e.url})`).join(' · ');
@@ -93,7 +94,7 @@ export const asLibrary = (it, lib) => { const e = libOf(it.lib); return !!e && i
 
 export const sayDate = (d) => `${monthDay(d)}, ${parseIso(d).getFullYear()}`;
 export const checkedOn = (lib) => (lib?.checked > CHECKED ? lib.checked : CHECKED);
-export const checkIsOld = (lib, today = new Date().toISOString().slice(0, 10)) => (Date.parse(today) - Date.parse(checkedOn(lib))) / 864e5 > 365;
+export const checkIsOld = (lib, today = todayIso()) => (Date.parse(today) - Date.parse(checkedOn(lib))) / 864e5 > 365;
 
 // ---- your own ----------------------------------------------------------------------------------
 const TOPICS = [[/\blate\b|missed work/i, 'Late work'], [/accommod/i, 'Accommodations'], [/integrity|honesty|academic conduct/i, 'Academic integrity'], [/class format/i, 'Class format'], [/attendance/i, 'Attendance'], [/screen|laptop|phone/i, 'Screens in class'], [/\bAI\b/, 'Generative AI']];
@@ -128,11 +129,12 @@ export function yourEntries(lib, found) {
 export const emptyLib = () => ({ v: 1, saved: [], york: {}, checked: '' });
 export const fixLib = (l) => ({ ...emptyLib(), ...(l && typeof l === 'object' ? l : {}), saved: Array.isArray(l?.saved) ? l.saved : [], york: l?.york && typeof l.york === 'object' ? l.york : {} });
 export const isSaved = (lib, it) => (lib?.saved || []).some((p) => same(p.text) === same(it.text) && topicOf(p.title) === topicOf(it.title));
-export function saveTo(lib, { id, title, text, from }) { if (!isSaved(lib, { title, text })) lib.saved.unshift({ id, title: str(title).trim() || 'Untitled', text, from, at: new Date().toISOString().slice(0, 10) }); return lib; }
+export function saveTo(lib, { id, title, text, from }) { if (!isSaved(lib, { title, text })) lib.saved.unshift({ id, title: str(title).trim() || 'Untitled', text, from, at: todayIso() }); return lib; }
 // What was kept in this browser, added to the one in Drive (when you first sign in).
 export function mergeLib(lib, other) {
   for (const p of (other?.saved || []).slice().reverse()) if (!lib.saved.some((q) => q.id === p.id) && !isSaved(lib, p)) lib.saved.unshift(p);
   lib.york = { ...(other?.york || {}), ...lib.york };
+  if (!lib.uni && other?.uni) lib.uni = other.uni;
   if ((other?.checked || '') > lib.checked) lib.checked = other.checked;
   return lib;
 }

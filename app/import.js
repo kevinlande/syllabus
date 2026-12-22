@@ -6,14 +6,35 @@
 //   "Tentative Schedule": term headings, "**Sep 9:** topic" weeks, bulleted readings,
 //     italic reading weeks and talk titles, centred "X due" lines (left out: the page makes them);
 //   "Assignment Details": headings, paragraphs, lists and boxed tips.
-// What it can't place is kept as a text section, so nothing is lost.
+// What it can't place is kept as a text section, so nothing is lost. A syllabus laid out some other way
+// goes to importany.js. Tables and pictures are kept in the assignment details, and in any other layout.
 
-import { docxLines } from './docx.js?v=2026-12-21.08';
-import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-21.08';
+import { docxLines } from './docx.js?v=2026-12-21.09';
+import { importAny, blocksOf, scaleFrom } from './importany.js?v=2026-12-21.09';
+import { normFig } from './figure.js?v=2026-12-21.09';
+import { readImage } from './images.js?v=2026-12-21.09';
+import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-21.09';
+import { YORK_SCALE } from './university.js?v=2026-12-21.09';
+export { YORK_SCALE };
 
-export async function importDocx(bytes, { today = new Date() } = {}) {
-  return importLines(await docxLines(bytes), { today });
+// readPic(pic) -> { id }: puts a picture with the images (images.js).
+export async function importDocx(bytes, { today = new Date(), readPic = (p) => readImage(new File([p.bytes], p.name, { type: p.type })) } = {}) {
+  const lines = await docxLines(bytes), mine = isMine(lines), from = mine ? lines.findIndex((l) => !l.box && DETAILS.test(plain(l.text).trim())) : 0, bad = [];
+  let lost = lines.lost || 0; const out = [];
+  for (const [i, l] of lines.entries()) {
+    if (!l.pic) { out.push(l); continue; }
+    if (from < 0 || i < from) { lost++; continue; }
+    try { const r = await readPic(l.pic); if (!r) { lost++; continue; } const { width, wrap, alt, deco } = l.pic, { pic, ...rest } = l; out.push({ ...rest, fig: normFig({ t: 'fig', img: r.id, width, wrap, ...(alt ? { alt } : {}), ...(deco ? { deco } : {}) }) }); }
+    catch { bad.push(l.pic.name); }
+  }
+  const s = importLines(out, { today });
+  if (bad.length) s.importNotes.push(`${bad.length === 1 ? 'A picture' : bad.length + ' pictures'} couldn’t be read (${bad.join(', ')}). In Word, save ${bad.length === 1 ? 'it as a PNG and add that' : 'them as PNGs and add those'}.`);
+  if (lost) s.importNotes.push(`${lost === 1 ? 'A picture was' : lost + ' pictures were'} left out (${mine ? 'only those in the assignment details are kept' : 'those inside tables and boxes aren’t kept'}).`);
+  return s;
 }
+const DETAILS = /^Assignment Details$/i;
+// The layout this file was made for: a bold "CODE|Title" at the top.
+const isMine = (lines) => lines.slice(0, 40).some((l) => l.bold && l.size >= 14 && /^[A-Z]{2,5}\s*\d{3,4}[A-Z]?\s*\|/.test(plain(l.text).trim()));
 
 const isDueText = (t) => /^(Once|Weekly|M|T|W|Th|R|F|Mon|Tue|Wed|Thu|Fri)\b/i.test(t) || /^[A-Z][a-z]{2}\.? \d/.test(t);
 const weightOf = (t) => { t = plain(t).trim(); if (/^req/i.test(t) || /^p\/?f$/i.test(t)) return 'req'; const m = /^(\d+(?:\.\d+)?)\s*%$/.exec(t); return m ? +m[1] : t; };
@@ -24,6 +45,7 @@ const unlig = (t) => t.replace(/[ﬀ-ﬆ]/g, (c) => LIG[c] || c);
 
 export function importLines(lines, { today = new Date() } = {}) {
   lines = lines.map((l) => ({ ...l, text: unlig(l.text), ...(l.cols ? { cols: l.cols.map(unlig) } : {}) }));
+  if (!isMine(lines)) return importAny(lines, { today });
   const s = { v: 1, dated: iso(today.getFullYear(), today.getMonth(), today.getDate()), course: { code: '', title: '', institution: '' },
     offering: { term: '', startYear: today.getFullYear(), fullYear: true, website: '', instructor: { name: '', email: '', office: '' }, meetings: { time: '', room: '' } },
     sections: [{ id: 'header', kind: 'header', title: 'Header' }] };
@@ -137,27 +159,12 @@ export function importLines(lines, { today = new Date() } = {}) {
   // details
   if (detailsAt >= 0) {
     const det = add({ kind: 'details', id: 'details', title: 'Assignment details', blocks: [] });
-    const counters = {};
-    let lastTip = null;
-    for (i = detailsAt + 1; i < body.length; i++) {
-      const l = at(i), t = plain(l.text).trim();
-      if (l.box) { if (l.box !== lastTip) { det.blocks.push(tips.get(l.box)); lastTip = l.box; } continue; }
-      lastTip = null;
-      if (i === detailsAt + 1 && /grading (scheme|scale)/i.test(t)) { add({ kind: 'scale', id: 'scale', title: 'Grading scale', text: l.text, rows: YORK_SCALE.map((r) => [...r]) }); continue; }
-      if (l.num) {
-        const { id, level, fmt, text } = l.num;
-        for (const k of Object.keys(counters)) { const [cid, cl] = k.split(':'); if (cid === id && +cl > level) delete counters[k]; }
-        const key = id + ':' + level; counters[key] = (counters[key] || 0) + 1;
-        const label = fmt === 'bullet' || fmt === 'none' ? '' : text.replace(/%\d/, numberAs(counters[key], fmt));
-        det.blocks.push({ t: 'li', level, label, text: l.text });
-        continue;
-      }
-      if (l.bold && l.center && l.size >= 15) { det.blocks.push({ t: 'h2', text: t }); continue; }
-      if (l.bold && l.center) { det.blocks.push({ t: 'h3c', text: t }); continue; }
-      if (l.bold && l.size >= 12.5) { det.blocks.push({ t: 'h3', text: t }); continue; }
-      if (l.bold) { det.blocks.push({ t: 'h4', text: t }); continue; }
-      det.blocks.push({ t: 'p', text: l.text });
-    }
+    let ls = body.slice(detailsAt + 1), scale = null;
+    if (ls[0] && /grading (scheme|scale)/i.test(plain(ls[0].text))) { scale = add({ kind: 'scale', id: 'scale', title: 'Grading scale', text: ls[0].text, rows: YORK_SCALE.map((r) => [...r]) }); ls = ls.slice(1); }
+    const got = blocksOf(ls, { tips,
+      kindOf: (l) => (l.bold && l.center && l.size >= 15 ? 'h2' : l.bold && l.center ? 'h3c' : l.bold && l.size >= 12.5 ? 'h3' : l.bold ? 'h4' : 'p'),
+      onTable: (b, out) => { const rows = scale && !out.length ? scaleFrom(b) : null; if (rows) scale.rows = rows; return !!rows; } });
+    det.blocks = got.blocks; if (got.num) det.num = true;
     // The grading scale goes before the details it introduces.
     const sc = s.sections.findIndex((x) => x.kind === 'scale'), di = s.sections.indexOf(det);
     if (sc > di) s.sections.splice(di, 0, ...s.sections.splice(sc, 1));
@@ -166,10 +173,6 @@ export function importLines(lines, { today = new Date() } = {}) {
   return normalize(s);
 }
 
-// York's standard grading scheme, as the COGS 4901 syllabus prints it (the policy library takes it over in stage 5).
-export const YORK_SCALE = [['A+', '90–100', 'Exceptional'], ['A', '80–89', 'Excellent'], ['B+', '75–79', 'Very Good'], ['B', '70–74', 'Good'],
-  ['C+', '65–69', 'Competent'], ['C', '60–64', 'Fairly Competent'], ['D+', '55–59', 'Passing'], ['D', '50–54', 'Marginally Passing'],
-  ['E', '40–49', 'Marginally Failing'], ['F', '0–39', 'Failing']];
 
 // One paragraph from lines Word broke with ⇧↵ (same para), and "- " lines as a list.
 function joinParas(ls) {
@@ -180,16 +183,6 @@ function joinParas(ls) {
     else out.push({ para: l.para, text: l.text });
   }
   return out.map((x) => x.text).join('\n');
-}
-
-function numberAs(n, fmt) {
-  if (fmt === 'lowerLetter') return String.fromCharCode(96 + n);
-  if (fmt === 'upperLetter') return String.fromCharCode(64 + n);
-  if (fmt === 'lowerRoman' || fmt === 'upperRoman') {
-    const r = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'][n] || String(n);
-    return fmt === 'upperRoman' ? r.toUpperCase() : r;
-  }
-  return String(n);
 }
 
 function weekOf(dates, topic) {

@@ -1,11 +1,11 @@
 // What's left to do: everything missing from a syllabus, each with the place to fill it in; and the
 // grey examples the pages show where a section is still empty (on screen only).
 
-import { plain, monthDay } from './model.js?v=2026-12-21.08';
-import { totalOf, clashes, round } from './instructions.js?v=2026-12-21.08';
-import { needsAlt } from './figure.js?v=2026-12-21.08';
-import { nameOfSection } from './sections.js?v=2026-12-21.08';
-import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-21.08';
+import { plain, monthDay } from './model.js?v=2026-12-21.09';
+import { totalOf, clashes, round } from './instructions.js?v=2026-12-21.09';
+import { needsAlt } from './figure.js?v=2026-12-21.09';
+import { nameOfSection } from './sections.js?v=2026-12-21.09';
+import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-21.09';
 
 const filled = (v) => !!String(v ?? '').trim();
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
@@ -20,6 +20,7 @@ export function isEmpty(x) {
   if (x.kind === 'policies') return !x.items.some((p) => filled(p.text) || filled(p.title));
   if (x.kind === 'assignments') return !x.groups.some((g) => filled(g.name) || g.items.some((it) => filled(it.name) || filled(it.due) || it.weight !== ''));
   if (x.kind === 'schedule') return !x.terms.some((t) => t.weeks.length);
+  if (x.kind === 'scale') return !x.rows?.length && !filled(x.text);
   if (x.kind === 'assignment' || x.kind === 'details') return !x.blocks.some((b) => b.t === 'fig' || b.t === 'table' || filled(plain(b.text || '')));
   return false;
 }
@@ -112,7 +113,7 @@ export function withExamples(s0) {
   const fine = s0.options.fine || {}, secs = [], head = [];
   const s = JSON.parse(JSON.stringify({ ...s0, pool: [] })), o = s.offering, off = (p) => (fine.header || []).includes(p) || fine[p];
   if (!filled(s.course.code) && !filled(s.course.title) && !off('course.title')) { s.course.code = 'PHIL 1000'; s.course.title = 'Your course'; head.push('title'); }
-  if (!filled(o.instructor?.name) && !off('offering.instructor.name')) { o.instructor = { name: 'Your name', email: 'you@yorku.ca', office: 'Office and hours', ...clean(o.instructor) }; head.push('ins'); }
+  if (!filled(o.instructor?.name) && !off('offering.instructor.name')) { o.instructor = { name: 'Your name', email: atYork(s) ? 'you@yorku.ca' : 'you@example.edu', office: 'Office and hours', ...clean(o.instructor) }; head.push('ins'); }
   if (!filled(o.meetings?.time) && !filled(o.meetings?.room) && !off('offering.meetings.time')) { o.meetings = { time: 'Days and time', room: 'Room' }; head.push('meet'); }
   const y = o.startYear || new Date().getFullYear(), winter = /winter/i.test(o.term), d = winter ? [`${y}-01-13`, `${y}-01-20`] : [`${y}-09-09`, `${y}-09-16`];
   for (const x of s.sections) {
@@ -123,6 +124,7 @@ export function withExamples(s0) {
     if (x.kind === 'policies') x.items = [{ title: 'Late policy', text: 'What happens when work is late.' }, { title: 'Accommodations', text: 'How to ask, and who to ask.' }];
     if (x.kind === 'assignments') { const it = (name, due, weight) => ({ name, due, dates: [], weight }); x.groups = [{ name: '', weight: '', items: winter ? [it('Short paper', 'Feb 12', 40), it('Final paper', 'Apr 9', 60)] : [it('Short paper', 'Oct 15', 40), it('Final paper', 'Dec 9', 60)] }]; }
     if (x.kind === 'schedule') x.terms = [{ name: x.terms[0]?.name || '', weeks: [{ date: d[0], kind: 'class', topic: 'Introduction', readings: [] }, { date: d[1], kind: 'class', topic: 'First topic', readings: [{ a: 'Author', t: 'Title', y: 2020 }] }] }];
+    if (x.kind === 'scale') x.rows = [['A', '80–100', ''], ['B', '70–79', ''], ['C', '60–69', '']];
     if (x.kind === 'assignment') x.blocks = [{ t: 'p', text: 'What to do, how long it should be, and how it’s marked.' }];
     secs.push(x.id);
   }

@@ -5,15 +5,15 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-21.08';
-import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-21.08';
-import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-21.08';
-import { assignForm, wireAssign } from './assign.js?v=2026-12-21.08';
-import { YORK_SCALE } from './import.js?v=2026-12-21.08';
-import { policyForm, wirePolicies } from './policies.js?v=2026-12-21.08';
-import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-21.08';
-import { richEditor } from './rich.js?v=2026-12-21.08';
-import { rid } from './course.js?v=2026-12-21.08';
+import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-21.09';
+import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-21.09';
+import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-21.09';
+import { assignForm, wireAssign } from './assign.js?v=2026-12-21.09';
+import { SCALES, scaleRows } from './university.js?v=2026-12-21.09';
+import { policyForm, wirePolicies } from './policies.js?v=2026-12-21.09';
+import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-21.09';
+import { richEditor } from './rich.js?v=2026-12-21.09';
+import { rid } from './course.js?v=2026-12-21.09';
 
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
 export const GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></g></svg>';
@@ -47,11 +47,11 @@ export function setAt(o, p, v) { const ks = p.split('.'), last = ks.pop(); for (
 
 // ---- little builders ------------------------------------------------------------------------
 let uid = 0;
-export const field = (label, p, v, { type = 'text', wide, ph = '', kind = '', area, rows = 3, hint } = {}) => {
+export const field = (label, p, v, { type = 'text', wide, ph = '', kind = '', area, rows = 3, hint, list } = {}) => {
   const id = 'f' + ++uid;
   const input = area
     ? `<textarea id="${id}" data-p="${esc(p)}" data-t="${kind}" rows="${rows}" placeholder="${esc(ph)}">${esc(v ?? '')}</textarea>`
-    : `<input id="${id}" type="${type}" data-p="${esc(p)}" data-t="${kind}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;
+    : `<input id="${id}" type="${type}" data-p="${esc(p)}" data-t="${kind}" value="${esc(v ?? '')}" placeholder="${esc(ph)}"${list ? ` list="${list}"` : ''}>`;
   return `<label class="fld${wide ? ' wide' : ''}" for="${id}"><span>${esc(label)}</span>${input}${hint ? `<small>${hint}</small>` : ''}</label>`;
 };
 const check = (label, p, v) => `<label class="chk"><input type="checkbox" data-p="${esc(p)}" data-t="bool" ${v ? 'checked' : ''}> ${esc(label)}</label>`;
@@ -92,7 +92,7 @@ function header(s) {
     ${field('Course code', 'course.code', s.course.code, { ph: 'PHIL 1000' })}
     ${field('Course title', 'course.title', s.course.title, { ph: 'Introduction to Philosophy' })}
     ${field('Term', 'offering.term', s.offering.term, { ph: 'Full Year 2026-7', kind: 'term' })}
-    ${field('University', 'course.institution', s.course.institution, { ph: 'York University' })}
+    ${field('University', 'course.institution', s.course.institution, { ph: 'Your university', list: 'uniList' })}
     ${field('Course website', 'offering.website', s.offering.website, { type: 'url', wide: true, ph: 'https://…' })}
   </div>
   <h4 class="eh">Instructor</h4><div class="grid2">
@@ -124,7 +124,8 @@ function scale(x) {
   const rows = x.rows || [];
   return `${field('Line above the scale', 'text', x.text, { wide: true, area: true, rows: 2, hint: mdHint })}
   <div class="rows">${rows.map((r, i) => row('rows', i, `<div class="sc">${field('Grade', `rows.${i}.0`, r[0])}${field('Range', `rows.${i}.1`, r[1])}${field('Meaning', `rows.${i}.2`, r[2])}</div>`, '', 'grade')).join('')}</div>
-  ${addBtn('rows', 'grade', 'Grade')} <button class="b sm" data-act="york">Use York’s scale</button>`;
+  ${addBtn('rows', 'grade', 'Grade')} 
+  <div class="scset" role="group" aria-label="Use a ready-made scale"><span>Or use:</span>${SCALES.map(([k, t]) => `<button class="b sm" data-act="scale" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
 }
 
 // Each assignment's instructions (and "Text with headings"): a rich text editor (rich.js).
@@ -286,7 +287,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
       const sel = b.dataset.what === 'reading' ? `[data-p="${b.dataset.l}.${l.length - 1}"]` : `[data-l="${b.dataset.l}"][data-i="${l.length - 1}"]`;
       onChange({ focus: sel }); return;
     }
-    if (act === 'york') { x.rows = YORK_SCALE.map((r) => [...r]); return onChange({ focus: '[data-act="york"]' }); }
+    if (act === 'scale') { const k = b.dataset.k; x.rows = scaleRows(k); return onChange({ focus: `[data-act="scale"][data-k="${k}"]`, toast: 'The scale is in place.', undo: true }); }
   };
   // Weeks swap what happens in them and keep their dates (weeks.js); anything else moves as it is.
   rowMoves(host, (l) => getAt(root, l) || [], (fl, from, tl, to, dragged) => {

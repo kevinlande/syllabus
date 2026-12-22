@@ -7,11 +7,11 @@
 // for the tip box, which sets both its background and its text colour. Moodle uses h2 for
 // the page or activity title, so headings start at h3. (The rules are checked in test/run.mjs.)
 
-import { md, esc, plain } from './model.js?v=2026-12-21.08';
-import { fmtOf, tidyItems } from './rich.js?v=2026-12-21.08';
-import { tableHtml, tableText } from './table.js?v=2026-12-21.08';
-import { TALL, normFig, wraps, altOf, figureText } from './figure.js?v=2026-12-21.08';
-import { imageOf, imagesIn, extOf, b64Of, bytesOf } from './images.js?v=2026-12-21.08';
+import { md, esc, plain } from './model.js?v=2026-12-21.09';
+import { fmtOf, tidyItems } from './rich.js?v=2026-12-21.09';
+import { tableHtml, tableText } from './table.js?v=2026-12-21.09';
+import { TALL, numbered, normFig, wraps, altOf, figureText } from './figure.js?v=2026-12-21.09';
+import { imageOf, imagesIn, extOf, b64Of, bytesOf } from './images.js?v=2026-12-21.09';
 
 export const MOODLE_TAGS = ['h3', 'h4', 'h5', 'p', 'strong', 'em', 'a', 'ol', 'ul', 'li', 'div', 'span', 'br', 'table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td', 'img'];
 // The CSS properties used here, all ones Moodle's filter keeps.
@@ -51,7 +51,7 @@ export const hasImages = (x) => imagesIn(x.blocks || []).size > 0;
 export const moodleImages = (x) => (x.blocks || []).filter((b) => b.t === 'fig').map((b, i) => ({ b, k: i + 1, m: imageOf(b.img) })).filter((f) => f.m).map(({ b, k, m }) => ({ name: imageName(b, k, m), data: bytesOf(b64Of(m.src)) }));
 
 export function moodleHtml(x, o = {}) {
-  const B = tidyItems(x.blocks || []);
+  const B = tidyItems(numbered(x));
   let out = [], i = 0, nfig = 0, floating = false;   // (floating: an image with text beside it may still be running)
   while (i < B.length) {
     const b = B[i];
@@ -100,7 +100,7 @@ function list(B, i, level) {
 
 // The same as plain text (for places that take no formatting).
 export function moodleText(x) {
-  return tidyItems(x.blocks || []).map((b) => {
+  return tidyItems(numbered(x)).map((b) => {
     if (b.t === 'table') return '\n' + tableText(b) + '\n';
     if (b.t === 'fig') return '\n' + figureText(b) + '\n';
     const t = plain(b.text).trim();

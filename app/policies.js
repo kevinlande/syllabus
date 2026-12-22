@@ -6,11 +6,11 @@
 // env (set by main.js) is what both need from the app: the person's library and how to change it,
 // and how much room page 1 has.
 
-import { esc, mdBlanks } from './model.js?v=2026-12-21.08';
-import { GRIP, MORE, X, field, popup } from './editor.js?v=2026-12-21.08';
-import { rid } from './course.js?v=2026-12-21.08';
-import { htmlToBlocks } from './rich.js?v=2026-12-21.08';
-import { YORK, START, isLine, libOf, yorkOf, offerYork, lineItem, lineText, textOf, itemOf, blanksIn, coveredBy, missingYork, outOfDate, fixLink, asLibrary, sayDate, checkedOn, checkIsOld, yourEntries, isSaved, saveTo, policiesIn } from './policylib.js?v=2026-12-21.08';
+import { esc, mdBlanks, todayIso } from './model.js?v=2026-12-21.09';
+import { GRIP, MORE, X, field, popup } from './editor.js?v=2026-12-21.09';
+import { rid } from './course.js?v=2026-12-21.09';
+import { htmlToBlocks } from './rich.js?v=2026-12-21.09';
+import { YORK, START, isLine, libOf, yorkOf, offerYork, lineItem, lineText, textOf, itemOf, blanksIn, coveredBy, missingYork, outOfDate, fixLink, asLibrary, sayDate, checkedOn, checkIsOld, yourEntries, isSaved, saveTo, policiesIn } from './policylib.js?v=2026-12-21.09';
 
 // lib: the library, or null until it's read; found: your policies in your syllabi; state: 'loading',
 // 'ready' or what went wrong; room: lines left on page 1 (null: not known); save(fn): change the library
@@ -236,7 +236,7 @@ function wire(host) {
       return;
     }
     if (a === 'to') return ctx.goTo(b.dataset.sec, b.dataset.to === '' ? null : +b.dataset.to);
-    if (a === 'checked') { const d = new Date().toISOString().slice(0, 10); await env.save((l) => { l.checked = d; return l; }, 'Noted. You’ll be reminded in a year.'); return; }
+    if (a === 'checked') { const d = todayIso(); await env.save((l) => { l.checked = d; return l; }, 'Noted. You’ll be reminded in a year.'); return; }
     if (a === 'repaste') { pasting = id; return redraw(host, '#plPaste'); }
     if (a === 'nopaste') { pasting = ''; host.querySelector('#plPaste').value = ''; return redraw(host, 'look:' + id); }
     if (a === 'keepyork') {

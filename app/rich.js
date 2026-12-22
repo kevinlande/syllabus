@@ -8,10 +8,10 @@
 // them back after every change.
 //   richEditor(el, x, { onChange, split })   x: the section; split(i): heading i made its own assignment
 
-import { md, esc } from './model.js?v=2026-12-21.08';
-import { tableHtml, normTable, newTable, owners, rectOf, insertRow, insertCol, deleteRow, deleteCol, mergeCells, splitCell, tableFromTsv } from './table.js?v=2026-12-21.08';
-import { figureHtml, normFig, newFig, clampW, needsAlt, WRAPS, WRAPMAX } from './figure.js?v=2026-12-21.08';
-import { imageOf, readImage } from './images.js?v=2026-12-21.08';
+import { md, esc } from './model.js?v=2026-12-21.09';
+import { tableHtml, normTable, newTable, owners, rectOf, insertRow, insertCol, deleteRow, deleteCol, mergeCells, splitCell, tableFromTsv } from './table.js?v=2026-12-21.09';
+import { figureHtml, normFig, newFig, clampW, needsAlt, WRAPS, WRAPMAX } from './figure.js?v=2026-12-21.09';
+import { imageOf, readImage } from './images.js?v=2026-12-21.09';
 
 // ---- blocks → HTML -------------------------------------------------------------------------
 const ROMAN = (n) => [['x', 10], ['ix', 9], ['v', 5], ['iv', 4], ['i', 1]].reduce((s, [r, v]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
@@ -274,11 +274,12 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
       <span class="rtsep"></span>${TB('merge', 'Merge cells', 'Merge the selected cells (drag across them, or Shift-click)')}${TB('split', 'Split cell', 'Split this merged cell')}
       <span class="rtsep"></span><label class="rttl">Header rows <select data-tb="head"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
       <button type="button" data-tb="cap" aria-pressed="false" title="A caption above the table">Caption</button>
+      <button type="button" data-tb="num" aria-pressed="false" title="Number the captions in this section: Table 1, Figure 1">Number</button>
     </div>
     <div class="rttbar rtfbar" role="toolbar" aria-label="Figure" hidden>
       <span class="rtgrp" role="group" aria-label="Placement">${Object.entries(WRAPS).map(([k, l]) => `<button type="button" data-fb="wrap:${k}" aria-pressed="false" title="${l}" aria-label="${l}">${IC[k + '_']}</button>`).join('')}</span>
       <span class="rtsep"></span><label class="rttl">Width <input type="number" data-fb="width" min="10" max="100" step="5"> %</label>${[25, 33, 50, 75, 100].map((w) => `<button type="button" data-fb="w:${w}" title="${w}% of the text’s width">${w}</button>`).join('')}
-      <span class="rtsep"></span><button type="button" data-fb="cap" aria-pressed="false" title="A caption under the image">Caption</button><button type="button" data-fb="up" title="Before the paragraph above" aria-label="Move up">↑</button><button type="button" data-fb="down" title="After the paragraph below" aria-label="Move down">↓</button><button type="button" data-fb="swap">Replace…</button><button type="button" data-fb="del" title="Delete the figure">Delete</button>
+      <span class="rtsep"></span><button type="button" data-fb="cap" aria-pressed="false" title="A caption under the image">Caption</button><button type="button" data-fb="num" aria-pressed="false" title="Number the captions in this section: Table 1, Figure 1">Number</button><button type="button" data-fb="up" title="Before the paragraph above" aria-label="Move up">↑</button><button type="button" data-fb="down" title="After the paragraph below" aria-label="Move down">↓</button><button type="button" data-fb="swap">Replace…</button><button type="button" data-fb="del" title="Delete the figure">Delete</button>
       <div class="rtalt"><label>Description <input type="text" data-fb="alt" placeholder="What the image shows, for people who can’t see it"></label><label class="rtdeco"><input type="checkbox" data-fb="deco"> Decorative</label></div>
     </div>
     <input type="file" class="rtfile" accept="image/*" hidden>
@@ -287,6 +288,10 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
   const fbar = wrap.querySelector('.rtfbar'), fileIn = wrap.querySelector('.rtfile');
   ed.innerHTML = blocksToHtml(x.blocks, { edit: true });
   mark(ed);
+  // Captions numbered or not, for the whole section (style.css counts them here; figure.js, elsewhere).
+  const showNum = () => { ed.toggleAttribute('data-num', !!x.num); for (const b of wrap.querySelectorAll('[data-tb="num"], [data-fb="num"]')) b.setAttribute('aria-pressed', String(!!x.num)); };
+  const flipNum = () => { if (x.num) delete x.num; else x.num = true; showNum(); return !!x.num; };
+  showNum();
   // (the table's and the figure's bars stick just under the toolbar, one row or two)
   new ResizeObserver(() => wrap.style.setProperty('--rtb', bar.offsetHeight - 15 + 'px')).observe(bar);
 
@@ -391,6 +396,7 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
       tEl.remove(); if (next) place(next, true); read(true); state(); return;
     }
     const b = tableFrom(tEl), td = cellAt();
+    if (a === 'num') { if (flipNum() && b.caption == null) { b.caption = ''; redraw(tEl, b, 'cap'); } else read(true); return; }
     if (a === 'cap') { if (b.caption == null) b.caption = ''; else delete b.caption; redraw(tEl, b, b.caption != null ? 'cap' : [0, 0]); return; }
     if (a === 'head') { b.head = +tbar.querySelector('[data-tb="head"]').value; redraw(tEl, b, td ? [+td.dataset.r, +td.dataset.c] : [0, 0]); return; }
     if (!td) return;
@@ -493,6 +499,7 @@ export function richEditor(wrap, x, { onChange, split, label = 'Text' }) {
     const [a, v] = b.dataset.fb.split(':');
     if (a === 'wrap') setFig({ wrap: v });
     else if (a === 'w') setFig({ width: +v });
+    else if (a === 'num') { if (flipNum() && figFrom(fig).caption == null) setFig({ caption: '' }); else read(true); }
     else if (a === 'cap') { const on = figFrom(fig).caption == null, nf = setFig({ caption: on ? '' : null }); if (on) { const c = nf.querySelector('figcaption'); c.focus({ preventScroll: true }); place(c); state(); } }
     else if (a === 'swap') { fileIn.swap = fig; fileIn.multiple = false; fileIn.click(); }
     else if (a === 'del') delFig();

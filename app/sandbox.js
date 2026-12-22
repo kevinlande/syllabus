@@ -4,15 +4,16 @@
 // can be hidden (here: tucked under Hidden; in a week: kept there but not printed) and can carry a
 // note only the instructor sees.
 //   drawSandbox(host, ctx)   ctx = { S, sched (the schedule section), changed(o), toast(msg),
-//                                    linden: { count(), load(), search(q), match(r) } }
+//                                    importList(file), linden: { on (there may be one), count(), load(), search(q), match(r) } }
 
-import { esc, readingOfEntry } from './model.js?v=2026-12-21.08';
-import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-21.08';
-import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-21.08';
-import { rid } from './course.js?v=2026-12-21.08';
-import { weekNumbers } from './weeks.js?v=2026-12-21.08';
+import { esc, readingOfEntry } from './model.js?v=2026-12-21.09';
+import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-21.09';
+import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-21.09';
+import { rid } from './course.js?v=2026-12-21.09';
+import { weekNumbers } from './weeks.js?v=2026-12-21.09';
 
 let filter = 'unused', query = '', openNote = null, poolDrag = null, ctxNow = null, lindenMsg = '';
+const lindenHere = () => !!ctxNow?.linden.count();
 const ALL = 'In the schedule';
 
 // Every reading in the schedule: { r, l (its list's path in the section), i, ti, wi, n (week no.) }
@@ -37,7 +38,7 @@ function card(r, where, wk) {
       </span>
     </div>
     ${openNote === k ? noteHTML(r, np, true, lab).replace('data-act="notedone"', 'data-sa="notedone"') : r.note ? `<button type="button" class="nline" data-sa="note" data-k="${esc(k)}">${ICON.small}<span>${esc(r.note)}</span></button>` : ''}
-    <div class="meta">${wk ? `<button type="button" class="pill wkp" data-go="${esc(wk.l)}">${esc(weekName(wk.w, wk.n))}${wk.r.rec ? ' · Rec.' : ''}</button>` : ''}${r.key ? `<a class="pill" href="${esc(lindenLink(r.key))}" target="_blank" rel="noopener" title="Open in Linden">In Linden</a>` : '<span class="pill out">Not in Linden</span>'}${r.rec && !wk ? '<span class="pill">Recommended</span>' : ''}</div>
+    <div class="meta">${wk ? `<button type="button" class="pill wkp" data-go="${esc(wk.l)}">${esc(weekName(wk.w, wk.n))}${wk.r.rec ? ' · Rec.' : ''}</button>` : ''}${r.key ? `<a class="pill" href="${esc(lindenLink(r.key))}" target="_blank" rel="noopener" title="Open in Linden">In Linden</a>` : !lindenHere() ? '' : '<span class="pill out">Not in Linden</span>'}${r.rec && !wk ? '<span class="pill">Recommended</span>' : ''}</div>
   </div>`;
 }
 
@@ -66,15 +67,16 @@ export function drawSandbox(host, ctx) {
   const typed = parseReading(query.trim());
   const lindenBox = !q ? '' : `<div class="lhits" role="group" aria-label="Add a reading">
     ${ctx.linden.count() ? (hits.length ? `<div class="mh">From Linden</div>` + hits.map((e) => { const r = readingOfEntry(e); return `<button type="button" class="lhit" data-add="${esc(e.k)}"><b>+</b> ${esc(r.a)} (${esc(r.y)}) <i>${esc(r.t)}</i></button>`; }).join('') : '<div class="mh">Nothing in Linden matches</div>')
-      : `<button type="button" class="lhit" data-sa="loadlinden"><b>⌕</b> Search your Linden library${lindenMsg ? ` <span class="warn">${esc(lindenMsg)}</span>` : ''}</button>`}
+      : !ctx.linden.on ? '' : `<button type="button" class="lhit" data-sa="loadlinden"><b>⌕</b> Search your Linden library${lindenMsg ? ` <span class="warn">${esc(lindenMsg)}</span>` : ''}</button>`}
     <button type="button" class="lhit" data-add=""><b>+</b> Add as typed: ${typed.a && typed.t ? `${esc(typed.a)} (${esc(typed.y)}) <i>${esc(typed.t)}</i>` : esc(query.trim())}</button></div>`;
   const linkable = ctx.linden.count() ? [...pool, ...inWeeks.map((x) => x.r)].filter((r) => !r.key && ctx.linden.match(r)) : [];
   const keep = host.querySelector('#sbQ') === document.activeElement, caret = host.querySelector('#sbQ')?.selectionStart;
   host.innerHTML = `<div class="sbh">
       <div class="sbt"><h2>Readings sandbox</h2><span class="n">${pool.length}${hidden ? ` · ${hidden} hidden` : ''}</span><span class="sp"></span><button type="button" class="ic" data-sa="close" title="Close the sandbox" aria-label="Close the readings sandbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <p>Possible readings for ${esc(S.course.code || 'this course')}, kept for every offering. Not printed: drag one onto a week to use it.</p>
-      <div class="find"><input id="sbQ" type="search" value="${esc(query)}" placeholder="Filter, or find in Linden to add…" aria-label="Filter the sandbox, or find a reading in Linden to add" autocomplete="off"></div>
+      <div class="find"><input id="sbQ" type="search" value="${esc(query)}" placeholder="${ctx.linden.on ? 'Filter, or find in Linden to add…' : 'Filter, or type a reading to add…'}" aria-label="${ctx.linden.on ? 'Filter the sandbox, or find a reading in Linden to add' : 'Filter the sandbox, or type a reading to add'}" autocomplete="off"></div>
       ${lindenBox}
+      <button type="button" class="lnk imp" data-sa="implist" title="A .bib or .ris file, or CSL JSON: Zotero, Mendeley, EndNote and Linden make them">Import a reading list…</button><input type="file" id="sbFile" accept=".bib,.ris,.json,.txt" hidden>
       ${linkable.length ? `<button type="button" class="b sm linkall" data-sa="linkall" title="Readings typed or imported that Linden has (same first author, year and title)">Link ${linkable.length} reading${linkable.length === 1 ? '' : 's'} to Linden</button>` : ''}
       <div class="chips" role="group" aria-label="Show">${[['unused', 'Not yet used'], ['all', 'All'], ['notes', 'With notes'], ['hidden', 'Hidden']].map(([f, t]) => `<button type="button" class="chip" data-f="${f}" aria-pressed="${filter === f}">${t}</button>`).join('')}</div>
     </div>
@@ -82,7 +84,7 @@ export function drawSandbox(host, ctx) {
       <div class="drophint">Drop a reading here to take it off its week</div>
       ${order.length ? order.map((s) => `<details class="shelf" open><summary><svg class="tw" width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>${esc(s)} <span class="c">${shelves.get(s).length}</span></summary>
         ${shelves.get(s).map((it) => card(it.r, it.k, it.wk)).join('')}</details>`).join('')
-      : `<p class="empty-sb">${pool.length || filter !== 'unused' ? (q ? 'Nothing here matches.' : filter === 'unused' ? 'Every reading here is in use or hidden.' : 'Nothing to show.') : 'Empty so far. Find readings in Linden above, type one in, or drag one here from a week.'}</p>`}
+      : `<p class="empty-sb">${pool.length || filter !== 'unused' ? (q ? 'Nothing here matches.' : filter === 'unused' ? 'Every reading here is in use or hidden.' : 'Nothing to show.') : `Empty so far. ${ctx.linden.on ? 'Find readings in Linden above, type one in' : 'Type one in above, import a list'}, or drag one here from a week.`}</p>`}
     </div>`;
   if (keep) { const i = host.querySelector('#sbQ'); i.focus(); try { i.setSelectionRange(caret, caret); } catch { /* fine */ } }
   if (openNote) setTimeout(() => host.querySelector('textarea[data-t="note"]')?.focus(), 0);
@@ -110,7 +112,8 @@ export function moveReading(ctx, k, l, to, dragged) {
 }
 
 function wire(host, ctx) {
-  const q = host.querySelector('#sbQ');
+  const q = host.querySelector('#sbQ'), fi = host.querySelector('#sbFile');
+  fi.onchange = () => { const f = fi.files[0]; fi.value = ''; if (f) ctx.importList(f); };
   q.oninput = () => { query = q.value; drawSandbox(host, ctx); };
   q.onkeydown = (e) => {
     if (e.key === 'Escape' && query) { e.preventDefault(); query = ''; drawSandbox(host, ctx); }
@@ -136,6 +139,7 @@ function wire(host, ctx) {
     const b = e.target.closest('[data-sa]'); if (!b) return;
     const act = b.dataset.sa, k = b.dataset.k || b.closest('[data-k]')?.dataset.k || b.closest('.card')?.querySelector('[data-k]')?.dataset.k;
     if (act === 'close') return ctx.close();
+    if (act === 'implist') return fi.click();
     if (act === 'loadlinden') {
       lindenMsg = ''; b.disabled = true; b.innerHTML = '<b>⌕</b> Opening your Linden library…';
       try { await ctx.linden.load(); } catch (err) { lindenMsg = err.message; }
@@ -204,7 +208,7 @@ function more(btn, ctx, k, at) {
     items.push({ head: '' });
   } else items.push({ label: 'Back to the sandbox', run: () => moveReading(ctx, k, null) });
   if (r.key) items.push({ label: 'Open in Linden', run: () => window.open(lindenLink(r.key), '_blank', 'noopener') });
-  else items.push({ label: 'Find it in Linden', run: () => { const m = ctx.linden.match(r); if (m) { linkReading(r, m); ctx.changed({ toast: 'Found in Linden: linked.' }); } else ctx.toast(ctx.linden.count() ? 'Not found in Linden by author, year and title.' : 'Search your Linden library first (type in the field above).'); } });
+  else if (ctx.linden.on) items.push({ label: 'Find it in Linden', run: () => { const m = ctx.linden.match(r); if (m) { linkReading(r, m); ctx.changed({ toast: 'Found in Linden: linked.' }); } else ctx.toast(ctx.linden.count() ? 'Not found in Linden by author, year and title.' : 'Search your Linden library first (type in the field above).'); } });
   if (at.pool) items.push({ label: 'Delete from the sandbox', danger: true, run: () => { take(ctx, at); ctx.changed({ toast: `${label(r)} deleted.`, undo: true }); } });
   popup(btn, items.filter((it, i, a) => !(it.head === '' && (i === a.length - 1))));
 }
