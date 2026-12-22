@@ -6,11 +6,11 @@
 // env (set by main.js) is what both need from the app: the person's library and how to change it,
 // and how much room page 1 has.
 
-import { esc, mdBlanks, todayIso } from './model.js?v=2026-12-22.07';
-import { GRIP, MORE, X, field, popup } from './editor.js?v=2026-12-22.07';
-import { rid } from './course.js?v=2026-12-22.07';
-import { htmlToBlocks } from './rich.js?v=2026-12-22.07';
-import { YORK, START, isLine, libOf, yorkOf, offerYork, lineItem, lineText, textOf, itemOf, blanksIn, coveredBy, missingYork, outOfDate, fixLink, asLibrary, sayDate, checkedOn, checkIsOld, yourEntries, isSaved, saveTo, policiesIn } from './policylib.js?v=2026-12-22.07';
+import { esc, mdBlanks, todayIso } from './model.js?v=2026-12-22.08';
+import { GRIP, MORE, X, field, popup } from './editor.js?v=2026-12-22.08';
+import { rid } from './course.js?v=2026-12-22.08';
+import { htmlToBlocks } from './rich.js?v=2026-12-22.08';
+import { YORK, START, isLine, libOf, yorkOf, offerYork, lineItem, lineText, textOf, itemOf, blanksIn, coveredBy, missingYork, outOfDate, fixLink, asLibrary, sayDate, checkedOn, checkIsOld, yourEntries, isSaved, saveTo, policiesIn } from './policylib.js?v=2026-12-22.08';
 
 // lib: the library, or null until it's read; found: your policies in your syllabi; state: 'loading',
 // 'ready' or what went wrong; room: lines left on page 1 (null: not known); save(fn): change the library
@@ -150,7 +150,8 @@ export function showEntry(id, full) { look = id; query = ''; if (full != null) p
 export function drawLibrary(host, c) {
   ctx = c; const { s, x } = c, { lib, state } = env, york = offerYork(s);
   const mine = yourEntries(lib, env.found);
-  entries = [...(york ? YORK : []), ...mine, ...START];
+  const start = START.filter((e) => !(york && e.york === false));
+  entries = [...(york ? YORK : []), ...mine, ...start];
   if (forX !== c.at) { forX = c.at; mineFirst = !x.items.some((it) => it.text?.trim()); }
   const q = query.trim().toLowerCase(), hit = (e) => !q || `${e.t} ${e.sub} ${e.kinds.map((k) => `${k.label} ${k.title || ''} ${k.text}`).join(' ')}`.toLowerCase().includes(q);
   const ae = document.activeElement, had = host.contains(ae) ? ae.id || ae.dataset.f : '', caret = ae?.selectionStart, top = host.querySelector('.lb')?.scrollTop || 0;
@@ -162,11 +163,11 @@ export function drawLibrary(host, c) {
   const yours = group('Yours', 'From your own syllabi, and any you save.', mine.filter(hit)) || (q || !york && !mine.length ? '' : `<h3>Yours</h3><p class="note">${state === 'loading' ? 'Looking through your syllabi…' : state === 'ready' ? 'None yet. Policies you write in any syllabus are listed here.' : ''}</p>`);
   const theirs = york ? group('York: for every course', `Advised by Senate or in the LA&amp;PS template. Checked ${sayDate(checkedOn(lib))}.`, YORK.filter((e) => e.every && hit(e)), rest) : '';
   const list = (state === 'ready' || state === 'loading' ? '' : `<p class="note warn" role="status">Your own policies couldn’t be read: ${esc(state)} <button type="button" class="lnk" data-pa="again" data-f="again">Try again</button></p>`)
-    + (q ? '' : stale) + (mineFirst ? yours + theirs : theirs + yours) + (york ? group('York: if it applies', '', YORK.filter((e) => !e.every && hit(e))) : '') + group('Starting points', 'Common ones, to change as you like.', START.filter(hit));
+    + (q ? '' : stale) + (mineFirst ? yours + theirs : theirs + yours) + (york ? group('York: if it applies', '', YORK.filter((e) => !e.every && hit(e))) : '') + group('Starting points', 'Common ones, to change as you like.', start.filter(hit));
   const room = env.room == null ? '' : env.room > 0 ? `Page 1 has room for about <b>${count(env.room, 'more line')}</b> of policies.` : `<b class="warn">Page 1 is full.</b> Shorten something${york ? ', or use one line of links' : ''}.`;
   host.innerHTML = `<div class="sbh"><div class="sbt"><h2>Policy library</h2><span class="sp"></span><button type="button" class="ic" data-pa="close" data-f="close" title="Close the library" aria-label="Close the policy library">${X}</button></div>
       <div class="find"><input id="plQ" type="search" value="${esc(query)}" placeholder="Find a policy" aria-label="Find a policy" autocomplete="off"></div>${room ? `<p class="proom">${room}</p>` : ''}</div>
-    <div class="lb">${[...(york ? YORK : []), ...mine, ...START].some(hit) ? list : '<p class="note pnone">Nothing by that name. Write it in the syllabus, then save it to your policies.</p>'}</div>`;
+    <div class="lb">${entries.some(hit) ? list : '<p class="note pnone">Nothing by that name. Write it in the syllabus, then save it to your policies.</p>'}</div>`;
   host.querySelector('.lb').scrollTop = top;
   if (half) { const p = host.querySelector('#plPaste'); if (p) { p.value = half; host.querySelector('[data-pa="keepyork"]').disabled = false; } }
   if (had) { const f = had.startsWith('pl') ? host.querySelector('#' + had) : host.querySelector(`[data-f="${CSS.escape(had)}"]`); f?.focus({ preventScroll: true }); if (caret != null && f?.setSelectionRange) try { f.setSelectionRange(caret, caret); } catch { /* fine */ } }

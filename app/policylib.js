@@ -16,7 +16,7 @@
 // The one line of links to York's pages: { title, text, lib: 'line', ids: [entry ids] }.
 // [[…]] in a policy's text is something to fill in.
 
-import { parseIso, monthDay, todayIso } from './model.js?v=2026-12-22.07';
+import { parseIso, monthDay, todayIso } from './model.js?v=2026-12-22.08';
 
 const P = 'https://www.yorku.ca/secretariat/policies/policies/', HUB = 'https://www.yorku.ca/laps/teaching-hub/course-policies/';
 const CONDUCT = P + 'academic-conduct-policy-and-procedures/', MISSED = P + 'academic-consideration-for-missed-course-work-policy-on/';
@@ -48,7 +48,15 @@ export const YORK = [
   { id: 'rec', t: 'Recording classes', url: HUB, words: 130, sub: 'Online or in person', has: [/record(ed|ing)/i], kinds: one('Some classes may be recorded, for students in this course only. Please don’t share the recordings.') },
   { id: 'exam', t: 'ID at tests and exams', url: HUB, words: 60, sub: 'YU-card', has: [/YU-?card/i], kinds: one('Bring your YU-card to tests and exams; the one on your phone is fine.') },
 ];
+// (york: false, for the ones York has its own of)
 export const START = [
+  { id: 's-access', t: 'Accommodations', york: false, sub: 'Disability and other barriers', kinds: one('If anything about the course is a barrier for you, tell me early. If you have a disability, [[the accessibility office]] can arrange accommodations. Contact them as soon as you can, since tests need [[two weeks’]] notice.') },
+  { id: 's-integ', t: 'Academic integrity', york: false, sub: 'Your own work, with sources', kinds: one('The work you hand in must be your own, with its sources cited. [[The academic integrity policy, with a link]] says what counts as a breach, and what follows. If you’re not sure whether something is allowed, ask me first.') },
+  { id: 's-ai', t: 'Generative AI', york: false, sub: 'Not allowed, for some work, or allowed',
+    kinds: [{ k: 'no', label: 'Not allowed', text: 'Don’t use generative AI, such as ChatGPT or Copilot, for any work in this course. Using it counts as a breach of academic integrity.' },
+      { k: 'some', label: 'For some work', text: 'You may use generative AI only for [[which assignments, and how]]. Say where you used it. Any other use counts as a breach of academic integrity.' },
+      { k: 'yes', label: 'Allowed', text: 'You may use generative AI in this course if you say where and how you did. You answer for everything you hand in, including any mistakes or made-up sources.' }] },
+  { id: 's-missed', t: 'Missed work', york: false, sub: 'Illness and emergencies', kinds: one('If illness or an emergency keeps you from handing something in or writing a test, write to me within [[three]] days, and we’ll agree on what to do.') },
   { id: 's-late', t: 'Late work', sub: 'So much a day', kinds: one('Late work loses [[half a letter grade]] for each day it’s late, unless we’ve agreed on another date beforehand.') },
   { id: 's-grace', t: 'Grace days', sub: 'A number to spend on anything', kinds: one('You have [[5]] grace days to use across the course, no reasons needed. After that, work loses [[half a letter grade]] a day.') },
   { id: 's-attend', t: 'Attendance', sub: 'Expected, not graded', kinds: one('Come to every class you can. If you have to miss one, ask a classmate for notes, then ask me what isn’t clear.') },

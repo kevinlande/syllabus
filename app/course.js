@@ -13,8 +13,9 @@
 // back. A variant's own sections (and its own course and instructor details) replace the
 // shared ones; adding, deleting or moving sections changes them for every variant.
 
-import { takeImages } from './images.js?v=2026-12-22.07';
-import { normalize, monthDay, readDue, splitDetails, todayIso } from './model.js?v=2026-12-22.07';
+import { takeImages } from './images.js?v=2026-12-22.08';
+import { normalize, monthDay, readDue, splitDetails, todayIso } from './model.js?v=2026-12-22.08';
+import { termOfRows, datesIn, moveTerm, moveDate, sameSeason, stillIn } from './weeks.js?v=2026-12-22.08';
 
 export const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -115,6 +116,44 @@ export function nextTerm(term, by = 1) {
     return y + sep + end;
   });
 }
+// An assignment's dates through fn, and what its Due says with them.
+export function redate(it, fn, startYear, fullYear) {
+  if (!it.dates?.length) return;
+  const was = readDue(it.due, startYear, fullYear), wasAll = was.dates.join() === it.dates.join();
+  it.dates = it.dates.map(fn);
+  if (wasAll) it.due = it.dates.map(monthDay).join(' / ') + (was.rest ? (was.rest.startsWith('(') ? ' ' : ', ') + was.rest : '');
+}
+// ---- the same course in another term
+const SEASON = /\b(fall|autumn|winter|spring|summer)\b/i, seasonsOf = (t) => String(t || '').match(new RegExp(SEASON, 'gi')) || [];
+const datedTerms = (s) => (s.sections.find((x) => x.kind === 'schedule' && x.terms.some((t) => t.weeks.some((w) => w.date)))?.terms || []).map((t, i) => ({ i, name: t.name, ...termOfRows(t.weeks) })).filter((t) => t.first);
+// What the dialog asks about: the terms with classes, [{ i, name, first, days, guess }]. guess: the
+// first class, a year on for the same season; '' for another one, which only a person knows.
+export function termsToMove(s, term) {
+  const a = seasonsOf(s.offering.term).join().toLowerCase(), b = seasonsOf(term).join().toLowerCase(), y = +(/\d{4}/.exec(term)?.[0] || 0), y0 = +(/\d{4}/.exec(s.offering.term)?.[0] || s.offering.startYear);
+  return datedTerms(s).map((t) => ({ ...t, guess: a === b && y > y0 ? shiftIso(t.first, 364 * (y - y0)) : '' }));
+}
+// s, moved to `term`, its classes starting and meeting as in terms: [{ i, first, days }]. Due dates go
+// with their classes. -> where each class was (weeks.js, datesIn), for a version's own assignments.
+export function retime(s, term, terms) {
+  const oldYear = s.offering.startYear, oldFull = s.offering.fullYear !== false, from = s.offering.term, marks = [];
+  let main = null;
+  for (const x of s.sections) if (x.kind === 'schedule') {
+    const old = x.terms.flatMap((t) => datesIn(t.weeks));
+    for (const [i, t] of x.terms.entries()) { const m = terms.find((y) => y.i === i) || terms[0]; if (m && t.weeks.some((w) => w.date)) moveTerm(t.weeks, m.first, m.days); }
+    marks.push(...stillIn(old, x.terms));
+    const a = seasonsOf(from), b = seasonsOf(term);
+    if (x.terms.length === 1 && b.length === 1 && a.join().toLowerCase() !== b[0].toLowerCase()) x.terms[0].name = x.terms[0].name.replace(SEASON, b[0]);
+    main ??= x;
+  }
+  redues(s.sections, marks, oldYear, oldFull);
+  const ds = (main?.terms || []).flatMap((t) => t.weeks.flatMap((w) => [w.date, w.also])).filter(Boolean).sort(), y = +(ds[0]?.slice(0, 4) || /\d{4}/.exec(term)?.[0] || oldYear);
+  s.offering.term = term; s.offering.startYear = y;
+  s.offering.fullYear = ds.length ? ds.at(-1).slice(0, 4) > String(y) || (oldFull && +ds[0].slice(5, 7) > 7) : oldFull;
+  s.dated = todayIso();
+  return marks;
+}
+const redues = (sections, marks, y, full) => { if (marks.length) for (const x of sections) if (x.kind === 'assignments') for (const g of x.groups) for (const it of g.items) redate(it, (d) => moveDate(d, marks), y, full); };
+
 export function shiftSyllabus(s, days) {
   const years = Math.round(days / 365);
   s.offering.term = nextTerm(s.offering.term, years);
@@ -122,10 +161,7 @@ export function shiftSyllabus(s, days) {
   for (const x of s.sections) {
     if (x.kind === 'schedule') for (const t of x.terms) for (const w of t.weeks) { w.date = shiftIso(w.date, days); if (w.also) w.also = shiftIso(w.also, days); }
     if (x.kind === 'assignments') for (const g of x.groups) for (const it of g.items) {
-      if (!it.dates?.length) continue;
-      const was = readDue(it.due, s.offering.startYear - years, s.offering.fullYear !== false), wasAll = was.dates.join() === it.dates.join();
-      it.dates = it.dates.map((dd) => shiftIso(dd, days));
-      if (wasAll) it.due = it.dates.map(monthDay).join(' / ') + (was.rest ? (was.rest.startsWith('(') ? ' ' : ', ') + was.rest : '');
+      redate(it, (dd) => shiftIso(dd, days), s.offering.startYear - years, s.offering.fullYear !== false);
     }
   }
   s.dated = todayIso();
@@ -134,17 +170,24 @@ export function shiftSyllabus(s, days) {
 // A copy's website: the same settings, but not published yet, and never in the folder of the one it's a
 // copy of; what was said to that class, and its PDF, stay behind.
 function freshSite(off) { const o = off.site; if (!o) return; o.note = o.noteDate = ''; delete o.pdf; o.auto = false; if (o.gh) { o.gh.published = null; o.gh.folder = ''; } }
-// Named `term` if given. What came over from last year is listed in "What's left" (left.js), by options.from.
-export function newOffering(d, term) {
+// Named `term` if given; terms: when its classes are, from termsToMove (none: a year on). What came over
+// is listed in "What's left" (left.js), by options.from, and options.newTerm when it's another season.
+export function newOffering(d, term, terms = null) {
   const last = offeringOf(d);
   const s = clone(last.s), variants = clone(last.variants);
-  shiftSyllabus(s, 364);
-  if (term) s.offering.term = term;
-  s.options = { ...s.options, from: termOf(last) }; delete s.options.fine; freshSite(s.offering);
+  const was = datedTerms(last.s), marks = terms?.length ? retime(s, term, terms) : null;
+  if (!marks) { shiftSyllabus(s, 364); if (term) s.offering.term = term; }
+  s.options = { ...s.options, from: termOf(last) }; delete s.options.newTerm;
+  if (marks && terms.some((t) => !sameSeason(was.find((y) => y.i === t.i).first, t.first))) s.options.newTerm = true; delete s.options.fine; freshSite(s.offering);
   for (const v of variants) {
     v.id = rid('v');
-    if (v.own.$details) { freshSite(v.own.$details); v.own.$details.term = s.offering.term; v.own.$details.startYear = s.offering.startYear; }
-    for (const [k, x] of Object.entries(v.own)) if (k !== '$details') shiftSyllabus({ offering: { ...s.offering, term: termOf(last), startYear: s.offering.startYear - 1 }, sections: [x] }, 364);
+    if (v.own.$details) { freshSite(v.own.$details); v.own.$details.term = s.offering.term; v.own.$details.startYear = s.offering.startYear; if (marks) v.own.$details.fullYear = s.offering.fullYear; }
+    if (marks) {
+      const own = Object.entries(v.own).filter(([k]) => k !== '$details').map(([, x]) => x), sch = own.filter((x) => x.kind === 'schedule');
+      // (its own schedule keeps its own days, as many weeks on)
+      const mine = sch.length ? retime({ offering: clone(last.s.offering), sections: sch }, term, datedTerms({ sections: sch }).map((t) => { const m = terms.find((y) => y.i === t.i) || terms[0], o = was.find((y) => y.i === m.i); return { ...t, first: shiftIso(t.first, 7 * Math.round((Date.parse(m.first) - Date.parse(o.first)) / DAY / 7)) }; })) : marks;
+      redues(own, mine, last.s.offering.startYear, last.s.offering.fullYear !== false);
+    } else for (const [k, x] of Object.entries(v.own)) if (k !== '$details') shiftSyllabus({ offering: { ...s.offering, term: termOf(last), startYear: s.offering.startYear - 1 }, sections: [x] }, 364);
   }
   delete s.importNotes;
   const off = { id: rid('o'), s, variants, snapshots: [] };

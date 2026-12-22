@@ -9,12 +9,12 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.07';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.07';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.07';
-import { figureHtml, numbered } from './figure.js?v=2026-12-22.07';
-import { lmsOf } from './university.js?v=2026-12-22.07';
-import { lookOf, COLORS } from './styles.js?v=2026-12-22.07';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, totalWeight, mdBlanks, emailsIn } from './model.js?v=2026-12-22.08';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.08';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.08';
+import { figureHtml, numbered } from './figure.js?v=2026-12-22.08';
+import { lmsOf } from './university.js?v=2026-12-22.08';
+import { lookOf, COLORS } from './styles.js?v=2026-12-22.08';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -181,7 +181,7 @@ function header(s) {
   const site = o.website ? (lmsOf(o.website) ? `${lmsOf(o.website)}: ${esc(c.code)}` : esc(o.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))) : '';
   return `<div class="top"><h1>${esc(c.code)}${c.code ? ' | ' : ''}${esc(c.title)}</h1><span class="term">${esc([o.term, c.institution].filter(Boolean).join(' · '))}</span></div>
     <div class="strip">
-      <div><span class="k">Instructor</span>${esc(ins.name)}${ins.email ? ` · <a href="mailto:${esc(ins.email)}">${esc(ins.email)}</a>` : ''}${ins.office ? `<br>${esc(ins.office)}` : ''}</div>
+      <div><span class="k">Instructor</span>${esc(ins.name)}${ins.email ? ` · ${emailsIn(ins.email).map((a) => `<a href="mailto:${esc(a)}">${esc(a)}</a>`).join(', ') || esc(ins.email)}` : ''}${ins.office ? `<br>${esc(ins.office)}` : ''}</div>
       <div><span class="k">Meetings</span>${esc(m.time)}${m.room ? `<br>${esc(m.room)}` : ''}</div>
       ${site ? `<div><span class="k">Course website</span><a href="${esc(o.website)}">${site}</a></div>` : ''}
     </div>`;

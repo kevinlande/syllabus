@@ -5,10 +5,11 @@
 //   revealWeek(sel)                       open the week a selector is about, before focusing in it
 // Which week is open, the assignment picker and the dates panel are kept here between drawings.
 
-import { esc, plain, monthDay, weekday, dateLabel, readDue } from './model.js?v=2026-12-22.07';
-import { weekNumbers, dueRow, dueRows, termOfRows, planTerm, applyPlan, moveWeek, closeGap } from './weeks.js?v=2026-12-22.07';
-import { printForm, wirePrint } from './printas.js?v=2026-12-22.07';
-import { field, select, addBtn, readingRow, popup, GRIP, X, MORE, INS } from './editor.js?v=2026-12-22.07';
+import { esc, plain, monthDay, weekday, dateLabel, readDue } from './model.js?v=2026-12-22.08';
+import { weekNumbers, dueRow, dueRows, termOfRows, planTerm, applyPlan, moveWeek, closeGap, datesIn, moveDate, stillIn } from './weeks.js?v=2026-12-22.08';
+import { redate } from './course.js?v=2026-12-22.08';
+import { printForm, wirePrint } from './printas.js?v=2026-12-22.08';
+import { field, select, addBtn, readingRow, popup, GRIP, X, MORE, INS } from './editor.js?v=2026-12-22.08';
 
 const KINDS = { class: 'Class', prep: 'Preparation', talk: 'Talk', inclass: 'In class (presentations…)', off: 'No class' };
 const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
@@ -65,12 +66,14 @@ function dueForm(s, x, w) {
 
 // ---- a term's dates -----------------------------------------------------------------------------
 const planOf = () => planTerm({ ...setup, weeks: +setup.weeks || 0 });
+// The dates of assignments that are under this term's rows (before the first class: the first term's).
+const duesOf = (s, x, t) => items(s).filter(({ it }) => it.dates?.length && (dueRow(x.terms, it.dates[0]) || [0])[0] === t);
 function sumHTML(t) {
   const p = planOf(), c = p.filter((y) => !y.off), offs = p.filter((y) => y.off);
   if (!c.length) return 'Choose the first class and the days it meets.';
   const { added, undated } = applyPlan(JSON.parse(JSON.stringify(t.weeks)), p), some = t.weeks.some((w) => w.kind !== 'off');
   return `<b>${c.length} class${c.length === 1 ? '' : 'es'}</b>, ${nice(c[0].date)} to ${nice(c.at(-1).date)}${offs.length ? `, with ${offs.map((y) => `${esc(plain(y.off).replace(/,? no class$/i, ''))} (${monthDay(y.date)})`).join(' and ')} marked` : ''}.
-    ${some ? `<br><span class="note">What’s in the weeks is kept, in order.${added ? ` ${added} empty one${added === 1 ? '' : 's'} added at the end.` : ''} Assignments keep their due dates.</span>` : ''}
+    ${some ? `<br><span class="note">What’s in the weeks is kept, in order.${added ? ` ${added} empty one${added === 1 ? '' : 's'} added at the end.` : ''}${setup.dues ? (setup.follow ? ' Due dates move with their classes.' : ' Assignments keep their due dates.') : ''}</span>` : ''}
     ${undated ? `<br><span class="warnt">${undated} class${undated === 1 ? '' : 'es'} won’t have a date: there are more than these dates can hold. They stay at the end.</span>` : ''}`;
 }
 function setForm(t) {
@@ -81,6 +84,7 @@ function setForm(t) {
     <div class="wlab">No class: name, first and last day</div>
     ${setup.breaks.map((b, i) => `<div class="bk"><input data-b="${i}.name" aria-label="Name" placeholder="Reading week" value="${esc(b.name)}"><input type="date" data-b="${i}.from" aria-label="First day" value="${esc(b.from)}"><input type="date" data-b="${i}.to" aria-label="Last day" value="${esc(b.to)}"><button type="button" class="del" data-act="brkdel" data-i="${i}" aria-label="Remove ${esc(b.name || 'this break')}">${X}</button></div>`).join('')}
     <button type="button" class="lnk" data-act="brkadd">+ Break or holiday</button>
+    ${setup.dues && t.weeks.length ? `<label class="fol"><input type="checkbox" data-s="follow" ${setup.follow ? 'checked' : ''}> Move due dates with their classes</label>` : ''}
     <div class="wsum" data-sum aria-live="polite">${sumHTML(t)}</div>
     <div class="pkf"><span class="sp"></span><button type="button" class="b sm" data-act="setno">${t.weeks.length ? 'Cancel' : 'Not now'}</button><button type="button" class="b sm pri" data-act="setok">Set the dates</button></div></div>`;
 }
@@ -129,9 +133,10 @@ export function scheduleForm(s, x) {
     ${x.terms.map((t, ti) => { const cs = t.weeks.filter((w) => w.kind !== 'off'), ds = t.weeks.flatMap((w) => [w.date, w.also]).filter(Boolean).sort(); return `<div class="wterm"><div class="wth"><input class="wtn" data-p="terms.${ti}.name" value="${esc(t.name)}" placeholder="Name this term" aria-label="Term name"><span class="note">${cs.length ? `${cs.length} class${cs.length === 1 ? '' : 'es'}${ds.length ? `, ${monthDay(ds[0])} to ${monthDay(ds.at(-1))}` : ''}` : ''}</span><button type="button" class="b sm" data-act="dates" data-i="${ti}" aria-expanded="${setup?.t === ti}" title="First class, days, weeks and breaks">Dates…</button><button type="button" class="more" data-act="termmore" data-i="${ti}" aria-haspopup="menu" aria-label="More for ${esc(t.name || 'this term')}">${MORE}</button></div>
       ${setup?.t === ti ? setForm(t) : ''}<div class="wrows">${t.weeks.map((w, wi) => rowHTML(w, ti, wi)).join('')}</div>${addBtn(`terms.${ti}.weeks`, 'week', 'Week')}</div>`; }).join('')}
     <button type="button" class="b sm" data-act="addterm">+ Term</button>
-    <p class="hint">Click a week to edit it; ↑ ↓ go from one to the next. Moving a week moves what’s in it: the dates, and weeks with no class, stay where they are. For a class that meets more than once a week, each meeting has a row.</p>`;
+    <p class="hint">Click a week to edit it; ↑ ↓ go from one to the next, and <b>Enter</b> in a topic opens the next one. Moving a week moves what’s in it: the dates, and weeks with no class, stay where they are. For a class that meets more than once a week, each meeting has a row.</p>`;
 }
-function startSetup(s, x, t) { setup = { sec: x.id, t, ...termOfRows(x.terms[t].weeks, s.offering.meetings?.time || '') }; }
+// (due dates follow their classes in a course used again, until they've been settled; else they're kept)
+function startSetup(s, x, t) { setup = { sec: x.id, t, follow: !!s.options.from, dues: duesOf(s, x, t).length, ...termOfRows(x.terms[t].weeks, s.offering.meetings?.time || '') }; }
 
 // ---- what the buttons and fields do --------------------------------------------------------------
 export function wireSchedule(host, s, x, onChange, put, gone) {
@@ -210,9 +215,12 @@ export function wireSchedule(host, s, x, onChange, put, gone) {
     if (act === 'brkdel') { setup.breaks.splice(i, 1); look('[data-act="brkadd"]'); return true; }
     if (act === 'setok') {
       const p = planOf(), t = x.terms[setup.t], ti = setup.t; if (!p.some((y) => !y.off)) { host.querySelector(setup.first ? '[data-act="setday"]' : '[data-s="first"]').focus(); return true; }
+      const mv = setup.follow ? duesOf(s, x, ti) : [], from = datesIn(t.weeks);
       const had = t.weeks.length, { undated } = keepWeek(x, () => applyPlan(t.weeks, p)); setup = null;
+      const old = mv.map(({ it }) => it.dates.join()); for (const { it } of mv) redate(it, (d) => moveDate(d, stillIn(from, [t])), s.offering.startYear, s.offering.fullYear !== false);
+      const n = mv.filter(({ it }, k) => it.dates.join() !== old[k]).length;
       const c = p.filter((y) => !y.off);
-      onChange({ focus: `${wk(ti, 0)} > .whit`, undo: `[data-act="dates"][data-i="${ti}"]`, toast: `${had ? 'Dates set' : `${c.length} class${c.length === 1 ? '' : 'es'} made`}: ${monthDay(c[0].date)} to ${monthDay(c.at(-1).date)}.${undated ? ` ${undated} at the end without a date.` : ''}` });
+      onChange({ focus: `${wk(ti, 0)} > .whit`, undo: `[data-act="dates"][data-i="${ti}"]`, toast: `${had ? 'Dates set' : `${c.length} class${c.length === 1 ? '' : 'es'} made`}: ${monthDay(c[0].date)} to ${monthDay(c.at(-1).date)}.${undated ? ` ${undated} at the end without a date.` : ''}${n ? ` ${n} due date${n === 1 ? '' : 's'} moved too.` : ''}` });
       return true;
     }
     if (act === 'addterm') { x.terms.push({ name: x.terms.length ? 'Winter Term' : 'Fall Term', weeks: [] }); setup = null; later.delete(x.id + (x.terms.length - 1)); startSetup(s, x, x.terms.length - 1); onChange({ focus: '[data-s="first"]' }); return true; }
@@ -240,7 +248,7 @@ export function wireSchedule(host, s, x, onChange, put, gone) {
   const input = (el) => {
     if (pr.input(el)) return true;
     if (el.dataset.n) { pick[el.dataset.n] = el.dataset.n === 'g' ? +el.value : el.value; return true; }
-    if (el.dataset.s) { setup[el.dataset.s] = el.value; } else if (el.dataset.b) { const [k, f] = el.dataset.b.split('.'); setup.breaks[k][f] = el.value; } else if (!el.dataset.due) return false;
+    if (el.dataset.s) { setup[el.dataset.s] = el.type === 'checkbox' ? el.checked : el.value; } else if (el.dataset.b) { const [k, f] = el.dataset.b.split('.'); setup.breaks[k][f] = el.value; } else if (!el.dataset.due) return false;
     if (!el.dataset.due) { host.querySelector('[data-sum]').innerHTML = sumHTML(x.terms[setup.t]); return true; }
     if (el.value) { const it = itemAt(s, el.dataset.due); setDue(s, it, el.value); el.parentElement.querySelector('[data-dn]').textContent = moved(x, cur(), el.value); paint(); onChange({ soft: true, key: 'due:' + el.dataset.due }); }
     return true;
@@ -249,6 +257,7 @@ export function wireSchedule(host, s, x, onChange, put, gone) {
     const t = e.target;
     if (pr.key(e)) return true;
     if (e.key === 'Enter' && t.dataset.n === 'name') { e.preventDefault(); makeNew(); return true; }
+    if (e.key === 'Enter' && !e.isComposing && open && t.matches('.wf input[data-p$=".topic"], .wf input[data-p$=".speaker"]')) { e.preventDefault(); click('wnext', t); return true; }
     if (e.key === 'Escape') {
       if (pick) { e.preventDefault(); pick = null; look(stay()); return true; }
       if (t.closest('.wset') && setup) { e.preventDefault(); return click('setno', t); }

@@ -4,10 +4,10 @@
 //                                            what the editor's own handlers pass on (true: handled here)
 // A field shows the words as they print; while it's being edited, as they were typed.
 
-import { esc, plain, readDue, dueLabel, looksDated } from './model.js?v=2026-12-22.07';
-import { instructionsFor, placesOf, placeOf, placeName, linkTo, clashes, applyClashes, sumOf, totalOf, round, readWeight } from './instructions.js?v=2026-12-22.07';
-import { addBtn, field, popup, GRIP, MORE, INS } from './editor.js?v=2026-12-22.07';
-import { dueText } from './schedule.js?v=2026-12-22.07';
+import { esc, plain, readDue, dueLabel, looksDated } from './model.js?v=2026-12-22.08';
+import { instructionsFor, placesOf, placeOf, placeName, linkTo, clashes, applyClashes, sumOf, totalOf, round, readWeight } from './instructions.js?v=2026-12-22.08';
+import { addBtn, field, popup, GRIP, MORE, INS } from './editor.js?v=2026-12-22.08';
+import { dueText } from './schedule.js?v=2026-12-22.08';
 
 const ic = (d) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const BOX = '<path d="M3.5 10h17M8 2.8V7M16 2.8V7"/>';
@@ -52,7 +52,7 @@ export function assignForm(s, x) {
       <div class="arows">${g.items.map((it, ii) => rowHTML(it, gi, ii)).join('')}</div>${addBtn(`groups.${gi}.items`, 'assignment', 'Assignment')}</div>`; }).join('')}</div>
     <div data-foot>${footHTML(s, x)}</div>
     ${addBtn('groups', 'group', 'Group')}
-    <p class="hint"><b>Enter</b> goes to the next row, and adds one at the end. Rows can be pasted from a spreadsheet: name, due, weight. The calendar beside a date puts it in the schedule; the page icon opens the assignment’s instructions.</p>`;
+    <p class="hint"><b>Enter</b> goes to the next row, and adds one at the end. Rows can be pasted from a spreadsheet: name, due, weight. The calendar beside a date puts it in the schedule; the page icon opens the assignment’s instructions. A <b>group</b> is a heading over some of them, such as Fall or Quizzes.</p>`;
 }
 
 export function wireAssign(host, s, x, onChange, put, gone) {

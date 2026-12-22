@@ -22,7 +22,7 @@
 // }
 // Text is Markdown (bold, italic, links), as Vita keeps it.
 
-import { takeImages } from './images.js?v=2026-12-22.07';
+import { takeImages } from './images.js?v=2026-12-22.08';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -216,3 +216,19 @@ export function normalize(s) {
 }
 // Today where the person is (toISOString() alone is tomorrow, in a Canadian evening).
 export const todayIso = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+
+const filled = (v) => !!String(v ?? '').trim();
+export function isEmpty(x) {
+  if (x.kind === 'text') return !filled(x.text);
+  if (x.kind === 'list') return !x.items.some(filled);
+  if (x.kind === 'policies') return !x.items.some((p) => filled(p.text) || filled(p.title));
+  if (x.kind === 'assignments') return !x.groups.some((g) => filled(g.name) || g.items.some((it) => filled(it.name) || filled(it.due) || it.weight !== ''));
+  if (x.kind === 'schedule') return !x.terms.some((t) => t.weeks.length);
+  if (x.kind === 'scale') return !x.rows?.length && !filled(x.text);
+  if (x.kind === 'assignment' || x.kind === 'details') return !x.blocks.some((b) => b.t === 'fig' || b.t === 'table' || filled(plain(b.text || '')));
+  return false;
+}
+// The syllabus without its empty sections: they aren't printed, not even their headings.
+export const printed = (s) => ({ ...s, sections: s.sections.filter((x) => x.kind === 'header' || !isEmpty(x)) });
+// The email addresses in what was typed in the box (more than one, for people teaching together).
+export const emailsIn = (t) => String(t || '').match(/[^\s,;<>()]+@[^\s,;<>()]+/g) || [];

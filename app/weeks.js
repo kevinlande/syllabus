@@ -2,7 +2,7 @@
 // "no class" week (reading week, a holiday) stays on its own date while the classes flow around it.
 // Every function changes the array in place.
 
-import { iso, parseIso } from './model.js?v=2026-12-22.07';
+import { iso, parseIso } from './model.js?v=2026-12-22.08';
 
 const DAY = 86400000;
 const isOff = (w) => w.kind === 'off';
@@ -128,6 +128,36 @@ export function applyPlan(weeks, plan) {
   const key = (w) => w.date || '9999';
   weeks.splice(0, weeks.length, ...[...cs, ...offs].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)));
   return { added, undated };
+}
+
+// ---- a term's rows on other dates (the course used again) ------------------------------------------
+// weeks: moved so the first class is on `first`, meeting on `days`. A year on (or two), breaks come
+// along; in another part of the year they don't, and the classes close up over them. A term whose rows
+// follow a pattern is laid out again on the new days; one with rows of its own is moved as it is.
+export const datesIn = (weeks) => weeks.filter((w) => !isOff(w) && w.date).flatMap((w) => [{ w, k: 'date', o: w.date }, ...(w.also ? [{ w, k: 'also', o: w.also }] : [])]);
+export function sameSeason(from, to) { const g = gap(from, to), n = Math.round(g / 364); return n >= 0 && Math.abs(g - 364 * n) <= 14; }
+export function moveTerm(weeks, first, days) {
+  const was = termOfRows(weeks); if (!was.first || !first) return;
+  const g = gap(was.first, first), same = sameSeason(was.first, first), on = [...days].sort().join();
+  const flat = (l) => l.join(), rows = flat(weeks.flatMap((w) => [w.date, w.also]).filter(Boolean)), plan0 = flat(planTerm(was).map((p) => p.date));
+  if (rows === plan0 || (on !== was.days.join() && (was.days.length > 1 || days.length > 1)) || (was.days.length > 1 && g % 7)) {
+    const by = 364 * Math.round(g / 364);
+    applyPlan(weeks, planTerm({ first, days, weeks: was.weeks, breaks: same ? was.breaks.map((b) => ({ ...b, from: addDays(b.from, by), to: addDays(b.to, by) })) : [] }));
+    return;
+  }
+  for (const w of weeks) { if (w.date) w.date = addDays(w.date, g); if (w.also) w.also = addDays(w.also, g); }
+  if (!same) for (let i = weeks.length - 1; i >= 0; i--) if (isOff(weeks[i])) { const slot = slotOf(weeks[i]); weeks.splice(i, 1); if (slot.date) closeGap(weeks, i, slot); }
+}
+// Where a due date goes when the classes have moved. marks: datesIn() from before; each still has its
+// row, with its new date. Due on a class, it's due on that class; otherwise the same number of weeks
+// on, so on the same weekday, and still after the class it came after.
+export const stillIn = (marks, terms) => marks.filter((m) => terms.some((t) => t.weeks.includes(m.w)));   // (empty classes at the end may have gone)
+export function moveDate(d, marks) {
+  const l = marks.filter((m) => m.w[m.k]); if (!l.length) return d;
+  const m = l.reduce((a, y) => (y.o <= d && (!a || y.o >= a.o) ? y : a), null) || l.reduce((a, y) => (y.o < a.o ? y : a)), n = m.w[m.k];
+  if (d === m.o) return n;
+  const r = addDays(d, 7 * Math.round(gap(m.o, n) / 7));
+  return d > m.o && r < n ? addDays(r, 7) : r;
 }
 
 // Which row each due date is under: the last dated one on or before it. dues: [{ date, … }] ->

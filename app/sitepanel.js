@@ -4,18 +4,18 @@
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, ready() (its images are here), record(f) (a change that isn't an undo step), onStatus }
 // publishNow(S, ctx, token, say) publishes without the panel, for "Update it by itself" (main.js).
 
-import { esc, plain } from './model.js?v=2026-12-22.07';
-import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-22.07';
-import { readTimes, sayTimes } from './ics.js?v=2026-12-22.07';
-import { freeCopies } from './lookup.js?v=2026-12-22.07';
-import { uniOf } from './university.js?v=2026-12-22.07';
-import { zip } from './zip.js?v=2026-12-22.07';
-import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-22.07';
-import { colorButtons } from './stylepick.js?v=2026-12-22.07';
-import { withFonts } from './fonts.js?v=2026-12-22.07';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-22.07';
-import { store as memo } from './google.js?v=2026-12-22.07';
-import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-22.07';
+import { esc, plain } from './model.js?v=2026-12-22.08';
+import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-22.08';
+import { readTimes, sayTimes } from './ics.js?v=2026-12-22.08';
+import { freeCopies } from './lookup.js?v=2026-12-22.08';
+import { uniOf } from './university.js?v=2026-12-22.08';
+import { zip } from './zip.js?v=2026-12-22.08';
+import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-22.08';
+import { colorButtons } from './stylepick.js?v=2026-12-22.08';
+import { withFonts } from './fonts.js?v=2026-12-22.08';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-22.08';
+import { store as memo } from './google.js?v=2026-12-22.08';
+import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-22.08';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)
@@ -63,8 +63,9 @@ export function drawWebsite(host, ctx) {
       <p class="whint" id="wFonts"></p>
     </fieldset>
     <fieldset class="wgrp"><legend>Where</legend>
-      <div class="seg wwhere" role="group" aria-label="Where the website goes"><button type="button" data-where="github" aria-pressed="${o.where === 'github'}">GitHub Pages</button><button type="button" data-where="zip" aria-pressed="${o.where !== 'github'}">Download only</button></div>
+      <div class="seg wwhere" role="group" aria-label="Where the website goes"><button type="button" data-where="github" aria-pressed="${o.where === 'github'}">GitHub Pages</button><button type="button" data-where="zip" aria-pressed="${o.where !== 'github'}">Download</button></div>
       <div id="wGh" ${o.where === 'github' ? '' : 'hidden'}>
+        <p class="whint">GitHub hosts websites for free. You need an account there, and a repository: a folder it keeps the site in. After the set-up below, one click publishes the site and its changes.</p>
         <label class="wfld">Repository <span class="faint">(owner/name)</span><input data-w="gh.repo" value="${esc(o.gh.repo)}" placeholder="you/teaching" autocomplete="off" spellcheck="false"></label>
         <label class="wfld">Folder<input data-w="gh.folder" value="${esc(o.gh.folder)}" placeholder="${esc(defaultFolder(S))}" autocomplete="off" spellcheck="false"></label>
         ${chk('gh.newest', `Also at <b>${esc(ghOf(S).folder.split('/').slice(0, -1).join('/') || '…')}/</b>`, o.gh.newest, 'Goes to the newest year. Past years stay up at their own folders.')}
@@ -132,7 +133,7 @@ export function drawWebsite(host, ctx) {
     const dns = host.querySelector('#wDnsRec');
     if (dns) { const d = gh.domain.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''), owner = (gh.repo.split('/')[0] || 'you').toLowerCase(); dns.textContent = `${d.split('.').length > 2 ? d.split('.')[0] : '@ (or www)'}  CNAME  ${owner}.github.io`; }
     if (o.where !== 'github') {
-      stat.innerHTML = `<button type="button" class="b pri" data-wact="zip">Download the website (.zip)</button><p class="whint">Unzip it and upload the folder to your web host, as it is.</p>`;
+      stat.innerHTML = `<button type="button" class="b pri" data-wact="zip">Download the website (.zip)</button><p class="whint">Unzip it and upload the folder to any web host, as it is: your university’s web space, for example. Or choose GitHub Pages, below, to publish from here.</p>`;
       return;
     }
     const behind = pub ? websiteBehind(S, ctx.lookup) : null;

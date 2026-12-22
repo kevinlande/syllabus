@@ -26,14 +26,14 @@ const topics = ({ york, linden }) => [
     'A dot on the button means the syllabus has changed since you published.']],
   ['Sharing it', [`<b>Share</b> has the rest: print or PDF, a Word document of the whole syllabus in a plain layout, to edit, and an assignment for Moodle${york ? ' (eClass)' : ''}, as a PDF or as a web page.`,
     'Notes to yourself, hidden readings and the sandbox are never printed or put on the website.']],
-  ['Next year', ['Click the term in the bar, then <b>Start next year’s from this one</b>. The old one stays as it was.',
+  ['Next year', ['Click the term in the bar, then <b>Use again for another term</b>, and give the first class. Classes and due dates move with it. The old one stays as it was.',
     '<b>Keep a copy as handed out</b> freezes the syllabus as it is, to look back at.']],
 ];
 // What's new, newest first; a few lines, for someone who used it last month.
-const NEWS = ['The whole syllabus as a <b>Word document</b>, from Share.', 'A <b>Linden group</b> for a course’s readings, from the readings sandbox.', 'Five more styles, printed and on the website, in six colours: <b>Style</b>, above the pages.', '<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
+const NEWS = ['<b>Use a course again</b> in any term, with the right dates: from the term’s menu.', 'The whole syllabus as a <b>Word document</b>, from Share.', 'A <b>Linden group</b> for a course’s readings, from the readings sandbox.', 'Five more styles, printed and on the website, in six colours: <b>Style</b>, above the pages.', '<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
   'Tables and pictures come in from Word; tables from LaTeX. Captions can be numbered.',
   'Any university: set yours under the course’s name, at the top.', 'Two more layouts: Compact and Classic.', 'Reading lists from Zotero, Mendeley and EndNote.'];
-const KEYS = [['<kbd>⌘P</kbd>', 'Print'], ['<kbd>⌘Z</kbd>', 'Undo'], ['<kbd>Enter</kbd>', 'Next reading or assignment'], ['<kbd>↑</kbd> <kbd>↓</kbd>', 'Move a section or row, on its handle'], ['<kbd>Esc</kbd>', 'Close the open week, a menu or this help']];
+const KEYS = [['<kbd>⌘P</kbd>', 'Print'], ['<kbd>⌘Z</kbd>', 'Undo'], ['<kbd>Enter</kbd>', 'Next reading, class or assignment'], ['<kbd>↑</kbd> <kbd>↓</kbd>', 'Move a section or row, on its handle'], ['<kbd>Esc</kbd>', 'Close the open week, a menu or this help']];
 const mac = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || 'Mac'), keys = (t) => (mac ? t : t.replace(/⌘/g, 'Ctrl-'));
 
 // york: at York; linden: a Linden library can be searched; tour() starts the tour.

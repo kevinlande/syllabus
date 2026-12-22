@@ -6,16 +6,16 @@
 //   wordPictures(S)                -> that Map (in a browser)
 //   wordName(S)                    -> "COGS 4901 Full Year 2026-7 syllabus.docx"
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, duesFor, dueLabel } from './model.js?v=2026-12-22.07';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.07';
-import { normTable } from './table.js?v=2026-12-22.07';
-import { normFig, numbered, wraps } from './figure.js?v=2026-12-22.07';
-import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-22.07';
-import { fmtOf, labelOf } from './rich.js?v=2026-12-22.07';
-import { parseXml } from './docx.js?v=2026-12-22.07';
-import { lmsOf } from './university.js?v=2026-12-22.07';
-import { lookOf, COLORS } from './styles.js?v=2026-12-22.07';
-import { zip } from './zip.js?v=2026-12-22.07';
+import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, duesFor, dueLabel, printed, emailsIn } from './model.js?v=2026-12-22.08';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.08';
+import { normTable } from './table.js?v=2026-12-22.08';
+import { normFig, numbered, wraps } from './figure.js?v=2026-12-22.08';
+import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-22.08';
+import { fmtOf, labelOf } from './rich.js?v=2026-12-22.08';
+import { parseXml } from './docx.js?v=2026-12-22.08';
+import { lmsOf } from './university.js?v=2026-12-22.08';
+import { lookOf, COLORS } from './styles.js?v=2026-12-22.08';
+import { zip } from './zip.js?v=2026-12-22.08';
 
 const WIDE = 9648, EMU = 635;   // the text's width (letter, 0.9 in margins) in twentieths of a point; and one of those in Word's drawing units
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
@@ -141,7 +141,7 @@ function header(doc, S) {
   const sub = [o.term, c.institution].filter(Boolean).join(' · '); if (sub) doc.add(para(run(sub), { style: 'Subtitle' }));
   const link = (u, t) => `<w:hyperlink r:id="${doc.link(u)}">${run(t, { link: true })}</w:hyperlink>`, l = (...p) => p.filter(Boolean).map((t) => tt(t)).join('');
   const site = /^https?:/i.test(o.website || '') ? link(o.website, lmsOf(o.website) ? `${lmsOf(o.website)}: ${c.code}` : o.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) : o.website ? run(o.website) : '';
-  const cols = [['Instructor', l(ins.name && run(ins.name), ins.email && link('mailto:' + ins.email, ins.email), ins.office && run(ins.office), ins.phone && run(ins.phone))],
+  const cols = [['Instructor', l(ins.name && run(ins.name), ...(emailsIn(ins.email).length ? emailsIn(ins.email).map((a) => link('mailto:' + a, a)) : [ins.email && run(ins.email)]), ins.office && run(ins.office), ins.phone && run(ins.phone))],
     ['Meetings', l(m.time && run(m.time), m.room && run(m.room))], ['Course website', l(site)]].filter(([, v]) => v);
   if (!cols.length) return;
   const w = Math.floor(WIDE / cols.length);
@@ -266,7 +266,7 @@ function footerXml(S) {
 
 export function wordFile(S, { now = new Date(), pictures = null } = {}) {
   const doc = new Doc(S, pictures); let under = false, last = '';
-  for (const s of S.sections) {
+  for (const s of printed(S).sections) {
     if (s.hidden) continue;
     if (s.kind === 'header') { header(doc, S); continue; }
     if (s.kind === 'assignment') {

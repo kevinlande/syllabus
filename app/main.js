@@ -3,42 +3,42 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-22.07';
-import { render } from './render.js?v=2026-12-22.07';
-import { LAYOUTS, lookOf } from './styles.js?v=2026-12-22.07';
-import { loadFonts } from './fonts.js?v=2026-12-22.07';
-import { drawStyles } from './stylepick.js?v=2026-12-22.07';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso } from './model.js?v=2026-12-22.07';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.07';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.07';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.07';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.07';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.07';
-import { exampleSyllabus } from './example.js?v=2026-12-22.07';
-import { drawHelp } from './help.js?v=2026-12-22.07';
-import { startTour } from './tour.js?v=2026-12-22.07';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.07';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.07';
-import { readList } from './readingfile.js?v=2026-12-22.07';
-import { importTex } from './importtex.js?v=2026-12-22.07';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.07';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.07';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.07';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.07';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.07';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.07';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.07';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.07';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-22.07';
-import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.07';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.07';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.07';
-import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-22.07';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.07';
-import { zip } from './zip.js?v=2026-12-22.07';
-import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-22.07';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.07';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.07';
+import { importDocx } from './import.js?v=2026-12-22.08';
+import { render } from './render.js?v=2026-12-22.08';
+import { LAYOUTS, lookOf } from './styles.js?v=2026-12-22.08';
+import { loadFonts } from './fonts.js?v=2026-12-22.08';
+import { drawStyles } from './stylepick.js?v=2026-12-22.08';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-22.08';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-22.08';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-22.08';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-22.08';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-22.08';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-22.08';
+import { exampleSyllabus } from './example.js?v=2026-12-22.08';
+import { drawHelp } from './help.js?v=2026-12-22.08';
+import { startTour } from './tour.js?v=2026-12-22.08';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-22.08';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-22.08';
+import { readList } from './readingfile.js?v=2026-12-22.08';
+import { importTex } from './importtex.js?v=2026-12-22.08';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-22.08';
+import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-22.08';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-22.08';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-22.08';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-22.08';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-22.08';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-22.08';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-22.08';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-22.08';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-22.08';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-22.08';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-22.08';
+import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-22.08';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-22.08';
+import { zip } from './zip.js?v=2026-12-22.08';
+import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-22.08';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-22.08';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-22.08';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -543,6 +543,47 @@ function askName(title, label, value = '', ok = 'OK', note = '') {
   });
 }
 
+// Using a course again: the term, and when its classes are. -> { term, terms } or null.
+function askTerm(off) {
+  const was = termOf(off), last = offeringOf(D).s; let list = [], got = null; const mine = new Map();   // mine: first classes given here
+  const MEET = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']], dayOf = (d) => new Date(d + 'T12:00:00').getDay();
+  return new Promise((done) => {
+    dialog(`<h2 id="dlgH">Use again for another term</h2><p>A copy of ${esc(was)}, with its classes and due dates moved. ${esc(was)} stays as it is.</p>
+      <label class="fld"><span>Term</span><input id="utTerm" value="${esc(nextTerm(was))}" autocomplete="off"></label><div id="utTerms"></div>
+      <p id="utSum" class="hint" role="status"></p><p class="dlgerr" role="alert" hidden></p>
+      <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b pri" data-x="ok">Start it</button></div>`, (x) => done(x === 'ok' ? got : null), (x, d) => {
+      if (x !== 'ok') return true;
+      const term = d.querySelector('#utTerm').value.trim(), gap = list.find((t) => !t.first || !t.days.length), err = d.querySelector('.dlgerr');
+      const say = !term ? ['Give the term a name, such as Fall 2027.', '#utTerm'] : gap ? [gap.first ? 'Choose the days it meets.' : 'Give the date of the first class. A guess is fine: you can change it later under Dates…', `[data-ut="${gap.i}"]`] : null;
+      if (say) { err.textContent = say[0]; err.hidden = false; d.querySelector(say[1]).focus(); return false; }
+      got = { term, terms: list.length ? list.map(({ i, first, days }) => ({ i, first, days })) : null }; return true;
+    });
+    const d = $('#sheet .dlg'), q = (s) => d.querySelector(s), n = q('#utTerm');
+    const sum = () => {
+      q('.dlgerr').hidden = true; if (!list.length || list.some((t) => !t.first || !t.days.length)) { q('#utSum').textContent = list.length && !list.some((t) => t.first) ? 'Another time of year: give its first class, and the rest follows.' : ''; return; }
+      const c = JSON.parse(JSON.stringify({ ...D, offerings: [{ ...off, snapshots: [] }] })); c.at = { o: off.id, v: null }; newOffering(c, n.value.trim() || was, list);
+      const s = c.offerings.at(-1).s, ds = s.sections.filter((x) => x.kind === 'schedule').flatMap((x) => x.terms.flatMap((t) => t.weeks)).filter((w) => w.kind !== 'off').flatMap((w) => [w.date, w.also]).filter(Boolean).sort();
+      q('#utSum').textContent = `${ds.length} classes, ${monthDay(ds[0])}, ${ds[0].slice(0, 4)} to ${monthDay(ds.at(-1))}, ${ds.at(-1).slice(0, 4)}. ${s.options.newTerm ? `The breaks of ${was} are left out: add this term’s afterwards, under Dates… in the schedule.` : 'Breaks move too: check them against this year’s calendar.'}`;
+    };
+    const draw = () => {
+      list = termsToMove(last, n.value.trim()).map((t) => ({ ...t, first: mine.has(t.i) ? mine.get(t.i).first : t.guess, days: mine.get(t.i)?.days || t.days }));
+      q('#utTerms').innerHTML = list.map((t) => `<div class="utt" role="group" aria-label="${esc(t.name || 'Classes')}">${list.length > 1 ? `<div class="wlab">${esc(t.name || `Term ${t.i + 1}`)}</div>` : ''}<div class="wsg"><label class="fld"><span>First class</span><input type="date" data-ut="${t.i}" value="${esc(t.first)}"></label>
+        <div class="fld"><span>Meets on</span><div class="dys" role="group" aria-label="Meets on">${MEET.filter(([k]) => (k % 6 ? true : t.days.includes(k))).map(([k, l]) => `<button type="button" data-ud="${t.i}.${k}" aria-pressed="${t.days.includes(k)}">${l}</button>`).join('')}</div></div></div></div>`).join('');
+      sum();
+    };
+    const own = (i) => { const t = list.find((y) => y.i === i); if (!mine.has(i)) mine.set(i, { first: t.first, days: [...t.days] }); return mine.get(i); };
+    n.focus(); n.select(); draw();
+    d.oninput = (e) => {
+      if (e.target === n) return draw();
+      const i = e.target.dataset.ut; if (i == null) return; const m = own(+i), t = list.find((y) => y.i === +i); m.first = t.first = e.target.value;
+      if (m.first && m.days.length === 1) { m.days = t.days = [dayOf(m.first)]; const g = e.target.closest('.utt').querySelector('.dys'); if (m.days[0] % 6 === 0) { draw(); q(`[data-ut="${i}"]`).focus(); } else for (const b of g.children) b.setAttribute('aria-pressed', String(+b.dataset.ud.split('.')[1] === m.days[0])); }
+      sum();
+    };
+    d.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('input') && !$('#sheet').hidden) { e.preventDefault(); q('[data-x="ok"]')?.click(); } };
+    d.querySelector('#utTerms').onclick = (e) => { const b = e.target.closest('[data-ud]'); if (!b) return; const [i, k] = b.dataset.ud.split('.').map(Number), m = own(i), t = list.find((y) => y.i === i); m.days = t.days = m.days.includes(k) ? m.days.filter((y) => y !== k) : [...m.days, k]; b.setAttribute('aria-pressed', String(m.days.includes(k))); sum(); };
+  }).finally(() => { const d = $('#sheet .dlg'); d.oninput = d.onkeydown = null; });
+}
+
 // ---- drawing ---------------------------------------------------------------------------------
 function setView(v) {
   if (webOpen) setWeb(false);
@@ -604,9 +645,9 @@ async function drawPages() {
   if (!S) return;
   const top = $('#pagesWrap').scrollTop, was = over;
   drawLook();
-  const r = render(S, $('#pages')); room = roomLeft();
+  const r = render(printed(S), $('#pages')); room = roomLeft();
   const ex = drawPages.ex = snap ? null : withExamples(S);   // (measured without the examples)
-  if (ex) { render(ex.s, $('#pages')); markExamples(ex); }
+  if (ex) { render(printed(ex.s), $('#pages')); markExamples(ex); }
   over = r.over ? Math.max(1, Math.round(r.over / 15)) : 0;
   fitZoom(); $('#pagesWrap').scrollTop = top;
   markCurrent();
@@ -614,6 +655,8 @@ async function drawPages() {
   crumbs(); drawLeft(); if (!$('#libPane').hidden) drawLibPane();
   if (small.matches && was !== over) phone();   // (What’s left says when page 1 runs over)
 }
+// What's scrolled to stops below the bar above the pages.
+new ResizeObserver(([e]) => { $('#pagesWrap').style.scrollPaddingTop = `${Math.ceil(e.target.offsetHeight) + 10}px`; }).observe($('#ptools'));
 // Style and Layout, above the pages. (A style that has only one layout has no Layout menu.)
 function drawLook() {
   const { style, layout } = lookOf(S.options), sel = $('#layoutSel');
@@ -872,6 +915,9 @@ function menu(btn, m, items, onPick) {
   if (!m.hidden) { m.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
   m.innerHTML = items.map((it) => it === '-' ? '<hr>' : it.head ? `<div class="mh">${esc(it.head)}</div>` : `<button role="menuitem" data-k="${esc(it.k)}" ${it.on ? 'aria-checked="true" class="on"' : ''} ${it.danger ? 'class="danger"' : ''}>${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('');
   m.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  // (all of it on the screen: shorter, or above its button when there's more room there)
+  m.style.maxHeight = m.style.top = m.style.bottom = ''; const mr = m.getBoundingClientRect(), br = btn.getBoundingClientRect(), under = innerHeight - mr.top - 8;
+  if (mr.bottom > innerHeight - 8) { if (br.top - 12 > under) { m.style.top = 'auto'; m.style.bottom = 'calc(100% + 4px)'; m.style.maxHeight = `${br.top - 12}px`; } else m.style.maxHeight = `${under}px`; }
   m.querySelector('button')?.focus();
   const close = () => { m.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', out, true); document.removeEventListener('keydown', key, true); };
   const out = (e) => { if (!m.contains(e.target) && e.target !== btn && !btn.contains(e.target)) close(); };
@@ -1061,7 +1107,7 @@ $('#offBtn').addEventListener('click', () => {
   const m = $('#offMenu');
   if (!m.hidden) return menu($('#offBtn'), m);
   const off = offeringOf(D), v = variantOf(off, D.at.v);
-  menu($('#offBtn'), m, [{ k: 'next', label: 'Start next year’s from this one…', sub: 'A copy, with its dates moved a year on' }, '-', { head: 'This course' },
+  menu($('#offBtn'), m, [{ k: 'next', label: 'Use again for another term…', sub: 'A copy, with its dates moved to next year or any term' }, '-', { head: 'This course' },
     ...D.offerings.map((o) => ({ k: 'off:' + o.id, label: termOf(o), on: o === off && !snap, sub: o.variants.length ? o.variants.map((x) => x.name).join(' · ') : '' })),
     ...(off.snapshots.length ? ['-', { head: 'As handed out' }, ...off.snapshots.slice().reverse().map((x) => ({ k: 'snap:' + x.id, label: x.name, sub: x.date + (x.variant ? ' · ' + x.variant : ''), on: snap === x }))] : []),
     '-', { k: 'snap', label: 'Keep a copy as handed out…', sub: 'Frozen, to look back at after later changes' },
@@ -1071,9 +1117,8 @@ $('#offBtn').addEventListener('click', () => {
   async (k) => {
     if (k.startsWith('off:')) { snap = null; D.at = { o: k.slice(4), v: variantOf(offeringOf(D, k.slice(4)), null)?.id || null }; return refresh({ undo: false }); }
     if (k === 'next') {
-      const was = termOf(off), term = await askName('Start next year’s', 'Term', nextTerm(was), 'Start it', `A copy of ${esc(was)}, with every date moved on 52 weeks, so classes stay on the same weekday. ${esc(was)} stays as it is.`);
-      if (!term) return;
-      snap = null; newOffering(D, term); leftOpen = true; memo.set('leftOpen', true); refresh();
+      const got = await askTerm(off); if (!got) return; const { term } = got;
+      snap = null; newOffering(D, term, got.terms); leftOpen = true; memo.set('leftOpen', true); refresh();
       toast(`${term} started. “What’s left”, under the sections, lists what to change.`, 8000);
     }
     if (k === 'addv') {
@@ -1099,7 +1144,7 @@ $('#offBtn').addEventListener('click', () => {
     });
   });
 });
-const initials = (n) => String(n || '').replace(/^(prof\.?|dr\.?)\s+/i, '').split(/\s+/).filter(Boolean).map((w) => w[0].toUpperCase()).join('');
+const initials = (n) => String(n || '').split(/[,;&(]|\band\b/)[0].trim().replace(/^(prof\.?|dr\.?)\s+/i, '').split(/\s+/).filter(Boolean).map((w) => w[0].toUpperCase()).join('');
 $('#varTabs').addEventListener('click', (e) => {
   const b = e.target.closest('[data-v]'); if (!b) return;
   if (b.dataset.v === '+') { $('#offBtn').click(); setTimeout(() => $('#offMenu [data-k="addv"]')?.click(), 0); return; }
@@ -1181,7 +1226,7 @@ document.addEventListener('pointerdown', (e) => { if (!$('#stylePop').hidden && 
 let helpOpen = false;
 function help() {
   $('#help').hidden = !helpOpen; $('#helpBtn').setAttribute('aria-expanded', String(helpOpen));
-  if (helpOpen) drawHelp($('#help'), { york: !!S && offerYork(S) && (atYork(S) || !lib?.uni || uniOf(lib.uni.name)?.scale === 'york'), linden: lindenCan(), tour: started() && !small.matches ? () => { if (webOpen) setWeb(false); startTour({ setView }); } : null, has: (k) => started() && !snap && S.sections.some((x) => x.kind === k), close: () => setHelp(false),
+  if (helpOpen) drawHelp($('#help'), { york: !!S && offerYork(S) && (atYork(S) || !lib?.uni || uniOf(lib.uni.name)?.scale === 'york'), linden: lindenCan(), tour: started() && !small.matches ? () => { if (webOpen) setWeb(false); helpOpen = false; help(); startTour({ setView }); } : null, has: (k) => started() && !snap && S.sections.some((x) => x.kind === k), close: () => setHelp(false),
     go: (k) => { if (webOpen) setWeb(false); if (view === 'page') setView('both'); choose(S.sections.find((x) => x.kind === k).id); } });
 }
 function setHelp(v) { helpOpen = v; help(); (v ? $('#help [data-h="x"]') : $('#helpBtn')).focus(); }
@@ -1201,7 +1246,7 @@ document.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].inc
 document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
 document.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (!f) return; e.preventDefault(); document.body.classList.remove('dropping'); openFile(f); });
 // (the grey examples aren't printed)
-window.addEventListener('beforeprint', () => { if (drawPages.ex && started()) render(S, $('#pages')); printing = true; $('#pages').style.transform = 'none'; });
+window.addEventListener('beforeprint', () => { if (drawPages.ex && started()) render(printed(S), $('#pages')); printing = true; $('#pages').style.transform = 'none'; });
 window.addEventListener('afterprint', () => { printing = false; if (drawPages.ex) drawPages(); else fitZoom(); });
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fitZoom, 100); });
 

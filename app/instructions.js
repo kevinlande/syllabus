@@ -4,7 +4,7 @@
 //            undefined                       a guess, from the words of its name
 // Headings are matched without what's in brackets, so "(35%)" can change to "(40%)".
 
-import { plain, newId } from './model.js?v=2026-12-22.07';
+import { plain, newId } from './model.js?v=2026-12-22.08';
 
 const bare = (t) => plain(t || '').replace(/\s*\(.*?\)/g, '').trim().toLowerCase();
 const words = (t) => [...new Set(bare(t).split(/[^\p{L}]+/u).filter((w) => w.length > 2 && !['and', 'the', 'for', 'per', 'min'].includes(w)).map((w) => w.slice(0, 5)))];

@@ -5,9 +5,9 @@
 //   weeksFrom(table), assignmentsFrom(table), scaleFrom(table)   a table as one of those, or null
 //   foundIn(s)               what an import found, for the review after it (main.js)
 
-import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.07';
-import { readTyped } from './citation.js?v=2026-12-22.07';
-import { YORK_SCALE } from './university.js?v=2026-12-22.07';
+import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.08';
+import { readTyped } from './citation.js?v=2026-12-22.08';
+import { YORK_SCALE } from './university.js?v=2026-12-22.08';
 
 // ---- blocks ---------------------------------------------------------------------------------
 const CAP = /^\W*(table|figure|fig\.?)\s*\d+\s*[.:–—-]\s*/i;
@@ -151,7 +151,9 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
   // ---- the course, and what's labelled near the top
   const top = lines.slice(0, 60), hay = top.map(T);
   for (const t of hay) { const m = TERM.exec(t); if (m) { off.term = m[0].replace(/\s+/g, ' ').trim(); off.startYear = +m[1]; off.fullYear = /full|\/|&|and|\d{4}\s*[-–/]\s*\d/i.test(m[0]); break; } }
-  for (const t of hay) { const m = CODE.exec(t); if (m && !/^(ROOM|ROSS|HALL|BLDG|SUITE|FALL|YEAR|MAY)$/.test(m[1]) && !(+m[2] >= 1990 && +m[2] <= 2100 && !/^(PHIL|COGS|HIST|ENGL|PSYC)/.test(m[1]))) { s.course.code = `${m[1]} ${m[2]}`; break; } }
+  // ("BIOL 2010" is a course; "FALL 2026", and "YORK 2026" in 2026, are years)
+  const isYear = (m, t) => Math.abs(+m[2] - off.startYear) <= 1 && !/^[A-Z/]{2,11}[ -]?\d{4}\s*[:|–—-]/.test(t);
+  for (const t of hay) { const m = CODE.exec(t); if (m && !/^(ROOM|ROSS|HALL|BLDG|SUITE|FALL|YEAR|TERM|JAN|FEB|MARCH|MAR|APRIL|APR|MAY|JUNE|JUN|JULY|JUL|AUG|SEPT|SEP|OCT|NOV|DEC)$/.test(m[1]) && !isYear(m, t)) { s.course.code = `${m[1]} ${m[2]}`; break; } }
   for (const t of hay) { const m = UNI.exec(t); if (m) { s.course.institution = m[1]; break; } }
   const used = new Set(), base = lines.map((l) => l.size || 0).sort((a, b) => a - b)[lines.length >> 1] || 11;
   const bare = (t) => t.replace(TERM, '').replace(CODE, '').replace(/^course (outline|syllabus)\b|\bsyllabus$/i, '').replace(/^[\s|·:–—,.()-]+|[\s|·:–—,(-]+$/g, '').trim();

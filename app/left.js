@@ -1,11 +1,11 @@
 // What's left to do: everything missing from a syllabus, each with the place to fill it in; and the
 // grey examples the pages show where a section is still empty (on screen only).
 
-import { plain, monthDay } from './model.js?v=2026-12-22.07';
-import { totalOf, clashes, round } from './instructions.js?v=2026-12-22.07';
-import { needsAlt } from './figure.js?v=2026-12-22.07';
-import { nameOfSection } from './sections.js?v=2026-12-22.07';
-import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-22.07';
+import { plain, monthDay, isEmpty } from './model.js?v=2026-12-22.08';
+import { totalOf, clashes, round } from './instructions.js?v=2026-12-22.08';
+import { needsAlt } from './figure.js?v=2026-12-22.08';
+import { nameOfSection } from './sections.js?v=2026-12-22.08';
+import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-22.08';
 
 const filled = (v) => !!String(v ?? '').trim();
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
@@ -14,16 +14,7 @@ const HEAD = (s) => [[s.course.code, 'course code', 'course.code'], [s.course.ti
   [s.offering.instructor?.name, 'instructor', 'offering.instructor.name'], [s.offering.instructor?.email, 'email', 'offering.instructor.email'],
   [s.offering.instructor?.office, 'office hours', 'offering.instructor.office'], [s.offering.meetings?.time, 'meeting time', 'offering.meetings.time'], [s.offering.meetings?.room, 'room', 'offering.meetings.room']];
 
-export function isEmpty(x) {
-  if (x.kind === 'text') return !filled(x.text);
-  if (x.kind === 'list') return !x.items.some(filled);
-  if (x.kind === 'policies') return !x.items.some((p) => filled(p.text) || filled(p.title));
-  if (x.kind === 'assignments') return !x.groups.some((g) => filled(g.name) || g.items.some((it) => filled(it.name) || filled(it.due) || it.weight !== ''));
-  if (x.kind === 'schedule') return !x.terms.some((t) => t.weeks.length);
-  if (x.kind === 'scale') return !x.rows?.length && !filled(x.text);
-  if (x.kind === 'assignment' || x.kind === 'details') return !x.blocks.some((b) => b.t === 'fig' || b.t === 'table' || filled(plain(b.text || '')));
-  return false;
-}
+export { isEmpty };
 
 // [{ id, what, sub, keys, ask, go }]
 //   ask    it may be fine as it is ("Worth a look")
@@ -39,7 +30,7 @@ export function whatsLeft(s, over = 0, lib = null) {
   else for (const [, n, p] of miss) add(p, `No ${n}`, '', at(p));
 
   for (const x of s.sections) {
-    if (x.hidden || x.kind === 'header' || x.kind === 'scale') continue;
+    if (x.hidden || x.kind === 'header') continue;
     const n = plain(nameOfSection(x)), go = { sec: x.id };
     if (isEmpty(x)) {
       if (x.kind === 'schedule') add(x.id, 'The schedule has no dates yet', 'Set the first class, days and breaks', go);
@@ -60,11 +51,14 @@ export function whatsLeft(s, over = 0, lib = null) {
       const all = x.terms.flatMap((t, ti) => t.weeks.map((w, wi) => ({ w, week: `${ti}.${wi}` })));
       const list = (id, l, what, o) => { if (l.length) add(`${x.id}:${id}`, what(l.length), few(l.map((y) => (y.w.date ? monthDay(y.w.date) : y.w.topic || 'no date'))), { sec: x.id, week: l[0].week }, { ...o, keys: l.map((y) => y.w.date || y.w.topic || y.week) }); };
       const meets = all.filter((y) => y.w.kind !== 'off');
-      list('nodate', all.filter((y) => !y.w.date), (k) => `${some(k, 'week')} with no date`);
-      list('topic', meets.filter((y) => ![y.w.topic, y.w.speaker, y.w.talk].some(filled)), (k) => `${some(k, 'week')} with no topic`);
+      const ds = all.flatMap((y) => [y.w.date, y.w.also]).filter(Boolean).sort(), late = ds.length && new Date(Date.parse(ds.at(-1)) + 35 * 864e5).toISOString().slice(0, 10);
+      const outside = ds.length ? s.sections.filter((y) => y.kind === 'assignments' && !y.hidden).flatMap((y) => y.groups.flatMap((g, gi) => g.items.map((it, i) => ({ it, at: { sec: y.id, sel: `[data-l="groups.${gi}.items"][data-i="${i}"] [data-k="due"]` } })))).filter(({ it }) => it.dates?.some((d) => d < ds[0] || d > late)) : [];
+      if (outside.length) add('dueout', `${some(outside.length, 'assignment')} due outside the term`, few(outside.map(({ it }) => `${plain(it.name)}, ${monthDay(it.dates.find((d) => d < ds[0] || d > late))}`)), outside[0].at, { ask: true, keys: outside.map(({ it }) => it.name + it.dates[0]) });
+      list('nodate', all.filter((y) => !y.w.date), (k) => `${some(k, 'class', 'classes')} with no date`);
+      list('topic', meets.filter((y) => ![y.w.topic, y.w.speaker, y.w.talk].some(filled)), (k) => `${some(k, 'class', 'classes')} with no topic`);
       list('tba', meets.filter((y) => y.w.tba && !y.w.readings?.length), (k) => `${some(k, 'reading')} to be announced`, { ask: true });
       const guests = meets.filter((y) => filled(y.w.speaker));
-      if (s.options.from) list('guests', guests, (k) => `${some(k, 'week')} still ${k === 1 ? 'names' : 'name'} last year’s speakers`, { ask: true });
+      if (s.options.from) list('guests', guests, (k) => `${some(k, 'week')} still ${k === 1 ? 'names' : 'name'} the speakers from ${s.options.from}`, { ask: true });
     }
     if (x.kind === 'policies') x.items.forEach((it, i) => {
       const name = plain(it.title || '') || 'A policy', b = blanksIn(it.text), old = outOfDate(it);
@@ -86,8 +80,9 @@ export function whatsLeft(s, over = 0, lib = null) {
   }
   // A new year's syllabus: what came over from the last one.
   if (s.options.from) {
-    add('from:dates', 'Dates moved on 52 weeks', `From ${s.options.from}: check the first class, the breaks and the deadlines`, { sec: s.sections.find((x) => x.kind === 'schedule')?.id || 'header' }, { ask: true, keys: [s.options.from] });
-    add('from:details', 'Website, office hours and room', `Still from ${s.options.from}`, at('offering.website'), { ask: true, keys: [s.options.from] });
+    if (s.options.newTerm) add('from:breaks', 'Breaks and holidays', `Those of ${s.options.from} were left out. Add this term’s under Dates…; due dates move with their classes.`, { sec: s.sections.find((x) => x.kind === 'schedule')?.id || 'header' }, { ask: true, keys: [s.options.from] });
+    add('from:dates', s.options.newTerm ? 'Dates moved to the new term' : 'Dates moved on 52 weeks', `From ${s.options.from}: check the first class, ${s.options.newTerm ? '' : 'the breaks '}and the deadlines`, { sec: s.sections.find((x) => x.kind === 'schedule')?.id || 'header' }, { ask: true, keys: [s.options.from] });
+    add('from:details', 'Website, office hours, time and room', `Still from ${s.options.from}`, at('offering.website'), { ask: true, keys: [s.options.from] });
   }
   if (over) add('over', 'Page 1 runs over', `By about ${some(over, 'line')}. Hide a section or shorten the text.`, { page: 1 }, { ask: true });
   for (const t of s.importNotes || []) {
@@ -115,7 +110,7 @@ export function withExamples(s0) {
   if (!filled(s.course.code) && !filled(s.course.title) && !off('course.title')) { s.course.code = 'PHIL 1000'; s.course.title = 'Your course'; head.push('title'); }
   if (!filled(o.instructor?.name) && !off('offering.instructor.name')) { o.instructor = { name: 'Your name', email: atYork(s) ? 'you@yorku.ca' : 'you@example.edu', office: 'Office and hours', ...clean(o.instructor) }; head.push('ins'); }
   if (!filled(o.meetings?.time) && !filled(o.meetings?.room) && !off('offering.meetings.time')) { o.meetings = { time: 'Days and time', room: 'Room' }; head.push('meet'); }
-  const y = o.startYear || new Date().getFullYear(), winter = /winter/i.test(o.term), d = winter ? [`${y}-01-13`, `${y}-01-20`] : [`${y}-09-09`, `${y}-09-16`];
+  const y = o.startYear || new Date().getFullYear(), winter = /winter|spring/i.test(o.term), d = winter ? [`${y}-01-13`, `${y}-01-20`] : [`${y}-09-09`, `${y}-09-16`];
   for (const x of s.sections) {
     if (x.hidden || x.kind === 'details' || !isEmpty(x) || fine[x.id]) continue;
     if (x.kind === 'text') x.text = 'What this part of the syllabus says. A paragraph is plenty.';

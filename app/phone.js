@@ -6,13 +6,13 @@
 // Anything is changed one thing at a time, in a sheet that comes up from the bottom. Setting up
 // (term dates, sections, the sandbox, an assignment's instructions) is left to the computer.
 // env, from main.js: { S, D, changed, undo, canUndo, listed, fine, open… } (see phoneEnv there).
-import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, duesFor, parseIso } from './model.js?v=2026-12-22.07';
-import { weekNumbers, dueRows, insertWeek } from './weeks.js?v=2026-12-22.07';
-import { readWeight } from './instructions.js?v=2026-12-22.07';
-import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-22.07';
-import { parseReading, readingLine } from './readings.js?v=2026-12-22.07';
-import { lindenLink } from './editor.js?v=2026-12-22.07';
-import { blocks } from './export.js?v=2026-12-22.07';
+import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, duesFor, parseIso } from './model.js?v=2026-12-22.08';
+import { weekNumbers, dueRows, insertWeek } from './weeks.js?v=2026-12-22.08';
+import { readWeight } from './instructions.js?v=2026-12-22.08';
+import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-22.08';
+import { parseReading, readingLine } from './readings.js?v=2026-12-22.08';
+import { lindenLink } from './editor.js?v=2026-12-22.08';
+import { blocks } from './export.js?v=2026-12-22.08';
 
 const $ = (s, r = document) => r.querySelector(s);
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -199,8 +199,8 @@ function reading() {
     if (x.kind === 'header') return `<h1>${esc(s.course.title || s.course.code || 'Untitled')}</h1>${ed('who', [[s.course.code, o.term].filter(Boolean).join(', '), ins.name, m.time, m.room, ins.email && 1, ins.office, o.website && 2].filter(Boolean).map((v) => (v === 1 ? `<a href="mailto:${esc(ins.email)}">${esc(ins.email)}</a>` : v === 2 ? md(`[Course website](${o.website})`) : esc(v))).join('<br>') || 'Course and instructor', 'the course and instructor')}`;
     if (x.kind === 'text') return h + ed('text:' + x.id, x.text?.trim() ? lines(md(x.text)) : '<span class="hint">Nothing yet</span>', name);
     if (x.kind === 'list') return h + ed('text:' + x.id, x.items.some((t) => t.trim()) ? `<ol>${x.items.filter((t) => t.trim()).map((t) => `<li>${md(t)}</li>`).join('')}</ol>` : '<span class="hint">Nothing yet</span>', name);
-    if (x.kind === 'assignments') return h + (x.groups.map((g, gi) => (g.name || g.weight ? `<h3 class="grp"><span>${esc(g.name)}</span><span>${wt(g.weight)}</span></h3>` : '') + g.items.map((it, ii) => (it.name || it.due ? tap(`due:${gi}:${ii}`, `<span>${mdn(it.name)}<em>${esc(dueLabel(it))}</em></span><span>${wt(it.weight)}</span>`, 'row') : '')).join('')).join('') || '<p class="hint">None yet</p>');
-    if (x.kind === 'policies') return h + (x.items.map((p, i) => (p.title || p.text ? ed(`policy:${x.id}:${i}`, `${p.title ? `<b>${esc(plain(p.title))}.</b> ` : ''}${lines(mdBlanks(p.text || ''))}`, plain(p.title || '') || 'a policy') : '')).join('') || '<p class="hint">None yet</p>');
+    if (x.kind === 'assignments') return h + (x.groups.map((g, gi) => (g.name || g.weight ? `<h3 class="grp"><span>${esc(g.name)}</span><span>${wt(g.weight)}</span></h3>` : '') + g.items.map((it, ii) => (it.name || it.due ? tap(`due:${gi}:${ii}`, `<span>${mdn(it.name)}<em>${esc(dueLabel(it))}</em></span><span>${wt(it.weight)}</span>`, 'row') : '')).join('')).join('') || '<p class="hint">None yet. Add assignments on a computer.</p>');
+    if (x.kind === 'policies') return h + (x.items.map((p, i) => (p.title || p.text ? ed(`policy:${x.id}:${i}`, `${p.title ? `<b>${esc(plain(p.title))}.</b> ` : ''}${lines(mdBlanks(p.text || ''))}`, plain(p.title || '') || 'a policy') : '')).join('') || '<p class="hint">None yet. Add policies on a computer.</p>');
     if (x.kind === 'schedule') {
       const nums = weekNumbers(x.terms, s.options.schedule.weeks), under = dueRows(x.terms, duesFor(s));
       return h + (x.terms.map((t, ti) => (t.name ? `<h3>${esc(t.name)}</h3>` : '') + t.weeks.map((w, wi) => `<button type="button" class="tap row" data-act="to" data-n="${ti}.${wi}"><span><b>${esc(topicOf(w))}</b><em>${[s.options.schedule.weeks !== 'off' && nums[ti][wi].num && `Week ${nums[ti][wi].num}`, w.date && dateLabel(w.date, w.also)].filter(Boolean).join(' · ')}</em>${(w.readings || []).filter((r) => !r.hidden).map((r) => `<em>${r.rec ? '<i>Rec.</i> ' : ''}${mdn(readingText(r, s.options.schedule.print))}</em>`).join('')}${under[ti][wi].map((d) => `<em><strong>Due ${monthDay(d.date)}:</strong> ${mdn(d.name)}</em>`).join('')}</span></button>`).join('')).join('') || '<p class="hint">No dates yet</p>');

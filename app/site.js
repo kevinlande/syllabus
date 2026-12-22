@@ -18,17 +18,17 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks } from './model.js?v=2026-12-22.07';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.07';
-import { blocksToHtml } from './rich.js?v=2026-12-22.07';
-import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.07';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.07';
-import { courseIcs } from './ics.js?v=2026-12-22.07';
-import { toRis, toBib } from './readingfile.js?v=2026-12-22.07';
-import { proxyOf, lmsOf } from './university.js?v=2026-12-22.07';
-import { siteLook, COLORS } from './styles.js?v=2026-12-22.07';
-import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-22.07';
-import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-22.07';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, totalWeight, mdBlanks, emailsIn, printed } from './model.js?v=2026-12-22.08';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.08';
+import { blocksToHtml } from './rich.js?v=2026-12-22.08';
+import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.08';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.08';
+import { courseIcs } from './ics.js?v=2026-12-22.08';
+import { toRis, toBib } from './readingfile.js?v=2026-12-22.08';
+import { proxyOf, lmsOf } from './university.js?v=2026-12-22.08';
+import { siteLook, COLORS } from './styles.js?v=2026-12-22.08';
+import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-22.08';
+import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-22.08';
 
 // The website's settings, kept with the offering (S.offering.site), filled in where missing.
 export function siteOptions(S) {
@@ -38,7 +38,7 @@ export function siteOptions(S) {
   o.title ??= ''; o.note ??= ''; o.noteDate ??= '';
   o.email ??= true; o.listed ??= false; o.auto ??= false;
   o.tz ??= Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto';   // (the calendar's times)
-  o.where ??= 'github'; o.style ??= ''; o.color ??= '';   // (its look: '' the same as the printed syllabus, styles.js)
+  o.where ??= o.gh?.repo ? 'github' : 'zip'; o.style ??= ''; o.color ??= '';   // (its look: '' the same as the printed syllabus, styles.js)
   o.gh = { repo: '', folder: '', domain: '', newest: true, published: null, ...(o.gh || {}) };
   return o;
 }
@@ -103,7 +103,7 @@ function fullRef(r, o, lookup) {
 
 export function buildSite(S, { lookup = null } = {}) {
   const o = { ...siteOptions(S), proxy: proxyOf(S) };
-  const shownSecs = S.sections.filter((x) => !x.hidden);
+  const shownSecs = printed(S).sections.filter((x) => !x.hidden);
   const sched = shownSecs.find((x) => x.kind === 'schedule');
   const asgs = shownSecs.filter((x) => x.kind === 'assignment');
   const table = shownSecs.find((x) => x.kind === 'assignments');
@@ -178,7 +178,7 @@ ${body}
   // ---- home ----
   const facts = [];
   if (ins.name) facts.push(['Instructor', esc(ins.name)]);
-  if (ins.email && o.email) { const [u, d] = ins.email.split('@'); facts.push(['Email', `<span class="s-mail" data-u="${esc(u)}" data-d="${esc(d || '')}">${esc(u)} [at] ${esc(d || '')}</span>`]); }
+  if (emailsIn(ins.email).length && o.email) facts.push(['Email', emailsIn(ins.email).map((a) => { const [u, d] = a.split('@'); return `<span class="s-mail" data-u="${esc(u)}" data-d="${esc(d)}">${esc(u)} [at] ${esc(d)}</span>`; }).join(', ')]);
   if (ins.office) facts.push(['Office hours', esc(ins.office)]);
   if (m.time || m.room) facts.push(['Class', esc([m.time, m.room].filter(Boolean).join(', '))]);
   if (off.website) facts.push(['Course page', `<a href="${esc(off.website)}">${lmsOf(off.website) ? `${esc(code || 'This course')} on ${lmsOf(off.website)}` : esc(off.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`]);
