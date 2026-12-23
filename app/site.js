@@ -18,19 +18,19 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { peopleOf, meetsOf, roleOf, kindOf, teachers } from './people.js?v=2026-12-23.01';
-import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.01';
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, dueLabel, mdBlanks, emailsIn, printed } from './model.js?v=2026-12-23.01';
-import { colsOf, offCells, hasCol, wordOf, numsOf, readsOf, titleOf, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.01';
-import { blocksToHtml } from './rich.js?v=2026-12-23.01';
-import { FIG_CSS, numbered } from './figure.js?v=2026-12-23.01';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-23.01';
-import { courseIcs, meetingOn } from './ics.js?v=2026-12-23.01';
-import { toRis, toBib } from './readingfile.js?v=2026-12-23.01';
-import { proxyOf, lmsOf } from './university.js?v=2026-12-23.01';
-import { siteLook, COLORS } from './styles.js?v=2026-12-23.01';
-import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-23.01';
-import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-23.01';
+import { peopleOf, meetsOf, roleOf, kindOf, teachers } from './people.js?v=2026-12-23.02';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.02';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, dueLabel, mdBlanks, emailsIn, printed } from './model.js?v=2026-12-23.02';
+import { colsOf, offCells, hasCol, wordOf, numsOf, readsOf, titleOf, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.02';
+import { blocksToHtml } from './rich.js?v=2026-12-23.02';
+import { FIG_CSS, numbered } from './figure.js?v=2026-12-23.02';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-23.02';
+import { courseIcs, meetingOn } from './ics.js?v=2026-12-23.02';
+import { toRis, toBib } from './readingfile.js?v=2026-12-23.02';
+import { proxyOf, lmsOf } from './university.js?v=2026-12-23.02';
+import { siteLook, COLORS } from './styles.js?v=2026-12-23.02';
+import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-23.02';
+import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-23.02';
 
 // The website's settings, kept with the offering (S.offering.site), filled in where missing.
 export function siteOptions(S) {

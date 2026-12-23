@@ -1,12 +1,12 @@
 // What's left to do: everything missing from a syllabus, each with the place to fill it in; and the
 // grey examples the pages show where a section is still empty (on screen only).
 
-import { plain, monthDay, isEmpty } from './model.js?v=2026-12-23.01';
-import { totalOf, clashes, round, inPoints } from './instructions.js?v=2026-12-23.01';
-import { wordOf, plural, nWords, rowName, numsOf, numDue, hasCol } from './shape.js?v=2026-12-23.01';
-import { needsAlt } from './figure.js?v=2026-12-23.01';
-import { nameOfSection } from './sections.js?v=2026-12-23.01';
-import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-23.01';
+import { plain, monthDay, isEmpty } from './model.js?v=2026-12-23.02';
+import { totalOf, clashes, round, inPoints } from './instructions.js?v=2026-12-23.02';
+import { wordOf, plural, nWords, rowName, numsOf, numDue, hasCol } from './shape.js?v=2026-12-23.02';
+import { needsAlt } from './figure.js?v=2026-12-23.02';
+import { nameOfSection } from './sections.js?v=2026-12-23.02';
+import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-23.02';
 
 const filled = (v) => !!String(v ?? '').trim();
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;

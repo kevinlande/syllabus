@@ -4,8 +4,8 @@
 //   readList(text)   a .bib, a .ris, or Zotero's CSL JSON -> readings for the sandbox (null: none of those)
 // A reading: { a, al, t, y, j, doi, url, ty ('book' | 'chapter' | 'misc') } (model.js).
 
-import { plain } from './model.js?v=2026-12-23.01';
-import { inline } from './importtex.js?v=2026-12-23.01';
+import { plain } from './model.js?v=2026-12-23.02';
+import { inline } from './importtex.js?v=2026-12-23.02';
 
 const unbrace = (s) => String(s || '').replace(/\\(?:emph|textit|textbf)\b/g, '').replace(/\\([&%$#_])/g, '$1').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
 // What there is to write of a reading, from its Linden entry where it has one.

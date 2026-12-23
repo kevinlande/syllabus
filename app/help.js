@@ -25,7 +25,7 @@ const topics = ({ york, linden }) => [
   ['A course website', ['<b>Website</b>, in the bar, makes one from the syllabus: the schedule, readings, assignments and policies. You see it there first.',
     'Publish it to GitHub Pages, or download it for a web host of your own.',
     'A dot on the button means the syllabus has changed since you published.']],
-  ['Sharing it', [`<b>Share</b> has the rest: print or PDF, a Word document of the whole syllabus in a plain layout, to edit, and an assignment for Moodle${york ? ' (eClass)' : ''}, as a PDF or as a web page.`,
+  ['Sharing it', [`<b>Share</b> has the rest: print or PDF, a Word document of the whole syllabus, to edit (plainer than the page, in one column or two as you’ve set <b>Layout</b>), and an assignment for Moodle${york ? ' (eClass)' : ''}, as a PDF or as a web page.`,
     'Notes to yourself, hidden readings and the sandbox are never printed or put on the website.']],
   ['Next year', ['Click the term in the bar, then <b>Use again for another term</b>, and give the first class. Classes and due dates move with it. The old one stays as it was.',
     '<b>Keep a copy as handed out</b> freezes the syllabus as it is, to look back at.']],

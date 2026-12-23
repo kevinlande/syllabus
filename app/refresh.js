@@ -4,8 +4,8 @@
 //   changesIn(S) -> { rows: [{ r, e, k, from, to, kind }], gone: [r], moved: [[r, e]] }
 //     kind: 'fill' (blank here), 'linden' (corrected in Linden), 'own' (worded differently here)
 
-import { esc, plain, readingOfEntry } from './model.js?v=2026-12-23.01';
-import { entryOf, matchEntry } from './linden.js?v=2026-12-23.01';
+import { esc, plain, readingOfEntry } from './model.js?v=2026-12-23.02';
+import { entryOf, matchEntry } from './linden.js?v=2026-12-23.02';
 
 export const FIELDS = [['t', 'Title'], ['a', 'Author'], ['al', 'All authors'], ['y', 'Year'], ['j', 'Journal or book'], ['doi', 'DOI']];
 const same = (v) => plain(String(v ?? '')).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim();

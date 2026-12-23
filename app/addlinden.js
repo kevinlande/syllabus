@@ -6,11 +6,11 @@
 //   addToLinden(r)                opens Linden, and remembers to look for it
 //   linkAdded(S) -> [r]           the ones that have come, linked
 
-import { plain } from './model.js?v=2026-12-23.01';
-import { LINDEN } from './editor.js?v=2026-12-23.01';
-import { lindenCount, matchEntry, keysNow, newEntryFor } from './linden.js?v=2026-12-23.01';
-import { linkReading } from './readings.js?v=2026-12-23.01';
-import { readingsIn } from './refresh.js?v=2026-12-23.01';
+import { plain } from './model.js?v=2026-12-23.02';
+import { LINDEN } from './editor.js?v=2026-12-23.02';
+import { lindenCount, matchEntry, keysNow, newEntryFor } from './linden.js?v=2026-12-23.02';
+import { linkReading } from './readings.js?v=2026-12-23.02';
+import { readingsIn } from './refresh.js?v=2026-12-23.02';
 
 const tidy = (s) => plain(s).replace(/\b(title|author)\s*:/gi, '$1').replace(/\s+/g, ' ').trim();
 export function addQuery(r) {

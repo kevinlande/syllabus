@@ -1,27 +1,30 @@
-// The whole syllabus as a Word file (.docx), to edit: real headings, lists, tables and links, in one
-// column, in the syllabus's own order. It's a plain layout, not a copy of the printed styles; only the
-// colour is taken from them. What isn't printed (hidden sections and readings, notes) isn't in it.
+// The whole syllabus as a Word file (.docx), to edit: real headings, lists, tables and links, in the
+// syllabus's own order. It's a plain layout, not a copy of the printed styles; the colour is taken from
+// them, and the layout: in two columns (lookOf) the assignments are beside the policies, in columns of
+// Word's own, and the schedule and what's after it start new pages; in one, everything's in order.
+// What isn't printed (hidden sections and readings, notes) isn't in it.
 //   wordFile(S, { now, pictures }) -> Uint8Array     pictures: Map(image id -> { type, bytes }), for
 //                                                     what Word can't show as it's kept (WebP)
 //   wordPictures(S)                -> that Map (in a browser)
 //   wordName(S)                    -> "COGS 4901 Full Year 2026-7 syllabus.docx"
 
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho, teachers } from './people.js?v=2026-12-23.01';
-import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.01';
-import { md, esc, plain, monthDay, weekday, parseIso, readingText, dueLabel, printed, emailsIn } from './model.js?v=2026-12-23.01';
-import { colsOf, offCells, numsOf, numText, wordOf, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.01';
-import { normTable } from './table.js?v=2026-12-23.01';
-import { normFig, numbered, wraps } from './figure.js?v=2026-12-23.01';
-import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-23.01';
-import { fmtOf, labelOf } from './rich.js?v=2026-12-23.01';
-import { parseXml } from './docx.js?v=2026-12-23.01';
-import { lmsOf } from './university.js?v=2026-12-23.01';
-import { lookOf, COLORS } from './styles.js?v=2026-12-23.01';
-import { zip } from './zip.js?v=2026-12-23.01';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho, teachers } from './people.js?v=2026-12-23.02';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.02';
+import { md, esc, plain, monthDay, weekday, parseIso, readingText, dueLabel, printed, emailsIn } from './model.js?v=2026-12-23.02';
+import { colsOf, offCells, numsOf, numText, wordOf, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.02';
+import { normTable } from './table.js?v=2026-12-23.02';
+import { normFig, numbered, wraps } from './figure.js?v=2026-12-23.02';
+import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-23.02';
+import { fmtOf, labelOf } from './rich.js?v=2026-12-23.02';
+import { parseXml } from './docx.js?v=2026-12-23.02';
+import { lmsOf } from './university.js?v=2026-12-23.02';
+import { lookOf, COLORS } from './styles.js?v=2026-12-23.02';
+import { zip } from './zip.js?v=2026-12-23.02';
 
 const WIDE = 9648, EMU = 635;   // the text's width (letter, 0.9 in margins) in twentieths of a point; and one of those in Word's drawing units
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+const GAP = 360, HALF = (WIDE - GAP) / 2;   // two columns: the space between, and each one's width
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 // (Characters XML can't hold would make Word refuse the file.)
 const x = (s) => esc(String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, ''));
@@ -48,10 +51,15 @@ function runs(doc, text, base = {}) {
 const JC = { center: 'center', right: 'right', justify: 'both' };
 // o: { style, num: [numId, level], lead (indent), hang, align, keep }
 function para(inner, o = {}) {
-  const pr = (o.style ? `<w:pStyle w:val="${o.style}"/>` : '') + (o.keep ? '<w:keepNext/>' : '') + (o.num ? `<w:numPr><w:ilvl w:val="${o.num[1]}"/><w:numId w:val="${o.num[0]}"/></w:numPr>` : '')
-    + (o.lead != null ? `<w:ind w:left="${o.lead}"${o.hang ? ` w:hanging="${o.hang}"` : ''}/>` : '') + (JC[o.align] ? `<w:jc w:val="${JC[o.align]}"/>` : '');
+  const pr = (o.style ? `<w:pStyle w:val="${o.style}"/>` : '') + (o.keep ? '<w:keepNext/>' : '') + (o.page ? '<w:pageBreakBefore/>' : '') + (o.num ? `<w:numPr><w:ilvl w:val="${o.num[1]}"/><w:numId w:val="${o.num[0]}"/></w:numPr>` : '')
+    + (o.lead != null ? `<w:ind w:left="${o.lead}"${o.hang ? ` w:hanging="${o.hang}"` : ''}/>` : '') + (JC[o.align] ? `<w:jc w:val="${JC[o.align]}"/>` : '') + (o.sect || '');
   return `<w:p>${pr ? `<w:pPr>${pr}</w:pPr>` : ''}${inner}</w:p>`;
 }
+
+// A part of the file with its own columns; its last paragraph holds it (the last part's is the body's own).
+const sectPr = (cols, type) => `<w:sectPr><w:footerReference w:type="default" r:id="rId4"/><w:type w:val="${type}"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1296" w:right="1296" w:bottom="1152" w:left="1296" w:header="720" w:footer="576" w:gutter="0"/><w:cols${cols > 1 ? ` w:num="${cols}"` : ''} w:space="${cols > 1 ? GAP : 720}"/></w:sectPr>`;
+// (The break has a tiny paragraph of its own: in the heading, its rule could be drawn in the first column too.)
+const colBreak = () => para('<w:r><w:br w:type="column"/></w:r>', { style: 'TableColumn' });
 
 // ---- tables -----------------------------------------------------------------------------------
 // cell: { w, span, merge ('restart'|'continue'), shade, body (paragraphs) }
@@ -157,9 +165,9 @@ function header(doc, S) {
   doc.add(table(cols.map(() => w), [row(cols.map(([k]) => ({ w, body: th(k) })), { head: false }), row(cols.map(([, body]) => ({ w, body })))], { title: 'Instructor, meetings and course website' }), 'table');
 }
 
-function assignments(doc, a) {
+function assignments(doc, a, wide = WIDE) {
   if (a.note) doc.add(para(runs(doc, a.note, { i: true }), { keep: true }));
-  const W = [5648, 2800, 1200], rows = [row([{ w: W[0], body: th('Assignment') }, { w: W[1], body: th('Due') }, { w: W[2], body: th(inPoints(a) ? 'Points' : 'Weight', 'right') }], { head: true })];
+  const W = wide === WIDE ? [5648, 2800, 1200] : [wide - 2400, 1500, 900], rows = [row([{ w: W[0], body: th('Assignment') }, { w: W[1], body: th('Due') }, { w: W[2], body: th(inPoints(a) ? 'Points' : 'Weight', 'right') }], { head: true })];
   for (const g of a.groups) {
     if (g.name) rows.push(row([{ w: W[0] + W[1], span: 2, shade: doc.soft, body: tt(run(g.name, { b: true }), { keep: true }) }, { w: W[2], shade: doc.soft, body: tt(run(groupText(a, g), { b: true }), { align: 'right' }) }]));
     for (const it of g.items) {
@@ -255,25 +263,26 @@ class Doc {
 }
 
 const pstyle = (id, name, { base = 'Normal', next = '', p = '', r = '', q = true } = {}) => `<w:style w:type="paragraph" w:styleId="${id}"${/^(Table|Reading|Tip|Picture)/.test(id) ? ' w:customStyle="1"' : ''}><w:name w:val="${name}"/><w:basedOn w:val="${base}"/>${next ? `<w:next w:val="${next}"/>` : ''}${q ? '<w:qFormat/>' : ''}${p ? `<w:pPr>${p}</w:pPr>` : ''}${r ? `<w:rPr>${r}</w:rPr>` : ''}</w:style>`;
-function stylesXml(c, soft) {
+function stylesXml(c, soft, two) {   // (two columns: smaller and closer, for as much on the first page as there can be)
   const h = (n, before, after, size, extra = '') => pstyle('Heading' + n, 'heading ' + n, { next: 'Normal', p: `<w:keepNext/><w:keepLines/>${extra}<w:spacing w:before="${before}" w:after="${after}"/><w:outlineLvl w:val="${n - 1}"/>`, r: `<w:b/><w:color w:val="${n < 4 ? c : '333333'}"/><w:sz w:val="${size}"/>` });
   const line = (e, sz, col) => `<w:${e} w:val="single" w:sz="${sz}" w:space="0" w:color="${col}"/>`;
-  return `${HEAD}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-CA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+  return `${HEAD}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="${two ? 20 : 22}"/><w:szCs w:val="${two ? 20 : 22}"/><w:lang w:val="en-CA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="${two ? 80 : 120}" w:line="${two ? 252 : 264}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
 <w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/></w:style>
 <w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 <w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="${c}"/><w:u w:val="single"/></w:rPr></w:style>
 ${pstyle('Title', 'Title', { next: 'Subtitle', p: '<w:keepNext/><w:spacing w:before="0" w:after="40" w:line="240" w:lineRule="auto"/>', r: `<w:b/><w:color w:val="${c}"/><w:sz w:val="40"/>` })}
 ${pstyle('Subtitle', 'Subtitle', { next: 'Normal', p: '<w:spacing w:after="160"/>', r: '<w:color w:val="555555"/><w:sz w:val="24"/>' })}
-${h(1, 320, 100, 30, `<w:pBdr>${line('bottom', 6, c).replace('w:space="0"', 'w:space="2"')}</w:pBdr>`)}${h(2, 260, 80, 26)}${h(3, 200, 60, 23)}${h(4, 160, 40, 22)}${h(5, 140, 40, 22)}
-${pstyle('ListParagraph', 'List Paragraph', { p: '<w:spacing w:after="60"/>' })}
+${h(1, two ? 200 : 320, two ? 60 : 100, two ? 25 : 30, `<w:pBdr>${line('bottom', 6, c).replace('w:space="0"', 'w:space="2"')}</w:pBdr>`)}${h(2, 260, 80, 26)}${h(3, 200, 60, 23)}${h(4, 160, 40, 22)}${h(5, 140, 40, 22)}
+${pstyle('ListParagraph', 'List Paragraph', { p: `<w:spacing w:after="${two ? 30 : 60}"/>` })}
 ${pstyle('Caption', 'caption', { p: '<w:spacing w:before="120" w:after="100" w:line="240" w:lineRule="auto"/>', r: '<w:color w:val="444444"/><w:sz w:val="20"/>' })}
 ${pstyle('Picture', 'Picture', { p: '<w:spacing w:before="80" w:after="80" w:line="240" w:lineRule="auto"/>' })}
 ${pstyle('Tip', 'Tip', { p: `<w:pBdr>${line('left', 24, c).replace('w:space="0"', 'w:space="8"')}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="${soft}"/><w:spacing w:before="100" w:after="140"/><w:ind w:left="200"/>` })}
-${pstyle('TableText', 'Table Text', { p: '<w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/>', r: '<w:sz w:val="20"/>' })}
+${pstyle('TableText', 'Table Text', { p: '<w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/>', r: `<w:sz w:val="${two ? 19 : 20}"/>` })}
 ${pstyle('TableHeading', 'Table Heading', { base: 'TableText', p: '<w:keepNext/>', r: `<w:b/><w:color w:val="${c}"/>` })}
 ${pstyle('Reading', 'Reading', { base: 'TableText', p: '<w:ind w:left="180" w:hanging="180"/>' })}
 ${pstyle('TableGap', 'Table Gap', { p: '<w:spacing w:after="0" w:line="160" w:lineRule="exact"/>', r: '<w:sz w:val="12"/>', q: false })}
+${two ? pstyle('TableColumn', 'Column Break', { p: '<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>', r: '<w:sz w:val="2"/>', q: false }) : ''}
 ${pstyle('Footer', 'footer', { p: `<w:tabs><w:tab w:val="right" w:pos="${WIDE}"/></w:tabs><w:spacing w:after="0" w:line="240" w:lineRule="auto"/>`, r: '<w:color w:val="555555"/><w:sz w:val="17"/>', q: false })}
 <w:style w:type="table" w:customStyle="1" w:styleId="SyllabusTable"><w:name w:val="Syllabus Table"/><w:basedOn w:val="TableNormal"/><w:tblPr><w:tblBorders>${line('top', 8, c)}${line('bottom', 8, c)}${line('insideH', 4, 'C9C9C5')}</w:tblBorders><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblStylePr w:type="firstRow"><w:tcPr><w:tcBorders>${line('bottom', 8, c)}</w:tcBorders></w:tcPr></w:tblStylePr></w:style>
 <w:style w:type="table" w:customStyle="1" w:styleId="PlainTable"><w:name w:val="Picture Table"/><w:basedOn w:val="TableNormal"/><w:tblPr><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
@@ -286,16 +295,27 @@ function footerXml(S) {
 }
 
 export function wordFile(S, { now = new Date(), pictures = null } = {}) {
-  const doc = new Doc(S, pictures); let under = false, last = '';
-  for (const s of printed(S).sections) {
-    if (s.hidden) continue;
+  const doc = new Doc(S, pictures), all = printed(S).sections.filter((s) => !s.hidden), two = lookOf(S.options).layout !== 'classic'; let under = false, last = '', end = 'nextPage', page = '';
+  // The two columns, as on the page (render.js): what's before the schedule, its assignments left and policies right.
+  const at = all.findIndex((s) => s.kind === 'schedule'), front = !two ? [] : at >= 0 ? all.slice(0, at) : all.filter((s) => !['scale', 'details', 'assignment'].includes(s.kind));
+  const left = front.filter((s) => s.kind === 'assignments'), right = front.filter((s) => s.kind === 'policies'), pair = left.length && right.length ? [...left, ...right] : [];
+  const part = (cols, type) => doc.add(para('', { style: 'TableGap', sect: sectPr(cols, type) }), 'head');
+  for (const s of all) {
+    if (pair.includes(s)) {
+      if (s !== all.find((y) => pair.includes(y))) continue;   // (all of them at the first one's place)
+      part(1, 'nextPage');
+      for (const y of pair) { if (y === right[0]) doc.add(colBreak(), 'head'); heading(doc, run(y.title || 'Section'), 1); last = y.title; if (y.kind === 'policies') for (const p of y.items) policy(doc, p); else assignments(doc, y, HALF); }
+      part(2, 'continuous'); end = 'continuous'; continue;
+    }
+    // (a new page for the schedule, and for the scale and assignments after it)
+    const kind = !two || front.includes(s) ? '' : s.kind === 'schedule' ? 'schedule' : ['scale', 'details', 'assignment'].includes(s.kind) ? 'details' : page; let fresh = !!kind && kind !== page; page = kind || page;
     if (s.kind === 'header') { header(doc, S); continue; }
     if (s.kind === 'assignment') {
       const top = S.options.assignHeading ? 2 : 1;
-      if (!under && top === 2 && last !== S.options.assignHeading) heading(doc, run(S.options.assignHeading), 1);
-      under = true; heading(doc, runs(doc, s.title || 'Assignment'), top); blocks(doc, s, top); continue;
+      if (!under && top === 2 && last !== S.options.assignHeading) { heading(doc, run(S.options.assignHeading), 1, { page: fresh }); fresh = false; }
+      under = true; heading(doc, runs(doc, s.title || 'Assignment'), top, { page: fresh }); blocks(doc, s, top); continue;
     }
-    heading(doc, run(s.title || 'Section'), 1); last = s.title;
+    heading(doc, run(s.title || 'Section'), 1, { page: fresh }); last = s.title;
     if (s.kind === 'text') for (const p of String(s.text || '').split(/\n\s*\n/)) { if (p.trim()) doc.add(para(runs(doc, p.trim()))); }
     else if (s.kind === 'list') s.items.filter((i) => plain(i).trim()).forEach((text, i) => doc.add(listItem(doc, { text, label: `${i + 1}.` })));
     else if (s.kind === 'policies') for (const p of s.items) policy(doc, p);
@@ -310,9 +330,9 @@ export function wordFile(S, { now = new Date(), pictures = null } = {}) {
     { name: '[Content_Types].xml', data: `${HEAD}<Types xmlns="${R}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="${T}document.main+xml"/>${['styles', 'numbering', 'settings', 'footer1'].map((p) => `<Override PartName="/word/${p}.xml" ContentType="${T}${p.replace(/\d/, '')}+xml"/>`).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>` },
     { name: '_rels/.rels', data: `${HEAD}<Relationships xmlns="${R}relationships"><Relationship Id="rId1" Type="${REL}officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="${R}relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>` },
     { name: 'docProps/core.xml', data: `${HEAD}<cp:coreProperties xmlns:cp="${R}metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${x(name)}</dc:title><dc:creator>${x(teachers(S.offering))}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${when}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${when}</dcterms:modified></cp:coreProperties>` },
-    { name: 'word/document.xml', data: `${HEAD}<w:document ${NS}><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rId4"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1296" w:right="1296" w:bottom="1152" w:left="1296" w:header="720" w:footer="576" w:gutter="0"/></w:sectPr></w:body></w:document>` },
+    { name: 'word/document.xml', data: `${HEAD}<w:document ${NS}><w:body>${body}${sectPr(1, end)}</w:body></w:document>` },
     { name: 'word/_rels/document.xml.rels', data: `${HEAD}<Relationships xmlns="${R}relationships">${['styles', 'numbering', 'settings'].map((p, i) => `<Relationship Id="rId${i + 1}" Type="${REL}${p}" Target="${p}.xml"/>`).join('')}<Relationship Id="rId4" Type="${REL}footer" Target="footer1.xml"/>${doc.rels.join('')}</Relationships>` },
-    { name: 'word/styles.xml', data: stylesXml(doc.c, doc.soft) },
+    { name: 'word/styles.xml', data: stylesXml(doc.c, doc.soft, two) },
     { name: 'word/numbering.xml', data: numberingXml(doc.nums) },
     { name: 'word/settings.xml', data: `${HEAD}<w:settings ${NS}><w:zoom w:percent="100"/><w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>` },
     { name: 'word/footer1.xml', data: footerXml(S) },

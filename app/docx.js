@@ -10,8 +10,8 @@
 // the text's), wrap, alt, deco } } (import.js makes it a figure). lines.lost: pictures in tables, left out.
 // Footnotes, headers and footers are left out.
 
-import { unzip } from './unzip.js?v=2026-12-23.01';
-import { normTable } from './table.js?v=2026-12-23.01';
+import { unzip } from './unzip.js?v=2026-12-23.02';
+import { normTable } from './table.js?v=2026-12-23.02';
 
 // ---- a small XML reader: enough for Word's own files ----------------------------------
 // -> { name, attrs, kids: [node | string] }
@@ -151,7 +151,7 @@ export async function docxLines(bytes) {
         if (typeof k === 'string') continue;
         if (k.name === 'w:t') segs[segs.length - 1].push({ ...f, t: k.kids.join('') });
         else if (k.name === 'w:tab' || k.name === 'w:ptab') segs[segs.length - 1].push({ ...f, t: '\t' });
-        else if (k.name === 'w:br' || k.name === 'w:cr') { if (k.attrs['w:type'] !== 'page') segs.push([]); }
+        else if (k.name === 'w:br' || k.name === 'w:cr') { if (!/^(page|column)$/.test(k.attrs['w:type'] || '')) segs.push([]); }
         else if (k.name === 'w:noBreakHyphen') segs[segs.length - 1].push({ ...f, t: '-' });
         else if (k.name === 'w:sym') segs[segs.length - 1].push({ ...f, t: ' ' });
       }
