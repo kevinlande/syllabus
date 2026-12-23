@@ -3,43 +3,45 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-23.03';
-import { render } from './render.js?v=2026-12-23.03';
-import { LAYOUTS, lookOf } from './styles.js?v=2026-12-23.03';
-import { loadFonts } from './fonts.js?v=2026-12-23.03';
-import { drawStyles } from './stylepick.js?v=2026-12-23.03';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-23.03';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-23.03';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-23.03';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-23.03';
-import { openWho } from './whoform.js?v=2026-12-23.03';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-23.03';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-23.03';
-import { exampleSyllabus } from './example.js?v=2026-12-23.03';
-import { drawHelp } from './help.js?v=2026-12-23.03';
-import { startTour } from './tour.js?v=2026-12-23.03';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-23.03';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-23.03';
-import { readList } from './readingfile.js?v=2026-12-23.03';
-import { importTex } from './importtex.js?v=2026-12-23.03';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-23.03';
-import { makeAuth, makeDrive, SAYS_LINDEN, store as memo } from './google.js?v=2026-12-23.03';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-23.03';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-23.03';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-23.03';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-23.03';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-23.03';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-23.03';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-23.03';
-import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-23.03';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-23.03';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-23.03';
-import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-23.03';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-23.03';
-import { zip } from './zip.js?v=2026-12-23.03';
-import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-23.03';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-23.03';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-23.03';
+import { importDocx } from './import.js?v=2026-12-23.04';
+import { render } from './render.js?v=2026-12-23.04';
+import { LAYOUTS, lookOf } from './styles.js?v=2026-12-23.04';
+import { loadFonts } from './fonts.js?v=2026-12-23.04';
+import { drawStyles } from './stylepick.js?v=2026-12-23.04';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-23.04';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-23.04';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-23.04';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-23.04';
+import { openWho } from './whoform.js?v=2026-12-23.04';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-23.04';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-23.04';
+import { exampleSyllabus } from './example.js?v=2026-12-23.04';
+import { drawHelp } from './help.js?v=2026-12-23.04';
+import { startTour } from './tour.js?v=2026-12-23.04';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-23.04';
+import { lmsName, eclassBehind } from './eclass.js?v=2026-12-23.04';
+import { drawEclass } from './eclasspanel.js?v=2026-12-23.04';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-23.04';
+import { readList } from './readingfile.js?v=2026-12-23.04';
+import { importTex } from './importtex.js?v=2026-12-23.04';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-23.04';
+import { makeAuth, makeDrive, SAYS_LINDEN, store as memo } from './google.js?v=2026-12-23.04';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-23.04';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-23.04';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-23.04';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-23.04';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-23.04';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-23.04';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-23.04';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-23.04';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-23.04';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-23.04';
+import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-23.04';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-23.04';
+import { zip } from './zip.js?v=2026-12-23.04';
+import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-23.04';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-23.04';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-23.04';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -127,18 +129,26 @@ function focusIn(sel, caret) {
 }
 
 // ---- the website panel (in place of the editor and the pages) ---------------------------------
-let webOpen = false;
+let webOpen = false;   // or 'web' (the Website panel), or 'ec' (the eClass one, eclasspanel.js)
 function drawWebPane() {
   const show = !!(S && webOpen);
   document.body.classList.toggle('web', show);
   $('#webPane').hidden = !show;
-  $('#webBtn').setAttribute('aria-pressed', String(show)); markView();
+  $('#webBtn').setAttribute('aria-pressed', String(show && webOpen === 'web')); $('#ecBtn').setAttribute('aria-pressed', String(show && webOpen === 'ec')); markView();
   if (!show) { $('#webPane').innerHTML = ''; return; }
+  $('#webPane').setAttribute('aria-label', webOpen === 'ec' ? lmsName(S) : 'Website');
+  if (webOpen === 'ec') { drawEclass($('#webPane'), ecCtx()); return; }
   drawWebsite($('#webPane'), { ...siteCtx(), close: () => setWeb(false), onStatus: webDot });
   // (Linden's library gives the readings their journals and DOIs: loaded once, then drawn again)
   if (!lindenTried && !lindenCount() && lindenCan()) {
     lindenTried = true; lindenLoad().then(() => { if (webOpen) drawWebPane(); }).catch(() => { /* the readings print as typed */ });
   }
+}
+// For the eClass panel. What was copied isn't an undo step, like what was published.
+function ecCtx() {
+  return { S, toast, close: () => setWeb(false), ready: imagesReady, missing: () => missingIn(S).length > 0,
+    go: (id) => { setWeb(false); if (view === 'page') setView('both'); choose(id); },
+    record(f) { f(); if (trial) return; lastJson = JSON.stringify(D); dirty = true; saveNow(); webDot(); } };
 }
 // For building and publishing the site. record(f): a change that isn't an undo step (what's now on the
 // web); it may come after the syllabus was edited, or another one of its years opened.
@@ -182,10 +192,13 @@ function webDot() {
     webBehind = !!(S && !snap && !trial && !part && websiteBehind(S, (k) => entryOf(k)));
     const b = $('#webBtn'), t = webBehind ? 'The website has changes not yet published' : S?.offering.site?.gh?.published && !snap && !trial ? 'The course website' : 'Make a course website from this syllabus';
     b.classList.toggle('dotted', webBehind); b.title = t; b.setAttribute('aria-label', webBehind ? 'Website: changes not yet published' : 'Website');
+    const c = $('#ecBtn'), nm = S ? lmsName(S) : 'eClass', old = !!(S && !snap && !trial && !missingIn(S).length && eclassBehind(S));
+    $('#ecName').textContent = nm; c.classList.toggle('dotted', old); c.title = old ? `Something you copied into ${nm} has changed` : `Copy the syllabus into ${nm}, part by part`; c.setAttribute('aria-label', old ? `${nm}: something you copied has changed` : nm);
   }, 800);
 }
-function setWeb(v) { const inside = $('#webPane').contains(document.activeElement); webOpen = v; drawWebPane(); if (!v) { fitZoom(); if (inside) $('#webBtn').focus(); } }
-$('#webBtn').addEventListener('click', () => setWeb(!webOpen));
+function setWeb(v) { const inside = $('#webPane').contains(document.activeElement), was = webOpen; webOpen = v === true ? 'web' : v; if (was !== webOpen) $('#webPane').innerHTML = ''; drawWebPane(); if (!v) { fitZoom(); if (inside) $(was === 'ec' ? '#ecBtn' : '#webBtn').focus(); } }
+$('#webBtn').addEventListener('click', () => setWeb(webOpen === 'web' ? false : 'web'));
+$('#ecBtn').addEventListener('click', () => setWeb(webOpen === 'ec' ? false : 'ec'));
 
 // ---- images kept in Drive ---------------------------------------------------------------------
 // Read once a course is open; until then figures keep their place. imagesReady(): all here, or says why not.
@@ -478,15 +491,17 @@ function askAssignment(as, id = cur) {
   });
 }
 $('#shareBtn').addEventListener('click', () => {
+  const LMS = lmsName(S);
   const n = snap ? 0 : listed().filter((y) => !y.ask).length;
   menu($('#shareBtn'), $('#shareMenu'), [...(n ? [{ k: 'left', label: `${n} thing${n === 1 ? '' : 's'} left to fill in`, sub: 'Show them' }, '-'] : []),
     { head: 'The whole syllabus' }, { k: 'print', label: 'Print or save as PDF', sub: /Mac/.test(navigator.platform) ? '⌘P' : 'Ctrl-P' }, { k: 'word', label: 'Word document (.docx)', sub: lookOf(S.options).layout === 'classic' ? 'One column, to edit' : 'Two columns, to edit' },
-    '-', { head: 'One assignment' }, { k: 'as:moodle', label: `Copy for ${moodleName()}…` }, { k: 'as:pdf', label: 'PDF…' }, { k: 'as:html', label: 'Web page (.html)…' },
+    ...(snap ? [] : [{ k: 'ec', label: `Copy into ${LMS}…`, sub: 'Part by part' }]), '-', { head: 'One assignment' }, { k: 'as:moodle', label: `Copy for ${moodleName()}…` }, { k: 'as:pdf', label: 'PDF…' }, { k: 'as:html', label: 'Web page (.html)…' },
     ...(snap ? [] : ['-', { k: 'json', label: 'Download the course file', sub: 'Every year of it, to back up or give a colleague' }])],
   (k) => {
     if (k === 'left') { leftOpen = true; memo.set('leftOpen', true); drawLeft(); ($('#left [data-left]') || $('#left button')).focus(); }
     if (k === 'print') printNow();
     if (k === 'word') saveWord();
+    if (k === 'ec') setWeb('ec');
     if (k.startsWith('as:')) askAssignment(k.slice(3));
     if (k === 'json') imagesReady().catch((e) => toast(e.message + ' The file has the rest.', 9000)).then(() => download(D, fileName(D).replace(/\.syllabus\.json$/, '.json')));
   });
@@ -600,7 +615,7 @@ function drawAll() {
   toastDone();
   $('#empty').hidden = has; $('#pagesBox').hidden = !has; $('#ptools').hidden = !has;
   document.body.classList.toggle('none', !has);
-  $('#shareBtn').disabled = !has; $('#webBtn').disabled = !has || !!snap;
+  $('#shareBtn').disabled = !has; $('#webBtn').disabled = $('#ecBtn').disabled = !has || !!snap;
   if (!has) drawWelcome();
   crumbs();
   document.title = has ? `${S.course.code || S.course.title || 'Untitled'} — Syllabus` : 'Syllabus';

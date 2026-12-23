@@ -13,9 +13,9 @@
 // back. A variant's own sections (and its own course and instructor details) replace the
 // shared ones; adding, deleting or moving sections changes them for every variant.
 
-import { takeImages } from './images.js?v=2026-12-23.03';
-import { normalize, monthDay, readDue, splitDetails, todayIso } from './model.js?v=2026-12-23.03';
-import { termOfRows, datesIn, moveTerm, moveDate, sameSeason, stillIn } from './weeks.js?v=2026-12-23.03';
+import { takeImages } from './images.js?v=2026-12-23.04';
+import { normalize, monthDay, readDue, splitDetails, todayIso } from './model.js?v=2026-12-23.04';
+import { termOfRows, datesIn, moveTerm, moveDate, sameSeason, stillIn } from './weeks.js?v=2026-12-23.04';
 
 export const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -40,11 +40,11 @@ function fixDoc(d) {
   for (const r of d.pool) r.id ??= rid('r');
   return d;
 }
-// Undo puts the syllabus back, not what's on the web: what was last published stays known.
+// Undo puts the syllabus back, not what's on the web or in eClass: what was last published or copied stays known.
 export function keepPublished(from, to) {
   const each = (d) => d.offerings.flatMap((o) => [[o.id, o.s.offering], ...(o.variants || []).map((v) => [o.id + '/' + v.id, v.own.$details])]).filter(([, x]) => x);
   const had = new Map(each(from));
-  for (const [id, x] of each(to)) { const p = had.get(id)?.site?.gh; if (p && x.site?.gh) x.site.gh.published = p.published; else if (p?.published) x.site = JSON.parse(JSON.stringify(had.get(id).site)); }
+  for (const [id, x] of each(to)) { const p = had.get(id)?.site?.gh; if (p && x.site?.gh) x.site.gh.published = p.published; else if (p?.published) x.site = JSON.parse(JSON.stringify(had.get(id).site)); if (had.get(id)?.eclass) x.eclass = had.get(id).eclass; }
   return to;
 }
 export const offeringOf = (d, id = d.at.o) => d.offerings.find((o) => o.id === id) || d.offerings[0];
@@ -169,7 +169,8 @@ export function shiftSyllabus(s, days) {
 }
 // A copy's website: the same settings, but not published yet, and never in the folder of the one it's a
 // copy of; what was said to that class, and its PDF, stay behind.
-function freshSite(off) { const o = off.site; if (!o) return; o.note = o.noteDate = ''; delete o.pdf; o.auto = false; if (o.gh) { o.gh.published = null; o.gh.folder = ''; } }
+// (nor has any of it been copied into its eClass)
+function freshSite(off) { if (off.eclass) off.eclass = { mode: off.eclass.mode, as: off.eclass.as, copied: {} }; const o = off.site; if (!o) return; o.note = o.noteDate = ''; delete o.pdf; o.auto = false; if (o.gh) { o.gh.published = null; o.gh.folder = ''; } }
 // Named `term` if given; terms: when its classes are, from termsToMove (none: a year on). What came over
 // is listed in "What's left" (left.js), by options.from, and options.newTerm when it's another season.
 export function newOffering(d, term, terms = null) {
@@ -209,7 +210,7 @@ export function sortOfferings(d) {
 export function takeSnapshot(d, name) {
   const off = offeringOf(d), v = variantOf(off, d.at.v);
   const snap = { id: rid('s'), name, date: todayIso(), variant: v?.name || '', s: clone(view(d)) };
-  delete snap.s.importNotes; delete snap.s.pool;
+  delete snap.s.importNotes; delete snap.s.pool; delete snap.s.offering?.eclass;
   off.snapshots.push(snap);
   return snap;
 }

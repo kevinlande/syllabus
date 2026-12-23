@@ -7,11 +7,11 @@
 // for the tip box, which sets both its background and its text colour. Moodle uses h2 for
 // the page or activity title, so headings start at h3. (The rules are checked in test/run.mjs.)
 
-import { md, esc, plain } from './model.js?v=2026-12-23.03';
-import { fmtOf, tidyItems } from './rich.js?v=2026-12-23.03';
-import { tableHtml, tableText } from './table.js?v=2026-12-23.03';
-import { TALL, numbered, normFig, wraps, altOf, figureText } from './figure.js?v=2026-12-23.03';
-import { imageOf, imagesIn, extOf, b64Of, bytesOf } from './images.js?v=2026-12-23.03';
+import { md, esc, plain } from './model.js?v=2026-12-23.04';
+import { fmtOf, tidyItems } from './rich.js?v=2026-12-23.04';
+import { tableHtml, tableText } from './table.js?v=2026-12-23.04';
+import { TALL, numbered, normFig, wraps, altOf, figureText } from './figure.js?v=2026-12-23.04';
+import { imageOf, imagesIn, extOf, b64Of, bytesOf } from './images.js?v=2026-12-23.04';
 
 export const MOODLE_TAGS = ['h3', 'h4', 'h5', 'p', 'strong', 'em', 'a', 'ol', 'ul', 'li', 'div', 'span', 'br', 'table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td', 'img'];
 // The CSS properties used here, all ones Moodle's filter keeps.
@@ -22,12 +22,12 @@ export const MOODLE_CSS = ['text-align', 'list-style-type', 'text-indent', 'padd
 // Numbering styles a browser draws itself; the others ("(a)", "1)") are written in as text.
 const NATIVE = { '1.': ['1', 'decimal'], 'a.': ['a', 'lower-alpha'], 'A.': ['A', 'upper-alpha'], 'i.': ['i', 'lower-roman'] };
 // Tables: rules and padding inline; the header row underlined in the ochre (a rule, never text).
-const TABLE = { table: 'border-collapse: collapse; width: 100%; margin: 12px 0;', caption: 'caption-side: top; text-align: left; font-weight: bold; padding: 0 0 6px;',
+export const TABLE = { table: 'border-collapse: collapse; width: 100%; margin: 12px 0;', caption: 'caption-side: top; text-align: left; font-weight: bold; padding: 0 0 6px;',
   th: 'text-align: left; vertical-align: top; padding: 6px 9px; border-bottom: 2px solid #85621a; font-weight: bold;', td: 'text-align: left; vertical-align: top; padding: 6px 9px; border-bottom: 1px solid #cccccc;' };
 const TIP = 'background-color: #f7f0de; color: #222222; border-left: 4px solid #85621a; padding: 10px 14px; margin: 12px 0; border-radius: 4px;';
 
 // md()'s tags as Moodle's own (b → strong, i → em).
-const inline = (s) => md(s || '').replace(/<(\/?)b>/g, '<$1strong>').replace(/<(\/?)i>/g, '<$1em>');
+export const inline = (s) => md(s || '').replace(/<(\/?)b>/g, '<$1strong>').replace(/<(\/?)i>/g, '<$1em>');
 const al = (b, more = '') => { const css = (b.align && b.align !== 'left' ? `text-align: ${b.align}; ` : '') + more; return css ? ` style="${css.trim()}"` : ''; };
 
 // A figure: Moodle's filter may drop <figure>, so a paragraph holding the image, or a floated box
@@ -112,7 +112,9 @@ export function moodleText(x) {
 
 // On the clipboard as formatted text, with plain text beside it for places that want that.
 export async function copyForMoodle(x, o) {
-  const html = moodleHtml(x, o), text = moodleText(x);
+  return putHtml(moodleHtml(x, o), moodleText(x));
+}
+export async function putHtml(html, text) {
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
     return true;
@@ -132,7 +134,9 @@ export async function copyForMoodle(x, o) {
 
 // The HTML itself as text, for Moodle's source code view (<> in its editor).
 export async function copyMoodleCode(x) {
-  const code = moodleHtml(x) + '\n';
+  return putCode(moodleHtml(x) + '\n');
+}
+export async function putCode(code) {
   try { await navigator.clipboard.writeText(code); return true; }
   catch {
     const t = document.createElement('textarea'); t.value = code;

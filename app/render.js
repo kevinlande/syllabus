@@ -9,14 +9,14 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, parseIso, readingText, section, dueLabel, mdBlanks, emailsIn } from './model.js?v=2026-12-23.03';
-import { colsOf, offCells, numsOf, numText, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.03';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-23.03';
-import { figureHtml, numbered } from './figure.js?v=2026-12-23.03';
-import { lmsOf } from './university.js?v=2026-12-23.03';
-import { lookOf, COLORS } from './styles.js?v=2026-12-23.03';
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.03';
-import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.03';
+import { md, esc, plain, monthDay, weekday, parseIso, readingText, section, dueLabel, mdBlanks, emailsIn } from './model.js?v=2026-12-23.04';
+import { colsOf, offCells, numsOf, numText, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.04';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-23.04';
+import { figureHtml, numbered } from './figure.js?v=2026-12-23.04';
+import { lmsOf } from './university.js?v=2026-12-23.04';
+import { lookOf, COLORS } from './styles.js?v=2026-12-23.04';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.04';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.04';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
