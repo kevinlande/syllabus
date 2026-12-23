@@ -6,17 +6,17 @@
 // Anything is changed one thing at a time, in a sheet that comes up from the bottom. Setting up
 // (term dates, sections, the sandbox, an assignment's instructions) is left to the computer.
 // env, from main.js: { S, D, changed, undo, canUndo, listed, fine, open… } (see phoneEnv there).
-import { SAYS_LINDEN } from './google.js?v=2026-12-23.06';
-import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, parseIso } from './model.js?v=2026-12-23.06';
-import { insertWeek } from './weeks.js?v=2026-12-23.06';
-import { wordOf, plural, numsOf, titleOf, rowName, ownCols, cellOf, hasCol, duesUnder, dueWhen, placed } from './shape.js?v=2026-12-23.06';
-import { readWeight, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.06';
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.06';
-import { meetingOn } from './ics.js?v=2026-12-23.06';
-import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-23.06';
-import { parseReading, readingLine } from './readings.js?v=2026-12-23.06';
-import { lindenLink } from './editor.js?v=2026-12-23.06';
-import { blocks } from './export.js?v=2026-12-23.06';
+import { SAYS_LINDEN } from './google.js?v=2026-12-23.07';
+import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, parseIso, egDates } from './model.js?v=2026-12-23.07';
+import { insertWeek } from './weeks.js?v=2026-12-23.07';
+import { wordOf, plural, numsOf, titleOf, rowName, ownCols, cellOf, hasCol, duesUnder, dueWhen, placed } from './shape.js?v=2026-12-23.07';
+import { readWeight, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.07';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.07';
+import { meetingOn } from './ics.js?v=2026-12-23.07';
+import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-23.07';
+import { parseReading, readingLine } from './readings.js?v=2026-12-23.07';
+import { lindenLink } from './editor.js?v=2026-12-23.07';
+import { blocks } from './export.js?v=2026-12-23.07';
 
 const $ = (s, r = document) => r.querySelector(s);
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -132,7 +132,7 @@ const EDIT = {
     const it = one('assignments').groups[gi].items[ii], label = dueLabel(it);
     sheet('Assignment', { fields: [['name', 'Name', it.name || '', 'rich'], ['due', 'Due', label], ['weight', inPoints(one('assignments')) ? 'Points' : 'Weight', typeof it.weight === 'number' ? (inPoints(one('assignments')) ? String(it.weight) : it.weight + '%') : it.weight || '']],
       save: (v, did) => { if (did('name')) it.name = v.name.replace(/\n+/g, ' '); if (did('weight')) it.weight = readWeight(v.weight, inPoints(one('assignments'))); if (did('due')) setDue(it, v.due, ...year(), one('schedule'));
-        say(did('due') && !it.dates.length && looksDated(it.due) ? 'Saved, but not read as a date. Try “Oct 9” or “Nov 25 / Dec 2”.' : did('due') && it.seq ? 'Changed here and in the schedule.' : 'Assignment changed.'); } });
+        say(did('due') && !it.dates.length && looksDated(it.due) ? egDates('Saved, but not read as a date. Try “Oct 9” or “Nov 25 / Dec 2”.') : did('due') && it.seq ? 'Changed here and in the schedule.' : 'Assignment changed.'); } });
   },
   policy(id, i) {
     const p = sec(id).items[i], old = outOfDate(p);

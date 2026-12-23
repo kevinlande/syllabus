@@ -5,12 +5,12 @@
 //   copied: { partId: { h (a hash of its HTML), rows (its text, to say what changed), name, set, on (iso) } } }
 // Syllabus knows what was copied, not what's in eClass. No browser needed here: tested in test/run.mjs.
 
-import { md, esc, plain, weekday, monthDay, parseIso, iso, readingText, dueLabel, printed, emailsIn, todayIso } from './model.js?v=2026-12-23.06';
-import { moodleHtml, inline, TABLE } from './moodle.js?v=2026-12-23.06';
-import { colsOf, offCells, numsOf, numText, rowDate, titleOf, cellOf, readsOf, hasCol, duesUnder, dueWhen, wordOf, plural } from './shape.js?v=2026-12-23.06';
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.06';
-import { inPoints, weightText, groupText, totalOf, unitText, placesOf, placeOf } from './instructions.js?v=2026-12-23.06';
-import { lmsOf } from './university.js?v=2026-12-23.06';
+import { md, esc, plain, weekday, monthDay, parseIso, iso, readingText, dueLabel, printed, emailsIn, todayIso } from './model.js?v=2026-12-23.07';
+import { moodleHtml, inline, TABLE } from './moodle.js?v=2026-12-23.07';
+import { colsOf, offCells, numsOf, numText, rowDate, titleOf, cellOf, readsOf, hasCol, duesUnder, dueWhen, wordOf, plural } from './shape.js?v=2026-12-23.07';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.07';
+import { inPoints, weightText, groupText, totalOf, unitText, placesOf, placeOf } from './instructions.js?v=2026-12-23.07';
+import { lmsOf } from './university.js?v=2026-12-23.07';
 
 // What the panel calls the course's own site: "Moodle" (eClass too: Kevin, 2026-12-23), unless its address says Canvas, say.
 export const lmsName = (S) => lmsOf(S.offering.website).replace('eClass', '') || 'Moodle';

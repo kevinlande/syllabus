@@ -13,9 +13,9 @@
 // back. A variant's own sections (and its own course and instructor details) replace the
 // shared ones; adding, deleting or moving sections changes them for every variant.
 
-import { takeImages } from './images.js?v=2026-12-23.06';
-import { normalize, monthDay, readDue, splitDetails, todayIso } from './model.js?v=2026-12-23.06';
-import { termOfRows, datesIn, moveTerm, moveDate, sameSeason, stillIn } from './weeks.js?v=2026-12-23.06';
+import { takeImages } from './images.js?v=2026-12-23.07';
+import { normalize, monthDay, readDue, splitDetails, todayIso, useDates } from './model.js?v=2026-12-23.07';
+import { termOfRows, datesIn, moveTerm, moveDate, sameSeason, stillIn } from './weeks.js?v=2026-12-23.07';
 
 export const rid = (p) => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6);
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -116,6 +116,21 @@ export function nextTerm(term, by = 1) {
     return y + sep + end;
   });
 }
+// The open offering's dates, written the other way round ('dmy' or 'mdy'): what the due dates say too, since
+// "10/9" would mean another day. One whose words say more than its dates do (a year, say) stays as it is.
+export function setDateOrder(d, order) {
+  const off = offeringOf(d), s = off.s, was = { options: { ...s.options } }, now = { options: { dates: order } };
+  for (const [o, xs] of [[s.offering, s.sections], ...(off.variants || []).map((v) => [v.own.$details || s.offering, Object.entries(v.own).filter(([k]) => k !== '$details').map(([, x]) => x)])]) {
+    const y = o.startYear, full = o.fullYear !== false;
+    for (const x of xs) if (x.kind === 'assignments') for (const it of x.groups.flatMap((g) => g.items)) {
+      if (!it.dates?.length) continue;
+      useDates(was); const r = readDue(it.due, y, full); if (r.dates.join() !== it.dates.join()) continue;
+      useDates(now); const t = it.dates.map(monthDay).join(' / ') + (r.rest ? (r.rest.startsWith('(') ? ' ' : ', ') + r.rest : '');
+      if (readDue(t, y, full).dates.join() === it.dates.join()) it.due = t;
+    }
+  }
+  s.options.dates = order; useDates(s);
+}
 // An assignment's dates through fn, and what its Due says with them.
 export function redate(it, fn, startYear, fullYear) {
   if (!it.dates?.length) return;
@@ -174,7 +189,7 @@ function freshSite(off) { if (off.eclass) off.eclass = { mode: off.eclass.mode, 
 // Named `term` if given; terms: when its classes are, from termsToMove (none: a year on). What came over
 // is listed in "What's left" (left.js), by options.from, and options.newTerm when it's another season.
 export function newOffering(d, term, terms = null) {
-  const last = offeringOf(d);
+  const last = offeringOf(d); useDates(last.s);
   const s = clone(last.s), variants = clone(last.variants);
   const was = datedTerms(last.s), marks = terms?.length ? retime(s, term, terms) : null;
   if (!marks) { shiftSyllabus(s, 364); if (term) s.offering.term = term; }

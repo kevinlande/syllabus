@@ -5,9 +5,9 @@
 //   gather(rows, { drive, say }, each) -> { blocked, unclean }
 //   fillFolder(rows, { drive, parent, name, id, say }) -> { folder, made, kept, gone, blocked, unclean }
 
-import { esc, plain } from './model.js?v=2026-12-23.06';
-import { weekNumbers } from './weeks.js?v=2026-12-23.06';
-import { wordOf } from './shape.js?v=2026-12-23.06';
+import { esc, plain } from './model.js?v=2026-12-23.07';
+import { weekNumbers } from './weeks.js?v=2026-12-23.07';
+import { wordOf } from './shape.js?v=2026-12-23.07';
 
 const safe = (s) => plain(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
 const pad = (n) => String(n).split('–').map((x) => x.padStart(2, '0')).join('–');

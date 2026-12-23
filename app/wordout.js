@@ -8,23 +8,23 @@
 //   wordPictures(S)                -> that Map (in a browser)
 //   wordName(S)                    -> "COGS 4901 Full Year 2026-7 syllabus.docx"
 
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho, teachers } from './people.js?v=2026-12-23.06';
-import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.06';
-import { md, esc, plain, monthDay, weekday, parseIso, readingText, dueLabel, printed, emailsIn } from './model.js?v=2026-12-23.06';
-import { colsOf, offCells, numsOf, numText, wordOf, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.06';
-import { normTable } from './table.js?v=2026-12-23.06';
-import { normFig, numbered, wraps } from './figure.js?v=2026-12-23.06';
-import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-23.06';
-import { fmtOf, labelOf } from './rich.js?v=2026-12-23.06';
-import { parseXml } from './docx.js?v=2026-12-23.06';
-import { lmsOf } from './university.js?v=2026-12-23.06';
-import { lookOf, COLORS } from './styles.js?v=2026-12-23.06';
-import { zip } from './zip.js?v=2026-12-23.06';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho, teachers } from './people.js?v=2026-12-23.07';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.07';
+import { md, esc, plain, monthDay, fullDate, weekday, readingText, dueLabel, printed, emailsIn } from './model.js?v=2026-12-23.07';
+import { colsOf, offCells, numsOf, numText, wordOf, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.07';
+import { normTable } from './table.js?v=2026-12-23.07';
+import { normFig, numbered, wraps } from './figure.js?v=2026-12-23.07';
+import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-23.07';
+import { fmtOf, labelOf } from './rich.js?v=2026-12-23.07';
+import { parseXml } from './docx.js?v=2026-12-23.07';
+import { lmsOf } from './university.js?v=2026-12-23.07';
+import { lookOf, COLORS } from './styles.js?v=2026-12-23.07';
+import { zip } from './zip.js?v=2026-12-23.07';
 
-const WIDE = 9648, EMU = 635;   // the text's width (letter, 0.9 in margins) in twentieths of a point; and one of those in Word's drawing units
+const EMU = 635; let WIDE = 9648, HALF = 4644, A4 = false;   // the text's width (letter, 0.9 in margins; set by wordFile) in twentieths of a point; and one of those in Word's drawing units
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
-const GAP = 360, HALF = (WIDE - GAP) / 2;   // two columns: the space between, and each one's width
+const GAP = 360;   // two columns: the space between, and each one's width
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 // (Characters XML can't hold would make Word refuse the file.)
 const x = (s) => esc(String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, ''));
@@ -57,7 +57,7 @@ function para(inner, o = {}) {
 }
 
 // A part of the file with its own columns; its last paragraph holds it (the last part's is the body's own).
-const sectPr = (cols, type) => `<w:sectPr><w:footerReference w:type="default" r:id="rId4"/><w:type w:val="${type}"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1296" w:right="1296" w:bottom="1152" w:left="1296" w:header="720" w:footer="576" w:gutter="0"/><w:cols${cols > 1 ? ` w:num="${cols}"` : ''} w:space="${cols > 1 ? GAP : 720}"/></w:sectPr>`;
+const sectPr = (cols, type) => `<w:sectPr><w:footerReference w:type="default" r:id="rId4"/><w:type w:val="${type}"/><w:pgSz ${A4 ? 'w:w="11906" w:h="16838"' : 'w:w="12240" w:h="15840"'}/><w:pgMar w:top="1296" w:right="1296" w:bottom="1152" w:left="1296" w:header="720" w:footer="576" w:gutter="0"/><w:cols${cols > 1 ? ` w:num="${cols}"` : ''} w:space="${cols > 1 ? GAP : 720}"/></w:sectPr>`;
 // (The break has a tiny paragraph of its own: in the heading, its rule could be drawn in the first column too.)
 const colBreak = () => para('<w:r><w:br w:type="column"/></w:r>', { style: 'TableColumn' });
 
@@ -167,7 +167,7 @@ function header(doc, S) {
 
 function assignments(doc, a, wide = WIDE) {
   if (a.note) doc.add(para(runs(doc, a.note, { i: true }), { keep: true }));
-  const W = wide === WIDE ? [5648, 2800, 1200] : [wide - 2400, 1500, 900], rows = [row([{ w: W[0], body: th('Assignment') }, { w: W[1], body: th('Due') }, { w: W[2], body: th(inPoints(a) ? 'Points' : 'Weight', 'right') }], { head: true })];
+  const W = wide === WIDE ? [WIDE - 4000, 2800, 1200] : [wide - 2400, 1500, 900], rows = [row([{ w: W[0], body: th('Assignment') }, { w: W[1], body: th('Due') }, { w: W[2], body: th(inPoints(a) ? 'Points' : 'Weight', 'right') }], { head: true })];
   for (const g of a.groups) {
     if (g.name) rows.push(row([{ w: W[0] + W[1], span: 2, shade: doc.soft, body: tt(run(g.name, { b: true }), { keep: true }) }, { w: W[2], shade: doc.soft, body: tt(run(groupText(a, g), { b: true }), { align: 'right' }) }]));
     for (const it of g.items) {
@@ -193,9 +193,9 @@ function policy(doc, p) {
 function schedule(doc, S, s) {
   // (the columns that hold little have their width; the rest is shared, the topic's part smaller)
   const opt = S.options.schedule, cols = colsOf(S, s), FIX = { num: s.noDates ? 1260 : 720, date: s.wday ? 1700 : 1500, due: 1420 }, n = cols.filter((c) => !FIX[c.id]).length - 1;
-  const left = 9648 - cols.reduce((a, c) => a + (FIX[c.id] || 0), 0), top = n ? Math.round(left * (n > 1 ? 0.36 : 0.45)) : left, each = n ? Math.floor((left - top) / n) : 0;
+  const left = WIDE - cols.reduce((a, c) => a + (FIX[c.id] || 0), 0), top = n ? Math.round(left * (n > 1 ? 0.36 : 0.45)) : left, each = n ? Math.floor((left - top) / n) : 0;
   const W = cols.map((c) => FIX[c.id] || (c.id === 'topic' ? top : each)); W[cols.findIndex((c) => c.id === 'topic')] += left - top - each * n;
-  const sum = 9648, G = 'F2F2F0';
+  const sum = WIDE, G = 'F2F2F0';
   if (s.lede) doc.add(para(run(s.lede, { i: true }), { keep: true }));
   const rows = [row(cols.map((c, i) => ({ w: W[i], body: th(c.name || wordOf(s)) })), { head: true })];
   const nums = numsOf(S, s), under = duesUnder(S, s);
@@ -289,12 +289,13 @@ ${pstyle('Footer', 'footer', { p: `<w:tabs><w:tab w:val="right" w:pos="${WIDE}"/
 </w:styles>`;
 }
 function footerXml(S) {
-  const d = S.dated ? parseIso(S.dated) : null, field = (f) => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${f} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
-  const left = `${[S.course.code, S.offering.term].filter(Boolean).join(' · ')}${d ? ` · syllabus of ${monthDay(S.dated)}, ${d.getFullYear()}` : ''} (subject to change)`.trim();
+  const d = S.dated, field = (f) => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${f} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+  const left = `${[S.course.code, S.offering.term].filter(Boolean).join(' · ')}${d ? ` · syllabus of ${fullDate(S.dated)}` : ''} (subject to change)`.trim();
   return `${HEAD}<w:ftr ${NS}>${para(`${run(left)}<w:r><w:tab/></w:r>${field('PAGE')}${run(' of ')}${field('NUMPAGES')}`, { style: 'Footer' })}</w:ftr>`;
 }
 
 export function wordFile(S, { now = new Date(), pictures = null } = {}) {
+  A4 = S.options.paper === 'a4'; WIDE = A4 ? 9314 : 9648; HALF = (WIDE - GAP) / 2;
   const doc = new Doc(S, pictures), all = printed(S).sections.filter((s) => !s.hidden), two = lookOf(S.options).layout !== 'classic'; let under = false, last = '', end = 'nextPage', page = '';
   // The two columns, as on the page (render.js): what's before the schedule, its assignments left and policies right.
   const at = all.findIndex((s) => s.kind === 'schedule'), front = !two ? [] : at >= 0 ? all.slice(0, at) : all.filter((s) => !['scale', 'details', 'assignment'].includes(s.kind));

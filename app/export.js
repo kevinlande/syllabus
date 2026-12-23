@@ -1,10 +1,10 @@
 // One assignment on its own: a web page (.html, for eClass or a course site) or, through the
 // browser's print dialog, a PDF. The course and term above its title, the instructor and date below.
 
-import { peopleOf, teachers } from './people.js?v=2026-12-23.06';
-import { md, esc, plain, monthDay, parseIso } from './model.js?v=2026-12-23.06';
-import { tableHtml } from './table.js?v=2026-12-23.06';
-import { figureHtml, numbered, FIG_CSS } from './figure.js?v=2026-12-23.06';
+import { peopleOf, teachers } from './people.js?v=2026-12-23.07';
+import { md, esc, plain, fullDate } from './model.js?v=2026-12-23.07';
+import { tableHtml } from './table.js?v=2026-12-23.07';
+import { figureHtml, numbered, FIG_CSS } from './figure.js?v=2026-12-23.07';
 
 export function blocks(x) {
   return numbered(x).map((b) => html(b).replace(/^<(\w+)( class="\w+")?/, (m) => (b.align && b.align !== 'left' && b.t !== 'li' ? `${m} style="text-align: ${b.align}"` : m))
@@ -54,16 +54,16 @@ const CSS = `${FIG_CSS}
 export const exportName = (s, x) => [s.course.code || s.course.title, plain(x.title) || 'Assignment'].filter(Boolean).join(' – ').replace(/[\\/:*?"<>|]+/g, '-');
 
 export function assignmentPage(s, x) {
-  const ins = s.offering.instructor || {}, d = s.dated ? parseIso(s.dated) : null;
+  const ins = s.offering.instructor || {}, d = s.dated;
   const course = [s.course.code, s.course.title, s.offering.term].filter(Boolean).map(esc).join(' · ');
-  const P = peopleOf(s.offering), foot = [P.length > 1 ? esc(teachers(s.offering)) : ins.name && esc(ins.name) + (ins.email ? ` (<a href="mailto:${esc(ins.email)}">${esc(ins.email)}</a>)` : ''), d && `${monthDay(s.dated)}, ${d.getFullYear()}`].filter(Boolean).join(' · ');
+  const P = peopleOf(s.offering), foot = [P.length > 1 ? esc(teachers(s.offering)) : ins.name && esc(ins.name) + (ins.email ? ` (<a href="mailto:${esc(ins.email)}">${esc(ins.email)}</a>)` : ''), d && fullDate(s.dated)].filter(Boolean).join(' · ');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(exportName(s, x))}</title>
-<style>${CSS}</style>
+<style>${s.options?.paper === 'a4' ? CSS.replace('size: letter', 'size: A4') : CSS}</style>
 </head>
 <body>
 <main>

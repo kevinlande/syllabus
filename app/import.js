@@ -9,16 +9,16 @@
 // What it can't place is kept as a text section, so nothing is lost. A syllabus laid out some other way
 // goes to importany.js. Tables and pictures are kept in the assignment details, and in any other layout.
 
-import { docxLines } from './docx.js?v=2026-12-23.06';
-import { importAny, blocksOf, scaleFrom } from './importany.js?v=2026-12-23.06';
-import { normFig } from './figure.js?v=2026-12-23.06';
-import { readImage } from './images.js?v=2026-12-23.06';
-import { parseDates, newId, normalize, plain, iso } from './model.js?v=2026-12-23.06';
-import { YORK_SCALE } from './university.js?v=2026-12-23.06';
+import { docxLines } from './docx.js?v=2026-12-23.07';
+import { importAny, eitherWay, blocksOf, scaleFrom } from './importany.js?v=2026-12-23.07';
+import { normFig } from './figure.js?v=2026-12-23.07';
+import { readImage } from './images.js?v=2026-12-23.07';
+import { parseDates, newId, normalize, plain, iso, dateOrder, useDates } from './model.js?v=2026-12-23.07';
+import { YORK_SCALE } from './university.js?v=2026-12-23.07';
 export { YORK_SCALE };
 
 // readPic(pic) -> { id }: puts a picture with the images (images.js).
-export async function importDocx(bytes, { today = new Date(), readPic = (p) => readImage(new File([p.bytes], p.name, { type: p.type })) } = {}) {
+export async function importDocx(bytes, { today = new Date(), dates = '', readPic = (p) => readImage(new File([p.bytes], p.name, { type: p.type })) } = {}) {
   const lines = await docxLines(bytes), mine = isMine(lines), from = mine ? lines.findIndex((l) => !l.box && DETAILS.test(plain(l.text).trim())) : 0, bad = [];
   let lost = lines.lost || 0; const out = [];
   for (const [i, l] of lines.entries()) {
@@ -27,7 +27,8 @@ export async function importDocx(bytes, { today = new Date(), readPic = (p) => r
     try { const r = await readPic(l.pic); if (!r) { lost++; continue; } const { width, wrap, alt, deco } = l.pic, { pic, ...rest } = l; out.push({ ...rest, fig: normFig({ t: 'fig', img: r.id, width, wrap, ...(alt ? { alt } : {}), ...(deco ? { deco } : {}) }) }); }
     catch { bad.push(l.pic.name); }
   }
-  const s = importLines(out, { today });
+  const s = importLines(out, { today, dates });
+  if (lines.a4 != null) s.options.paper = lines.a4 ? 'a4' : 'letter';
   if (bad.length) s.importNotes.push(`${bad.length === 1 ? 'A picture' : bad.length + ' pictures'} couldn’t be read (${bad.join(', ')}). In Word, save ${bad.length === 1 ? 'it as a PNG and add that' : 'them as PNGs and add those'}.`);
   if (lost) s.importNotes.push(`${lost === 1 ? 'A picture was' : lost + ' pictures were'} left out (${mine ? 'only those in the assignment details are kept' : 'those inside tables and boxes aren’t kept'}).`);
   return s;
@@ -43,9 +44,17 @@ const weightOf = (t) => { t = plain(t).trim(); if (/^req/i.test(t) || /^p\/?f$/i
 const LIG = { 'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl', 'ﬅ': 'st', 'ﬆ': 'st' };
 const unlig = (t) => t.replace(/[ﬀ-ﬆ]/g, (c) => LIG[c] || c);
 
-export function importLines(lines, { today = new Date() } = {}) {
+// dates: how to read 5/3 when the document doesn't show ('dmy' or 'mdy').
+export function importLines(lines, { today = new Date(), dates = '' } = {}) {
+  const found = dateOrder(lines.map((l) => plain(l.text || '')).join('\n')), order = found.order || dates; useDates({ options: { dates: order } });
+  const s = readLines(lines, { today, dates: order });
+  if (order) s.options.dates = order;
+  if (found.unsure) s.importNotes.push(eitherWay(order));
+  return s;
+}
+function readLines(lines, { today, dates }) {
   lines = lines.map((l) => ({ ...l, text: unlig(l.text), ...(l.cols ? { cols: l.cols.map(unlig) } : {}) }));
-  if (!isMine(lines)) return importAny(lines, { today });
+  if (!isMine(lines)) return importAny(lines, { today, dates });
   const s = { v: 1, dated: iso(today.getFullYear(), today.getMonth(), today.getDate()), course: { code: '', title: '', institution: '' },
     offering: { term: '', startYear: today.getFullYear(), fullYear: true, website: '', instructor: { name: '', email: '', office: '' }, meetings: { time: '', room: '' } },
     sections: [{ id: 'header', kind: 'header', title: 'Header' }] };
@@ -169,7 +178,7 @@ export function importLines(lines, { today = new Date() } = {}) {
     const sc = s.sections.findIndex((x) => x.kind === 'scale'), di = s.sections.indexOf(det);
     if (sc > di) s.sections.splice(di, 0, ...s.sections.splice(sc, 1));
   }
-  s.importNotes = notes;
+  s.importNotes = notes; if (dates) s.options = { ...s.options, dates };
   return normalize(s);
 }
 

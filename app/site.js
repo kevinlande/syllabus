@@ -18,19 +18,19 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { peopleOf, meetsOf, roleOf, kindOf, teachers } from './people.js?v=2026-12-23.06';
-import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.06';
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, dueLabel, mdBlanks, emailsIn, printed } from './model.js?v=2026-12-23.06';
-import { colsOf, offCells, hasCol, wordOf, numsOf, readsOf, titleOf, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.06';
-import { blocksToHtml } from './rich.js?v=2026-12-23.06';
-import { FIG_CSS, numbered } from './figure.js?v=2026-12-23.06';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-23.06';
-import { courseIcs, meetingOn } from './ics.js?v=2026-12-23.06';
-import { toRis, toBib } from './readingfile.js?v=2026-12-23.06';
-import { proxyOf, lmsOf } from './university.js?v=2026-12-23.06';
-import { siteLook, COLORS } from './styles.js?v=2026-12-23.06';
-import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-23.06';
-import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-23.06';
+import { peopleOf, meetsOf, roleOf, kindOf, teachers } from './people.js?v=2026-12-23.07';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.07';
+import { md, esc, plain, monthDay, fullDate, weekday, dateLabel, readingText, dueLabel, mdBlanks, emailsIn, printed } from './model.js?v=2026-12-23.07';
+import { colsOf, offCells, hasCol, wordOf, numsOf, readsOf, titleOf, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.07';
+import { blocksToHtml } from './rich.js?v=2026-12-23.07';
+import { FIG_CSS, numbered } from './figure.js?v=2026-12-23.07';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-23.07';
+import { courseIcs, meetingOn } from './ics.js?v=2026-12-23.07';
+import { toRis, toBib } from './readingfile.js?v=2026-12-23.07';
+import { proxyOf, lmsOf } from './university.js?v=2026-12-23.07';
+import { siteLook, COLORS } from './styles.js?v=2026-12-23.07';
+import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-23.07';
+import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-23.07';
 
 // The website's settings, kept with the offering (S.offering.site), filled in where missing.
 export function siteOptions(S) {
@@ -118,7 +118,7 @@ export function buildSite(S, { lookup = null } = {}) {
   };
   const c = S.course, off = S.offering, ins = off.instructor || {}, m = off.meetings || {};
   const code = c.code || '', title = o.title.trim() || c.title || code || 'Course';
-  const updated = S.dated ? `${monthDay(S.dated)}, ${S.dated.slice(0, 4)}` : '';
+  const updated = S.dated ? fullDate(S.dated) : '';
   const M = sched ? meetings(S, sched) : [], W = esc(wordOf(sched));
   const files = {}, pages = [];
   // The files to download: the calendar, the readings and the PDF.

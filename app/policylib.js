@@ -20,8 +20,8 @@
 // The one line of links to York's pages: { title, text, lib: 'line', ids: [entry ids] }.
 // [[…]] in a policy's text is something to fill in.
 
-import { parseIso, monthDay, todayIso } from './model.js?v=2026-12-23.06';
-import { uniOf } from './university.js?v=2026-12-23.06';
+import { fullDate, todayIso } from './model.js?v=2026-12-23.07';
+import { uniOf } from './university.js?v=2026-12-23.07';
 
 const P = 'https://www.yorku.ca/secretariat/policies/policies/', HUB = 'https://www.yorku.ca/laps/teaching-hub/course-policies/';
 const CONDUCT = P + 'academic-conduct-policy-and-procedures/', MISSED = P + 'academic-consideration-for-missed-course-work-policy-on/';
@@ -163,7 +163,7 @@ export const fixLink = (it, e) => { it.text = it.text.replace(e.old, e.url); };
 // Whether a policy from the library still says what the library does.
 export const asLibrary = (it, lib) => { const e = libOf(it.lib); return !!e && it.text === textOf(e, it.say, it.full, lib); };
 
-export const sayDate = (d) => `${monthDay(d)}, ${parseIso(d).getFullYear()}`;
+export const sayDate = fullDate;
 export const checkedOn = (lib) => (lib?.checked > CHECKED ? lib.checked : CHECKED);
 export const checkIsOld = (lib, today = todayIso()) => (Date.parse(today) - Date.parse(checkedOn(lib))) / 864e5 > 365;
 

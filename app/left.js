@@ -1,12 +1,12 @@
 // What's left to do: everything missing from a syllabus, each with the place to fill it in; and the
 // grey examples the pages show where a section is still empty (on screen only).
 
-import { plain, monthDay, isEmpty } from './model.js?v=2026-12-23.06';
-import { totalOf, clashes, round, inPoints } from './instructions.js?v=2026-12-23.06';
-import { wordOf, plural, nWords, rowName, numsOf, numDue, hasCol } from './shape.js?v=2026-12-23.06';
-import { needsAlt } from './figure.js?v=2026-12-23.06';
-import { nameOfSection } from './sections.js?v=2026-12-23.06';
-import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, staleIn, yorkOf } from './policylib.js?v=2026-12-23.06';
+import { plain, egDates, monthDay, isEmpty } from './model.js?v=2026-12-23.07';
+import { totalOf, clashes, round, inPoints } from './instructions.js?v=2026-12-23.07';
+import { wordOf, plural, nWords, rowName, numsOf, numDue, hasCol } from './shape.js?v=2026-12-23.07';
+import { needsAlt } from './figure.js?v=2026-12-23.07';
+import { nameOfSection } from './sections.js?v=2026-12-23.07';
+import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, staleIn, yorkOf } from './policylib.js?v=2026-12-23.07';
 
 const filled = (v) => !!String(v ?? '').trim();
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
@@ -126,7 +126,7 @@ export function withExamples(s0) {
     if (x.kind === 'text' && /descri/i.test(x.title)) x.text = 'What the course is about, and what students will do in it. A paragraph is plenty.';
     if (x.kind === 'list') x.items = ['Explain the main positions on a question', 'Write a clear argumentative essay'];
     if (x.kind === 'policies') x.items = [{ title: 'Late policy', text: 'What happens when work is late.' }, { title: 'Accommodations', text: 'How to ask, and who to ask.' }];
-    if (x.kind === 'assignments') { const it = (name, due, weight) => ({ name, due, dates: [], weight }); x.groups = [{ name: '', weight: '', items: winter ? [it('Short paper', 'Feb 12', 40), it('Final paper', 'Apr 9', 60)] : [it('Short paper', 'Oct 15', 40), it('Final paper', 'Dec 9', 60)] }]; }
+    if (x.kind === 'assignments') { const it = (name, due, weight) => ({ name, due: egDates(due), dates: [], weight }); x.groups = [{ name: '', weight: '', items: winter ? [it('Short paper', 'Feb 12', 40), it('Final paper', 'Apr 9', 60)] : [it('Short paper', 'Oct 15', 40), it('Final paper', 'Dec 9', 60)] }]; }
     if (x.kind === 'schedule') x.terms = [{ name: x.terms[0]?.name || '', weeks: [{ date: d[0], kind: 'class', topic: 'Introduction', readings: [] }, { date: d[1], kind: 'class', topic: 'First topic', readings: [{ a: 'Author', t: 'Title', y: 2020 }] }] }];
     if (x.kind === 'scale') x.rows = [['A', '80–100', ''], ['B', '70–79', ''], ['C', '60–69', '']];
     if (x.kind === 'assignment') x.blocks = [{ t: 'p', text: 'What to do, how long it should be, and how it’s marked.' }];

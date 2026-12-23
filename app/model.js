@@ -20,11 +20,11 @@
 //       text, level, label}]}
 //   pool:     the course's readings sandbox (shared with the course file, course.js): readings
 //             as above, each with an id and a shelf, none printed
-//   options:  { schedule: { weeks: 'off'|'term'|'year', print: [{f, v, after}] } }
+//   options:  { paper ('a4'; else US letter), dates ('dmy': 9 Oct, and 9/10 is in October; else Oct 9), schedule: { weeks: 'off'|'term'|'year', print: [{f, v, after}] } }
 // }
 // Text is Markdown (bold, italic, links), as Vita keeps it.
 
-import { takeImages } from './images.js?v=2026-12-23.06';
+import { takeImages } from './images.js?v=2026-12-23.07';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -32,13 +32,31 @@ export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 // ---- dates -------------------------------------------------------------------------------
 export const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 export const parseIso = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-export const monthDay = (s) => { const d = parseIso(s); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
+// Which way round dates are written, and 9/10 read: the syllabus's own (options.dates), in force from
+// normalize() or useDates() until another syllabus's is.
+let dmy = false;
+export const useDates = (s) => { dmy = s?.options?.dates === 'dmy'; };
+export const dayFirst = () => dmy;
+export const monthDay = (s) => { const d = parseIso(s), m = MONTHS[d.getMonth()]; return dmy ? `${d.getDate()} ${m}` : `${m} ${d.getDate()}`; };
+export const fullDate = (s) => monthDay(s) + (dmy ? ' ' : ', ') + s.slice(0, 4);
+// "Oct 9" in a hint, the way round the syllabus has it.
+export const egDates = (t) => (dmy ? t.replace(/\b([A-Z][a-z]{2}) (\d{1,2})\b/g, '$2 $1') : t);
+// How a document writes its dates: 'dmy', 'mdy', or '' (it doesn't show). From months in words, else from
+// the likes of 23/9 (two at least: 24/7 is no date). unsure: it has some like 5/3 that could be either.
+export function dateOrder(text) {
+  const t = String(text || ''), n = (re) => [...t.matchAll(re)].length;
+  const d = n(new RegExp(`(?<![\\d/:.])\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}\\b`, 'gi')), m = n(new RegExp(`\\b${MONTH}\\.?\\s+\\d{1,2}(?![\\d:])`, 'gi'));
+  if (d !== m) return { order: d > m ? 'dmy' : 'mdy', unsure: false };
+  let a = 0, b = 0, c = 0;
+  for (const [, x, y] of t.matchAll(/(?<![\d/.])(\d{1,2})\/(\d{1,2})(?:\/(?:20)?\d\d)?(?![\d/%])/g)) { if (!+x || !+y || +x > 31 || +y > 31) continue; if (+x > 12 && +y <= 12) a++; else if (+y > 12 && +x <= 12) b++; else if (+x <= 12) c++; }
+  return { order: a > b && a > 1 ? 'dmy' : b > a && b > 1 ? 'mdy' : '', unsure: !(a > 1 || b > 1) && c > 1 };
+}
 export const weekday = (s) => DAYS[parseIso(s).getDay()];
 const monthNo = (w) => MONTHS.findIndex((m) => w.slice(0, 3).toLowerCase() === m.toLowerCase());
 // The year a month falls in: an academic year starting in startYear runs from about August.
 export const yearOf = (m, startYear, fullYear = true) => (fullYear && m < 7 ? startYear + 1 : startYear);
 
-// "Oct 9", "Nov 25 / Dec 2", "Mar 10/17", "Fri Oct 9 at 5pm", "9 Oct", "10/9" (month first), "2026-10-09"
+// "Oct 9", "Nov 25 / Dec 2", "Mar 10/17", "Fri Oct 9 at 5pm", "9 Oct", "10/9" (month first, or as useDates says), "10 & 17 Mar", "2026-10-09"
 // -> { dates: ['2026-10-09', …], rest: '5pm' }: the dates, and what's said after them (a time, or a
 // remark after a comma or in brackets). No dates when it isn't one ("W 9am", "Once", "Oct 9-13").
 const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
@@ -51,9 +69,10 @@ const D = {
   num: /^(\d{1,2})\/(\d{1,2})(?:\/(20\d\d|\d\d))?(?![\d/])/,
   day: new RegExp(`^${DAYNO}(?!\\s*(?:[ap]\\.?m\\b|noon|o.clock))`, 'i'),
   sep: /^\s*(?:\/|&|,|and\b)\s*/i,
+  pair: new RegExp(`^((?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?,?\\s+)?)(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:/|&|,|and\\b)\\s*(\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}\\b)`, 'i'),
 };
 export function readDue(text, startYear, fullYear = true) {
-  let t = String(text ?? '').trim(), month = -1, numeric = false, end = t;
+  let t = String(text ?? '').trim().replace(D.pair, '$1$2 $4 / $3'), month = -1, numeric = false, end = t;
   const dates = [], none = { dates: [], rest: '' };
   while (t) {
     const u = t.replace(D.weekday, '');
@@ -61,7 +80,7 @@ export function readDue(text, startYear, fullYear = true) {
     if ((m = D.iso.exec(u))) [y, mo, d] = [+m[1], m[2] - 1, +m[3]];
     else if ((m = D.md.exec(u))) [mo, d, y] = [monthNo(m[1]), +m[2], +m[3]];
     else if ((m = D.dm.exec(u))) [d, mo, y] = [+m[1], monthNo(m[2]), +m[3]];
-    else if ((!dates.length || numeric) && (m = D.num.exec(u))) { numeric = true; [mo, d, y] = [m[1] - 1, +m[2], m[3] ? 2000 + (m[3] % 100) : 0]; if (mo > 11) [mo, d] = [d - 1, mo + 1]; }
+    else if ((!dates.length || numeric) && (m = D.num.exec(u))) { numeric = true; [mo, d, y] = [(dmy ? m[2] : m[1]) - 1, +(dmy ? m[1] : m[2]), m[3] ? 2000 + (m[3] % 100) : 0]; if (mo > 11) [mo, d] = [d - 1, mo + 1]; }
     else if (month >= 0 && !numeric && (m = D.day.exec(u))) [mo, d] = [month, +m[1]];
     else break;
     if (mo < 0 || mo > 11) return none;
@@ -81,7 +100,8 @@ export const parseDates = (text, startYear, fullYear = true) => readDue(text, st
 export function dueLabel(it) {
   if (!it.dates?.length) return it.due || '';
   const { rest } = readDue(it.due, parseIso(it.dates[0]).getFullYear(), false);
-  return it.dates.map((d, i) => (i === 0 ? `${weekday(d)} ` : '') + monthDay(d)).join(' & ').replace(/^(\w+ (\w+) \d+) & \2 (\d+)$/, '$1 & $3') + (rest ? (rest.startsWith('(') ? ' ' : ', ') + rest : '');
+  const [a, b, more] = it.dates, one = b && !more && a.slice(0, 7) === b.slice(0, 7);
+  return `${weekday(a)} ${one ? dateLabel(a, b) : it.dates.map(monthDay).join(' & ')}` + (rest ? (rest.startsWith('(') ? ' ' : ', ') + rest : '');
 }
 // Something that looks meant as a date but isn't read as one ("Oct 9-13", "Feb 30").
 export const looksDated = (t) => new RegExp(`\\b${MONTH}\\b\\.?\\s*\\d|\\d\\s*${MONTH}\\b|\\b\\d{1,2}/\\d{1,2}\\b|\\b20\\d\\d-\\d`, 'i').test(String(t || ''));
@@ -90,7 +110,7 @@ export const looksDated = (t) => new RegExp(`\\b${MONTH}\\b\\.?\\s*\\d|\\d\\s*${
 export function dateLabel(date, also) {
   if (!also) return monthDay(date);
   const a = parseIso(date), b = parseIso(also);
-  return a.getMonth() === b.getMonth() ? `${monthDay(date)} & ${b.getDate()}` : `${monthDay(date)} & ${monthDay(also)}`;
+  return a.getMonth() === b.getMonth() ? (dmy ? `${a.getDate()} & ${monthDay(also)}` : `${monthDay(date)} & ${b.getDate()}`) : `${monthDay(date)} & ${monthDay(also)}`;
 }
 
 // ---- Markdown, inline only ----------------------------------------------------------------
@@ -201,6 +221,7 @@ export function splitAt(s, x, i) {
 }
 
 export function normalize(s) {
+  useDates(s);
   if (s.images) takeImages(s);
   s.v ??= 1;
   s.options ??= {};

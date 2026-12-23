@@ -3,45 +3,45 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-23.06';
-import { render } from './render.js?v=2026-12-23.06';
-import { LAYOUTS, lookOf } from './styles.js?v=2026-12-23.06';
-import { loadFonts } from './fonts.js?v=2026-12-23.06';
-import { drawStyles } from './stylepick.js?v=2026-12-23.06';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-23.06';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-23.06';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-23.06';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-23.06';
-import { openWho } from './whoform.js?v=2026-12-23.06';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-23.06';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-23.06';
-import { exampleSyllabus } from './example.js?v=2026-12-23.06';
-import { drawHelp } from './help.js?v=2026-12-23.06';
-import { startTour } from './tour.js?v=2026-12-23.06';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-23.06';
-import { lmsName, eclassBehind } from './eclass.js?v=2026-12-23.06';
-import { drawEclass } from './eclasspanel.js?v=2026-12-23.06';
-import { uniOf, fixUni, scaleRows } from './university.js?v=2026-12-23.06';
-import { readList } from './readingfile.js?v=2026-12-23.06';
-import { importTex } from './importtex.js?v=2026-12-23.06';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-23.06';
-import { makeAuth, makeDrive, SAYS_LINDEN, store as memo } from './google.js?v=2026-12-23.06';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-23.06';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-23.06';
-import { fixLib, mergeLib, policiesIn, useLib, uniFor, offerYork } from './policylib.js?v=2026-12-23.06';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-23.06';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-23.06';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-23.06';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-23.06';
-import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-23.06';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-23.06';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-23.06';
-import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-23.06';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-23.06';
-import { zip } from './zip.js?v=2026-12-23.06';
-import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-23.06';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-23.06';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-23.06';
+import { importDocx } from './import.js?v=2026-12-23.07';
+import { render } from './render.js?v=2026-12-23.07';
+import { LAYOUTS, lookOf } from './styles.js?v=2026-12-23.07';
+import { loadFonts } from './fonts.js?v=2026-12-23.07';
+import { drawStyles } from './stylepick.js?v=2026-12-23.07';
+import { iso, normalize, esc, plain, newId, monthDay, fullDate, useDates, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-23.07';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-23.07';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-23.07';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-23.07';
+import { openWho } from './whoform.js?v=2026-12-23.07';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-23.07';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-23.07';
+import { exampleSyllabus } from './example.js?v=2026-12-23.07';
+import { drawHelp } from './help.js?v=2026-12-23.07';
+import { startTour } from './tour.js?v=2026-12-23.07';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-23.07';
+import { lmsName, eclassBehind } from './eclass.js?v=2026-12-23.07';
+import { drawEclass } from './eclasspanel.js?v=2026-12-23.07';
+import { uniOf, fixUni, scaleRows } from './university.js?v=2026-12-23.07';
+import { readList } from './readingfile.js?v=2026-12-23.07';
+import { importTex } from './importtex.js?v=2026-12-23.07';
+import { setDateOrder, docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-23.07';
+import { makeAuth, makeDrive, SAYS_LINDEN, store as memo } from './google.js?v=2026-12-23.07';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-23.07';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-23.07';
+import { fixLib, mergeLib, policiesIn, useLib, uniFor, offerYork } from './policylib.js?v=2026-12-23.07';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-23.07';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-23.07';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-23.07';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-23.07';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-23.07';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-23.07';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-23.07';
+import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-23.07';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-23.07';
+import { zip } from './zip.js?v=2026-12-23.07';
+import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-23.07';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-23.07';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-23.07';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -85,6 +85,7 @@ const resetUndo = () => { past = []; future = []; lastJson = JSON.stringify(D); 
 // After every edit: undo, the pages (soon), and saving (a little later).
 function changed(o = {}) {
   if (snap) return;
+  useDates(S);
   if (!o.look) toastDone();
   if (o.visit) return visit(o);
   if (o.focus && !o.soft) revealWeek(o.focus, S.sections.find((x) => x.id === cur));
@@ -581,7 +582,7 @@ function askTerm(off) {
       q('.dlgerr').hidden = true; if (!list.length || list.some((t) => !t.first || !t.days.length)) { q('#utSum').textContent = list.length && !list.some((t) => t.first) ? 'Another time of year: give its first class, and the rest follows.' : ''; return; }
       const c = JSON.parse(JSON.stringify({ ...D, offerings: [{ ...off, snapshots: [] }] })); c.at = { o: off.id, v: null }; newOffering(c, n.value.trim() || was, list);
       const s = c.offerings.at(-1).s, ds = s.sections.filter((x) => x.kind === 'schedule').flatMap((x) => x.terms.flatMap((t) => t.weeks)).filter((w) => w.kind !== 'off').flatMap((w) => [w.date, w.also]).filter(Boolean).sort();
-      q('#utSum').textContent = `${ds.length} classes, ${monthDay(ds[0])}, ${ds[0].slice(0, 4)} to ${monthDay(ds.at(-1))}, ${ds.at(-1).slice(0, 4)}. ${s.options.newTerm ? `The breaks of ${was} are left out: add this term’s afterwards, under Dates… in the schedule.` : 'Breaks move too: check them against this year’s calendar.'}`;
+      q('#utSum').textContent = `${ds.length} classes, ${fullDate(ds[0])} to ${fullDate(ds.at(-1))}. ${s.options.newTerm ? `The breaks of ${was} are left out: add this term’s afterwards, under Dates… in the schedule.` : 'Breaks move too: check them against this year’s calendar.'}`;
     };
     const draw = () => {
       list = termsToMove(last, n.value.trim()).map((t) => ({ ...t, first: mine.has(t.i) ? mine.get(t.i).first : t.guess, days: mine.get(t.i)?.days || t.days }));
@@ -656,11 +657,14 @@ function drawEditorPane() {
     setOwn: (own) => { (own ? makeOwn : makeShared)(D, cur); S = viewOf(D); remember(); drawAll(); saveSoon(); },
   });
 }
+// The paper it prints on.
+function setPaper(p) { const e = $('#paperCss') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'paperCss' })), t = `@page { size: ${p === 'a4' ? 'A4' : 'letter'}; margin: 0; }`; if (e.textContent !== t) e.textContent = t; }
 async function drawPages() {
   if (!S) { $('#pages').innerHTML = ''; return; }
   await loadFonts(lookOf(S.options).style.fonts, JSON.stringify([S.course, S.offering, S.sections]));   // (measured in the style's own type)
   await document.fonts.ready;
   if (!S) return;
+  useDates(S); setPaper(S.options.paper);
   const top = $('#pagesWrap').scrollTop, was = over;
   drawLook();
   const r = render(printed(S), $('#pages')); room = roomLeft();
@@ -1000,7 +1004,7 @@ async function adopt(s, msg) {
     into = await new Promise((done) => dialog(`<h2 id="dlgH">Another offering of ${esc(code)}?</h2>
       <p>You already have ${esc(code)}. Add “${esc(s.offering.term || 'this syllabus')}” to it as another offering (year or term), or keep it as a course of its own?</p>
       <div class="dlgb"><button class="b" data-x="new">A course of its own</button><button class="b pri" data-x="add">Add to ${esc(code)}</button></div>`, done));
-    if (into === null) return;
+    if (into === null) { useDates(S); return; }
   }
   snap = null; cur = 'header'; welcome = trial = false;
   try {
@@ -1022,13 +1026,13 @@ async function openFile(file) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     let s, kept = false;   // (kept: a file of Syllabus's own, with nothing to review)
     if (/\.(bib|ris)$/i.test(file.name)) return importReadings(file);
-    if (/\.tex$/i.test(file.name)) s = importTex(new TextDecoder().decode(bytes));
+    if (/\.tex$/i.test(file.name)) s = withUsual(importTex(new TextDecoder().decode(bytes), { dates: usual('dates') }));
     else if (/\.json$/i.test(file.name) || bytes[0] === 0x7b) {
       const j = JSON.parse(new TextDecoder().decode(bytes)); kept = true;
       if (Array.isArray(j) || (Array.isArray(j.items) && !j.sections)) return importReadings(file);
       s = j.v === 2 ? viewOf(docFrom(j)) : normalize(j);
       if (j.v === 2) { if (dirty) await saveNow(); D = docFrom(j); S = viewOf(D); snap = null; cur = 'header'; welcome = trial = false; resetUndo(); const r = await box.create(D); where = r.where; savedOk(); drawAll(); toast(`Opened ${file.name}: ${D.offerings.length} offering${D.offerings.length === 1 ? '' : 's'}.`); return; }
-    } else s = await importDocx(bytes);
+    } else s = withUsual(await importDocx(bytes, { dates: usual('dates') }));
     if (!s.course || !s.sections) throw new Error('not a syllabus');
     if (!s.course.institution) s.course.institution = await myUni(); else if (!lib) await myUni();
     const site = uniSite(s.course.institution).site; if (site && !kept) s.offering.site ??= site;
@@ -1049,7 +1053,7 @@ async function openId(id) {
 }
 const pick = () => $('#fileIn').click();
 // ---- the first page: no syllabus yet, or "New syllabus…" ---------------------------------------
-const when = (t) => { const d = new Date(t), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(new Date()) - day(d)) / 86400000); return Number.isNaN(n) ? '' : n < 1 ? 'Edited today' : n < 2 ? 'Edited yesterday' : `Edited ${d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })}`; };
+const when = (t) => { const d = new Date(t), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(new Date()) - day(d)) / 86400000); return Number.isNaN(n) ? '' : n < 1 ? 'Edited today' : n < 2 ? 'Edited yesterday' : `Edited ${(d.getFullYear() === new Date().getFullYear() ? monthDay : fullDate)(iso(d.getFullYear(), d.getMonth(), d.getDate()))}`; };
 async function drawWelcome() {
   const inDrive = box?.kind === 'drive', back = S && welcome;
   $('#empty').innerHTML = `${back ? `<button class="lnk back" data-w1="back">← Back to ${esc(S.course.code || S.course.title || 'your syllabus')}</button>` : ''}<h1 tabindex="-1">Start a syllabus</h1>
@@ -1075,13 +1079,13 @@ $('#empty').addEventListener('submit', async (e) => {
   e.preventDefault();
   const v = (id) => $(id).value.trim(), f = { code: v('#nwCode'), title: v('#nwTitle'), term: v('#nwTerm') || undefined, uni: uniOf(v('#nwUni'))?.name || v('#nwUni') };
   if (f.uni && !lib?.uni) await saveUni({ name: f.uni });
-  if (await adopt(blankSyllabus(f))) $(`#edPane [data-p="${!f.code ? 'course.code' : !f.title ? 'course.title' : 'offering.instructor.name'}"]`)?.focus();
+  if (await adopt(withUsual(blankSyllabus(f)))) $(`#edPane [data-p="${!f.code ? 'course.code' : !f.title ? 'course.title' : 'offering.instructor.name'}"]`)?.focus();
 });
 function leaveWelcome() { welcome = false; drawAll(); $(small.matches ? '#phTop button' : '#openBtn').focus(); }
 async function openWelcome() { if (webOpen) setWeb(false); welcome = true; drawAll(); $('#pagesWrap').scrollTop = 0; $('#empty h1').focus(); }
 async function openExample() {
   if (dirty) await saveNow();
-  D = docFrom(exampleSyllabus()); S = viewOf(D); D.pool = S.pool = exampleSyllabus().pool; snap = null; cur = 'header'; welcome = false; trial = true;
+  D = docFrom(exampleSyllabus()); D.pool = exampleSyllabus().pool; const o = D.offerings[0].s.options; o.paper = usual('paper'); setDateOrder(D, usual('dates')); S = viewOf(D); snap = null; cur = 'header'; welcome = false; trial = true;
   resetUndo(); savedText(''); drawAll();
   if (!memo.get('toured') && !small.matches) { memo.set('toured', true); toast('New here? The tour takes a minute.', 15000, [{ label: 'Take the tour', run: () => startTour({ setView }) }]); }
 }
@@ -1231,11 +1235,22 @@ $('#zoomSeg').addEventListener('click', (e) => { const b = e.target.closest('[da
 $('#undoBtn').addEventListener('click', () => undo());
 $('#uniList').innerHTML = uniOptions();
 $('#layoutSel').addEventListener('change', (e) => { if (snap) return; if (e.target.value) S.options.layout = e.target.value; else delete S.options.layout; changed({ soft: true }); });
+// Paper, and which way round dates are: this syllabus's, and what the next new course starts with.
+function setPrint(k, v) {
+  if (k === 'paper') S.options.paper = v; else { absorb(D, S); setDateOrder(D, v); S = viewOf(D); }
+  memo.set(k, v);
+  if (k === 'paper') changed({ soft: true }); else { remember(); drawAll(); saveSoon(); }
+  if (!$('#stylePop').hidden) drawStyles($('#stylePop'), { S, changed, setPrint });
+}
+// A first guess for a new course, by where the browser is: letter and "Oct 9" in the Americas, else A4 and "9 Oct".
+const awayFrom = () => { try { return !/^(America|US|Canada|Etc)\/|^Pacific\/Honolulu$|^(UTC|GMT)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'); } catch { return false; } };
+const usual = (k) => memo.get(k, null) || (k === 'paper' ? (awayFrom() ? 'a4' : 'letter') : awayFrom() ? 'dmy' : 'mdy');
+const withUsual = (s) => { for (const k of ['paper', 'dates']) s.options[k] ??= usual(k); return s; };
 // The Style panel: open until closed, a click elsewhere, or Escape.
 function setStyles(v, focus) {
   const p = $('#stylePop'); if (v && (!S || snap)) return;
   p.hidden = !v; $('#styleBtn').setAttribute('aria-expanded', String(v));
-  if (v) { drawStyles(p, { S, changed }); p.querySelector('[data-style][aria-pressed="true"]')?.focus({ preventScroll: true }); } else { p.innerHTML = ''; if (focus) $('#styleBtn').focus(); }
+  if (v) { drawStyles(p, { S, changed, setPrint }); p.querySelector('[data-style][aria-pressed="true"]')?.focus({ preventScroll: true }); } else { p.innerHTML = ''; if (focus) $('#styleBtn').focus(); }
 }
 $('#styleBtn').addEventListener('click', () => setStyles($('#stylePop').hidden, true));
 $('#stylePop').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) setStyles(false, true); });

@@ -7,11 +7,11 @@
 //           when tabs or a table row split it), para (lines broken by ⇧↵ share it), bullet }
 // A table's lines carry tb: n, and the first of them tbl: the table itself (table.js), with its merged
 // cells; a caption's line, capt. A picture is a line with no text: { pic: { name, type, bytes, width (% of
-// the text's), wrap, alt, deco } } (import.js makes it a figure). lines.lost: pictures in tables, left out.
+// the text's), wrap, alt, deco } } (import.js makes it a figure). lines.lost: pictures in tables, left out; lines.a4: on A4 (null: neither that nor letter).
 // Footnotes, headers and footers are left out.
 
-import { unzip } from './unzip.js?v=2026-12-23.06';
-import { normTable } from './table.js?v=2026-12-23.06';
+import { unzip } from './unzip.js?v=2026-12-23.07';
+import { normTable } from './table.js?v=2026-12-23.07';
 
 // ---- a small XML reader: enough for Word's own files ----------------------------------
 // -> { name, attrs, kids: [node | string] }
@@ -101,6 +101,7 @@ export async function docxLines(bytes) {
   const sect = (function last(n) { for (const k of [...n.kids].reverse()) if (typeof k !== 'string') { if (k.name === 'w:sectPr') return k; const r = last(k); if (r) return r; } return null; })(body);
   const pg = kid(sect, 'w:pgSz')?.attrs, mar = kid(sect, 'w:pgMar')?.attrs, colsN = +(kid(sect, 'w:cols')?.attrs['w:num'] || 1);
   const textW = (((+pg?.['w:w'] || 12240) - (+mar?.['w:left'] || 1440) - (+mar?.['w:right'] || 1440)) * 635) / Math.max(1, colsN);
+  if (+pg?.['w:w'] && +pg['w:h']) { const w = Math.min(pg['w:w'], pg['w:h']); lines.a4 = Math.abs(w - 11906) < 60 ? true : Math.abs(w - 12240) < 60 ? false : null; }
   const TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', svg: 'image/svg+xml', tif: 'image/tiff', tiff: 'image/tiff', emf: 'image/emf', wmf: 'image/wmf' };
   const deep = (n, name) => { for (const k of n.kids) { if (typeof k === 'string') continue; if (k.name === name) return k; const r = deep(k, name); if (r) return r; } return null; };
   function pictures(n, out = []) {

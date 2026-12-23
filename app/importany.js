@@ -5,11 +5,11 @@
 //   weeksFrom(table), assignmentsFrom(table), scaleFrom(table)   a table as one of those, or null
 //   foundIn(s)               what an import found, for the review after it (main.js)
 
-import { unitText } from './instructions.js?v=2026-12-23.06';
-import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-23.06';
-import { readTyped } from './citation.js?v=2026-12-23.06';
-import { setDates, placed, numDue, nWords } from './shape.js?v=2026-12-23.06';
-import { YORK_SCALE } from './university.js?v=2026-12-23.06';
+import { unitText } from './instructions.js?v=2026-12-23.07';
+import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-23.07';
+import { readTyped } from './citation.js?v=2026-12-23.07';
+import { setDates, placed, numDue, nWords } from './shape.js?v=2026-12-23.07';
+import { YORK_SCALE } from './university.js?v=2026-12-23.07';
 
 // ---- blocks ---------------------------------------------------------------------------------
 const CAP = /^\W*(table|figure|fig\.?)\s*\d+\s*[.:–—-]\s*/i;
@@ -69,11 +69,13 @@ export function scaleFrom(b) {
   return null;
 }
 const WEEK = /^(?:week|wk\.?|class|session|meeting|module|unit|lesson)?\s*#?\s*(\d{1,2})\b[.:)]?\s*/i;
+// What to say when a document's dates could be read either way.
+export const eitherWay = (order) => `Dates like 5/3 were read ${order === 'dmy' ? 'day first (5 March)' : 'month first (May 3)'}. If that’s wrong, change the dates under Style, above the pages, and import it again.`;
 // A date somewhere in a cell: "Week 3 (Sept 23)", "Tues Sept 23", "Sept 23–25" (its first day).
 export function dateIn(text, y, full) {
-  const t = plain(text).replace(/\s+/g, ' ').trim(); if (!t) return [];
-  const tries = [t, t.replace(WEEK, '').replace(/^[(–—:-]+|[)]+$/g, '').trim(), (/\(([^)]*)\)/.exec(t) || [])[1], t.replace(/(\d)\s*[-–—]\s*(?:[A-Z][a-z]+\.?\s*)?\d.*$/, '$1')];
-  const m = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b/i.exec(t); if (m && m.index < 24) tries.push(m[0]);
+  const t = plain(text).replace(/\s+/g, ' ').trim().replace(/\b(\d{1,2})\s*[-–—]\s*\d{1,2}(?=\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/i, '$1'); if (!t) return [];   // ("23–25 Sept")
+  const tries = [t, t.replace(WEEK, '').replace(/^[(–—:-]+|[)]+$/g, '').trim(), (/\(([^)]*)\)/.exec(t) || [])[1], t.replace(/(\d)\s*[-–—]\s*(?:[A-Z][a-z]+\.?\s*)?\d.*$/, '$1'), t.replace(/^(.*?\d{1,2}\s+[A-Za-z]{3,9}\.?)\s*[-–—].*$/, '$1')];
+  const m = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b/i.exec(t) || /\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.exec(t); if (m && m.index < 24) tries.push(m[0]);
   for (const x of tries) if (x) { const d = parseDates(x, y, full); if (d.length) return d.slice(0, 2); }
   return [];
 }
@@ -171,7 +173,7 @@ const MORE = [[LAB('lab(?:oratory)?s?(?: (?:times?|sections?|meets))?'), 'Lab'],
 const CLOCK = /\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\b\.?)?\s*(?:-|–|—|to)\s*\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\b\.?)?/i;
 const POL = /polic|accommodat|integrity|plagiari|late (work|assign|submis)|attendance|accessib|honesty|misconduct|\bAI\b|absence|missed|religious|electronics|laptop|recording|copyright|turnitin|conduct|equity|land acknowledg/i;
 
-export function importAny(lines, { today = new Date(), title: given = '' } = {}) {
+export function importAny(lines, { today = new Date(), title: given = '', dates = '' } = {}) {
   const notes = [], s = { v: 1, dated: new Date(today.getTime() - today.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), course: { code: '', title: '', institution: '' },
     offering: { term: '', startYear: today.getFullYear(), fullYear: false, website: '', instructor: { name: '', email: '', office: '' }, meetings: { time: '', room: '' } }, sections: [{ id: 'header', kind: 'header', title: 'Header' }] };
   const off = s.offering, add = (x) => { x.id = newId(s, x.id || x.kind); s.sections.push(x); return x; };
@@ -320,11 +322,11 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
   }
   if (sched && asg) for (const w of sched.terms.flatMap((t) => t.weeks)) {
     let t = w.note || '';
-    for (const it of asg.groups.flatMap((g) => g.items)) { const n = it.name.replace(/\s*\(.*\)\*?$|\*$/g, '').trim(); if (n && t.startsWith(n)) { const nd = numDue(sched, it); if (nd) { t = t.slice(n.length).replace(/^[\s;]+/, ''); if (nd.rest && t.startsWith(nd.rest)) t = t.slice(nd.rest.length).replace(/^[\s;]+/, ''); continue; } const m = /^\W*(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,? )?[a-z]{3,9}\.? \d{1,2}\b[\s;]*/i.exec(t.slice(n.length)); if (m && dateIn(m[0], y, full).length) { t = t.slice(n.length + m[0].length); if (it.dates?.length === 1) it.seq = true; } } }
+    for (const it of asg.groups.flatMap((g) => g.items)) { const n = it.name.replace(/\s*\(.*\)\*?$|\*$/g, '').trim(); if (n && t.startsWith(n)) { const nd = numDue(sched, it); if (nd) { t = t.slice(n.length).replace(/^[\s;]+/, ''); if (nd.rest && t.startsWith(nd.rest)) t = t.slice(nd.rest.length).replace(/^[\s;]+/, ''); continue; } const m = /^\W*(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,? )?(?:[a-z]{3,9}\.? \d{1,2}|\d{1,2} [a-z]{3,9})\b[\s;]*/i.exec(t.slice(n.length)); if (m && dateIn(m[0], y, full).length) { t = t.slice(n.length + m[0].length); if (it.dates?.length === 1) it.seq = true; } } }
     if (t !== (w.note || '')) { if (t) w.note = t; else delete w.note; }
   }
   if (sched && !sched.noDates) { const n = sched.terms.flatMap((t) => t.weeks).filter((w) => !w.date).length; if (n) notes.push(`${n} week${n === 1 ? ' has' : 's have'} no date the import could read.`); }
-  s.importNotes = notes; s.options = { layout: 'classic' };   // (runs on from page to page: nothing has to fit on page 1)
+  s.importNotes = notes; s.options = { layout: 'classic', ...(dates ? { dates } : {}) };   // (runs on from page to page: nothing has to fit on page 1)
   return normalize(s);
 }
 

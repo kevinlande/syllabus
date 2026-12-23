@@ -5,16 +5,16 @@
 //   revealWeek(sel)                       open the week a selector is about, before focusing in it
 // Which week is open, the assignment picker and the dates panel are kept here between drawings.
 
-import { esc, plain, monthDay, weekday, dateLabel, readDue } from './model.js?v=2026-12-23.06';
-import { KINDS, wordOf, nWords, plural, colsOf, cellOf, isOwn, kindLabel, numsOf, numText, rowDate, rowName, placed, numDue, dueNumText, duesUnder } from './shape.js?v=2026-12-23.06';
-import { meetsOf } from './people.js?v=2026-12-23.06';
-import { daysIn } from './ics.js?v=2026-12-23.06';
-import { colsForm, wireCols } from './cols.js?v=2026-12-23.06';
-import { dueRow, termOfRows, planTerm, applyPlan, moveWeek, closeGap, datesIn, moveDate, stillIn } from './weeks.js?v=2026-12-23.06';
-import { redate } from './course.js?v=2026-12-23.06';
-import { inPoints, unitText, readWeight } from './instructions.js?v=2026-12-23.06';
-import { printForm, wirePrint } from './printas.js?v=2026-12-23.06';
-import { field, select, addBtn, readingRow, popup, GRIP, X, MORE, INS } from './editor.js?v=2026-12-23.06';
+import { esc, plain, monthDay, weekday, dateLabel, readDue } from './model.js?v=2026-12-23.07';
+import { KINDS, wordOf, nWords, plural, colsOf, cellOf, isOwn, kindLabel, numsOf, numText, rowDate, rowName, placed, numDue, dueNumText, duesUnder } from './shape.js?v=2026-12-23.07';
+import { meetsOf } from './people.js?v=2026-12-23.07';
+import { daysIn } from './ics.js?v=2026-12-23.07';
+import { colsForm, wireCols } from './cols.js?v=2026-12-23.07';
+import { dueRow, termOfRows, planTerm, applyPlan, moveWeek, closeGap, datesIn, moveDate, stillIn } from './weeks.js?v=2026-12-23.07';
+import { redate } from './course.js?v=2026-12-23.07';
+import { inPoints, unitText, readWeight } from './instructions.js?v=2026-12-23.07';
+import { printForm, wirePrint } from './printas.js?v=2026-12-23.07';
+import { field, select, addBtn, readingRow, popup, GRIP, X, MORE, INS } from './editor.js?v=2026-12-23.07';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const low = (x) => wordOf(x).toLowerCase(), a = (w) => (/^[aeio]/i.test(w) ? 'an ' : 'a ') + w;

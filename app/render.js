@@ -9,25 +9,26 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, parseIso, readingText, section, dueLabel, mdBlanks, emailsIn } from './model.js?v=2026-12-23.06';
-import { colsOf, offCells, numsOf, numText, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.06';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-23.06';
-import { figureHtml, numbered } from './figure.js?v=2026-12-23.06';
-import { lmsOf } from './university.js?v=2026-12-23.06';
-import { lookOf, COLORS } from './styles.js?v=2026-12-23.06';
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.06';
-import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.06';
+import { md, esc, plain, monthDay, fullDate, useDates, weekday, readingText, section, dueLabel, mdBlanks, emailsIn } from './model.js?v=2026-12-23.07';
+import { colsOf, offCells, numsOf, numText, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.07';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-23.07';
+import { figureHtml, numbered } from './figure.js?v=2026-12-23.07';
+import { lmsOf } from './university.js?v=2026-12-23.07';
+import { lookOf, COLORS } from './styles.js?v=2026-12-23.07';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.07';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.07';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
 export function render(s, host) {
-  host.innerHTML = '';
+  host.innerHTML = ''; useDates(s);
   const pages = [], { style, color, layout } = lookOf(s.options), plainLook = style.id === 'standard';
   let cur = null;
   const newPage = () => {
     const sheet = h('section', 'sheet fr' + (layout ? ' ' + layout : '')), body = h('div', 'sbody'), foot = h('footer', 'sfoot');
     if (!plainLook) sheet.classList.add('st-' + style.id);
     if (!plainLook || color !== style.color) { sheet.classList.add('clrd'); sheet.style.setProperty('--pc', COLORS[color].c); sheet.style.setProperty('--soft', COLORS[color].soft); }
+    if (s.options.paper === 'a4') sheet.classList.add('a4');
     sheet.append(body, foot); host.append(sheet);
     cur = { sheet, body }; pages.push(cur);
     return cur;
@@ -167,9 +168,9 @@ export function render(s, host) {
 
   // footers
   function done(over) {
-  const n = pages.length, d = s.dated ? parseIso(s.dated) : null;
+  const n = pages.length, d = s.dated;
   pages.forEach((p, i) => {
-    p.sheet.querySelector('.sfoot').innerHTML = `<span>${esc([s.course.code, s.offering.term].filter(Boolean).join(' · '))}${d ? ` · syllabus of ${monthDay(s.dated)}, ${d.getFullYear()}` : ''} (subject to change)</span><span>${i + 1} of ${n}</span>`;
+    p.sheet.querySelector('.sfoot').innerHTML = `<span>${esc([s.course.code, s.offering.term].filter(Boolean).join(' · '))}${d ? ` · syllabus of ${fullDate(s.dated)}` : ''} (subject to change)</span><span>${i + 1} of ${n}</span>`;
   });
   return { pages: n, over };
   }

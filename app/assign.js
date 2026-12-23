@@ -4,11 +4,11 @@
 //                                            what the editor's own handlers pass on (true: handled here)
 // A field shows the words as they print; while it's being edited, as they were typed.
 
-import { esc, plain, readDue, dueLabel, looksDated } from './model.js?v=2026-12-23.06';
-import { instructionsFor, placesOf, placeOf, placeName, linkTo, clashes, applyClashes, sumOf, totalOf, round, readWeight, inPoints, unitText, pctOf, typedPoints, toPoints } from './instructions.js?v=2026-12-23.06';
-import { addBtn, field, popup, GRIP, MORE, INS } from './editor.js?v=2026-12-23.06';
-import { dueText } from './schedule.js?v=2026-12-23.06';
-import { placed, wordOf } from './shape.js?v=2026-12-23.06';
+import { esc, plain, readDue, dueLabel, looksDated, egDates } from './model.js?v=2026-12-23.07';
+import { instructionsFor, placesOf, placeOf, placeName, linkTo, clashes, applyClashes, sumOf, totalOf, round, readWeight, inPoints, unitText, pctOf, typedPoints, toPoints } from './instructions.js?v=2026-12-23.07';
+import { addBtn, field, popup, GRIP, MORE, INS } from './editor.js?v=2026-12-23.07';
+import { dueText } from './schedule.js?v=2026-12-23.07';
+import { placed, wordOf } from './shape.js?v=2026-12-23.07';
 
 const ic = (d) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const BOX = '<path d="M3.5 10h17M8 2.8V7M16 2.8V7"/>';
@@ -25,7 +25,7 @@ const blank = () => ({ name: '', due: '', dates: [], weight: '', seq: false, sta
 // The parts of a row that follow from what's typed: drawn again in place.
 const seqHTML = (sch, it, n) => (placed(sch, it) ? `<button type="button" class="ai" data-act="aseq" aria-pressed="${!!it.seq}" aria-label="${esc(n)} in the schedule" title="${it.seq ? 'In the schedule’s Due column. Click to leave it out.' : 'Not in the schedule. Click to show it there.'}">${it.seq ? CALON : CAL}</button>` : '');
 const docHTML = (p, n) => `<button type="button" class="ai ${p ? 'has' : 'soft'}" data-act="adoc" aria-haspopup="menu" aria-label="Instructions for ${esc(n)}: ${p ? esc(plain(p.text)) : 'none'}" title="${p ? `Instructions: ${esc(placeName(p))}` : 'Write or link instructions'}">${p ? DOC : DOCADD}</button>`;
-const sayHTML = (it) => (!it.dates?.length && looksDated(it.due) ? 'Not read as a date: try “Oct 9” or “Nov 25 / Dec 2”.' : '');
+const sayHTML = (it) => (!it.dates?.length && looksDated(it.due) ? egDates('Not read as a date: try “Oct 9” or “Nov 25 / Dec 2”.') : '');
 const gsum = (x, g) => (sumOf(g) ? wt(x, sumOf(g)) : inPoints(x) ? '' : '%');
 const pcOf = (x, o) => (typeof o.weight === 'number' ? pctOf(x, o.weight) : o.items && !o.weight ? pctOf(x, sumOf(o)) : '');
 const askHTML = (x) => (typedPoints(x) ? '<div class="amsg"><div>That looks like points. Count this course in points?</div><button type="button" class="b sm pri" data-act="apts">Count in points</button></div>' : '');
@@ -43,7 +43,7 @@ export function assignForm(s, x) {
     const p = `groups.${gi}.items.${ii}`, n = nameOf(it, ii);
     return `<div class="erow ar ${it.follow ? 'sub2' : it.sub ? 'sub1' : ''} ${it.star ? 'star' : ''} ${placed(sch, it) ? '' : 'wide'}" data-l="groups.${gi}.items" data-i="${ii}"><button type="button" class="grip" data-grip draggable="true" aria-label="Move ${esc(n)} (drag, or ↑ ↓)" title="Drag to move (or focus and press ↑ ↓)">${GRIP}</button>
       <div class="anm">${cell(p, 'name', plain(it.name || ''), 'Assignment', 'Assignment')}${it.star ? '<span class="ast" title="Marked *" aria-hidden="true">*</span><span class="sr">Marked with a star</span>' : ''}</div>
-      <div class="adue">${cell(p, 'due', dueLabel(it), `${n}: due`, sch?.noDates ? `${esc(wordOf(sch))} 3` : 'Oct 9, weekly', '', 'spellcheck="false"')}<button type="button" class="ai acalb" data-act="acal" tabindex="-1" aria-label="Choose ${esc(n)}’s due date in a calendar" title="Choose in a calendar">${CAL}</button><input type="date" data-acal tabindex="-1" aria-hidden="true" value="${esc(it.dates?.[0] || '')}"></div>
+      <div class="adue">${cell(p, 'due', dueLabel(it), `${n}: due`, sch?.noDates ? `${esc(wordOf(sch))} 3` : egDates('Oct 9, weekly'), '', 'spellcheck="false"')}<button type="button" class="ai acalb" data-act="acal" tabindex="-1" aria-label="Choose ${esc(n)}’s due date in a calendar" title="Choose in a calendar">${CAL}</button><input type="date" data-acal tabindex="-1" aria-hidden="true" value="${esc(it.dates?.[0] || '')}"></div>
       <span class="aseq" data-seq>${seqHTML(sch, it, n)}</span>
       ${cell(p, 'weight', wt(x, it.weight), `${n}: ${pts ? 'points' : 'weight'}`, pts ? '' : '%', 'awt', 'spellcheck="false"')}${pc(it)}
       <span data-doc>${docHTML(placeOf(it, places), n)}</span>

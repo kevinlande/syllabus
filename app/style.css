@@ -58,9 +58,10 @@ button, input { font: inherit; color: inherit; }
 body.dropping .pagewrap { box-shadow: inset 0 0 0 3px var(--accent); }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; box-shadow: var(--shadow); font-size: 13.5px; z-index: 40; max-width: 80vw; }
 
-/* ---- the pages (US letter, 96 px to the inch) ---- */
+/* ---- the pages (US letter, 96 px to the inch; or A4, which has 66 px more down the page) ---- */
+.sheet { --more: 0px; } .sheet.a4 { --more: 66px; width: 793.7px; height: 1122px; } #pages:has(> .a4) { width: 793.7px; }
 .sheet { width: 816px; height: 1056px; background: #fff; color: #111; position: relative; padding: 40px 50px 0; box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 6px 24px rgba(0,0,0,.08); flex: none; }
-.sheet .sbody { height: 964px; overflow: visible; }
+.sheet .sbody { height: calc(964px + var(--more)); overflow: visible; }
 .sheet.over .sbody { box-shadow: 0 2px 0 -1px #fff, 0 3px 0 0 var(--warn); }
 .sheet .sfoot { position: absolute; left: 50px; right: 50px; bottom: 22px; display: flex; justify-content: space-between; font-size: 10px; color: #555; border-top: 1px solid #ddd; padding-top: 3px; font-family: "EB Garamond", Garamond, "Hoefler Text", "Iowan Old Style", Georgia, serif; }
 @media (hover: hover) { .sheet .hot:hover { outline: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; } }
@@ -343,7 +344,6 @@ body.snapping .sheet .hot:hover { outline: none; }
 .erow.wk.dropin { box-shadow: 0 0 0 2px var(--accent); }
 
 @media print {
-  @page { size: letter; margin: 0; }
   html, body { height: auto; display: block; background: #fff; }
   .bar, .side, .ptools, .toast, .first, .help, .phonly, .shade, .snapbar, .skip, .edpane, .sbpane, .sbmenu, .needbar, .sheetbg { display: none !important; }
   .sheet .curbar { display: none; }
@@ -780,8 +780,8 @@ body.none .side, body.none #offWrap, body.none #viewSeg, body.none #undoBtn, bod
 .nofig.wait { display: grid; place-items: center; padding: 0; }
 
 /* layouts: compact (the same pages, a little smaller) and classic (one column, larger type) */
-.sheet.compact .sbody { zoom: .92; height: 1048px; }
-.sheet.classic { padding: 56px 74px 0; font-size: 13.6px; line-height: 1.36; } .sheet.classic .sbody { height: 936px; } .sheet.classic .sfoot { left: 74px; right: 74px; }
+.sheet.compact .sbody { zoom: .92; height: calc(1048px + var(--more) / .92); }
+.sheet.classic { padding: 56px 74px 0; font-size: 13.6px; line-height: 1.36; } .sheet.classic .sbody { height: calc(936px + var(--more)); } .sheet.classic .sfoot { left: 74px; right: 74px; }
 .fr.classic h1 { font-size: 21px; } .fr.classic h2 { font-size: 12.4px; margin: 12px 0 5px; } .fr.classic .strip { font-size: 12.6px; margin-bottom: 4px; }
 .fr.classic .pol p { font-size: 13.4px; line-height: 1.34; margin-bottom: 6px; } .fr.classic table.at { font-size: 13px; margin-bottom: 6px; } .fr.classic table.sch { font-size: 12.2px; } .fr.classic table.sch .dc { font-size: 11.6px; }
 .laysel { font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; } .laysel select { font: 12.5px var(--ui); border: 1px solid var(--line2); border-radius: 7px; background: var(--bg); color: inherit; padding: 3px 4px; height: 28px; }
@@ -814,9 +814,9 @@ body.none .side, body.none #offWrap, body.none #viewSeg, body.none #undoBtn, bod
 .stcard:hover { border-color: var(--accent); } .stcard[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .stcard small { color: var(--muted); font-size: 11.5px; } .stcard b { margin-top: 5px; }
 .stpage { display: block; position: relative; overflow: hidden; aspect-ratio: 816 / 700; background: #fff; border: 1px solid var(--line); border-radius: 4px; container-type: inline-size; }
-.stpage .sheet { position: absolute; left: 0; top: 0; box-shadow: none; transform-origin: 0 0; transform: scale(calc(100cqw / 816px)); pointer-events: none; }
+.stpage .sheet { position: absolute; left: 0; top: 0; box-shadow: none; transform-origin: 0 0; transform: scale(calc(100cqw / 816px)); pointer-events: none; } .stpage .sheet.a4 { transform: scale(calc(100cqw / 793.7px)); }
 .stoff { position: absolute; left: -9999px; top: 0; visibility: hidden; }
-.clrs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 6px; font-size: 13px; } .clrs > span { color: var(--muted); margin-right: 2px; }
+.clrs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 6px; font-size: 13px; } .clrs > span { color: var(--muted); margin-right: 2px; } .stpd { gap: 6px 22px; } .stpd > div { display: flex; align-items: center; gap: 8px; } .stpd > div > span { color: var(--muted); }
 .cdot { width: 28px; height: 28px; padding: 3px; border-radius: 50%; border: 2px solid transparent; background: none; cursor: pointer; } .cdot i { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .cdot.own { width: auto; border-radius: 8px; padding: 0 9px; font: 12.5px var(--ui); color: inherit; border: 1px solid var(--line2); } .cdot[aria-pressed="true"] { border-color: var(--accent); } .cdot.own[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--accent); font-weight: 600; }
 .cdot:not(.own)[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--accent); }

@@ -1,5 +1,7 @@
 // Help: a panel at the right, over the pages, so it can be read while working.
 
+import { egDates } from './model.js?v=2026-12-23.07';
+
 const X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const topics = ({ york, linden }) => [
   ['Getting started', ['Fill in the sections on the left. The pages on the right are what prints; click anything on them to edit it. Grey text there is only an example.',
@@ -8,7 +10,7 @@ const topics = ({ york, linden }) => [
     'Everything saves by itself. The arrow in the bar, or <kbd>⌘Z</kbd>, takes back a change.']],
   ['Bringing one in', ['A Word or LaTeX syllabus is split into sections, and a list says what was found. Check it: every syllabus is laid out its own way.',
     'Out of room on page 1? Choose <b>Classic</b> under Layout, above the pages: it runs on from page to page.',
-    '<b>Style</b>, above the pages, changes the type and colour. The website follows it, unless you choose another look there.']],
+    '<b>Style</b>, above the pages, changes the type and colour. The website follows it, unless you choose another look there.', '<b>Style</b> also has the paper, letter or A4, and dates as “Oct 9” or “9 Oct”.']],
   ['The schedule', ['<b>Dates…</b> sets the first class, the days you meet and the breaks, and makes a row for each class.',
     'Click a week to edit it. Moving a week moves what’s in it; the dates stay put.',
     '<b>+ Assignment due</b> puts an assignment under its week.',
@@ -18,7 +20,7 @@ const topics = ({ york, linden }) => [
     'Keep possible readings in the <b>readings sandbox</b>, and drag one onto a week when you choose it.',
     'The schedule’s <b>Settings</b> set how readings print.'], 'schedule'],
   ['Assignments', ['The table has the names, due dates and weights. Each assignment can also have <b>instructions</b>, printed after the schedule.',
-    'Type a date any way you like: “Oct 9”, “Fri Oct 9 at 5pm”.', 'Count in percent or in <b>points</b>: the switch is above the table.'], 'assignments'],
+    egDates('Type a date any way you like: “Oct 9”, “Fri Oct 9 at 5pm”.'), 'Count in percent or in <b>points</b>: the switch is above the table.'], 'assignments'],
   ['Policies', [`The <b>policy library</b> has ${york ? 'York’s policies, ' : 'your university’s policies, once you’ve filled them in, '}the ones in your own syllabi, and some to start from. Click + or drag one in.`,
     '<b>Save to my policies</b> keeps your wording of one for any syllabus.',
     ...(york ? ['York’s wording and links can be changed in the library, if a page has moved.'] : ['Syllabus doesn’t have your university’s policies. For each one, the library helps you find the page and keeps its link and your wording, for all your courses. It reminds you to check them each year.', 'A colleague at the same university can open yours from a file.']),
@@ -35,7 +37,7 @@ const topics = ({ york, linden }) => [
     '<b>Keep a copy as handed out</b> freezes the syllabus as it is, to look back at.']],
 ];
 // What's new, newest first; a few lines, for someone who used it last month.
-const NEWS = ['<b>Your university’s policies</b>: fill them in once in the policy library, for every course, and pass them to a colleague.', 'The whole syllabus for <b>Moodle</b>, part by part, and what has changed since you copied it: beside Website.', 'Schedules <b>without dates</b>, by week, module or unit, with <b>columns of your own</b>: under the schedule’s Settings. Labs, discussions and exams are marked.', 'Courses counted in <b>points</b>, and with <b>several people or meetings</b>: under Assignments, and Course and instructor.', '<b>Use a course again</b> in any term, with the right dates: from the term’s menu.', 'The whole syllabus as a <b>Word document</b>, from Share.', 'A <b>Linden group</b> for a course’s readings, from the readings sandbox.', 'Five more styles, printed and on the website, in six colours: <b>Style</b>, above the pages.', '<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
+const NEWS = ['<b>A4 paper</b>, and dates with the day first (9 Oct): both under Style, above the pages.', '<b>Your university’s policies</b>: fill them in once in the policy library, for every course, and pass them to a colleague.', 'The whole syllabus for <b>Moodle</b>, part by part, and what has changed since you copied it: beside Website.', 'Schedules <b>without dates</b>, by week, module or unit, with <b>columns of your own</b>: under the schedule’s Settings. Labs, discussions and exams are marked.', 'Courses counted in <b>points</b>, and with <b>several people or meetings</b>: under Assignments, and Course and instructor.', '<b>Use a course again</b> in any term, with the right dates: from the term’s menu.', 'The whole syllabus as a <b>Word document</b>, from Share.', 'A <b>Linden group</b> for a course’s readings, from the readings sandbox.', 'Five more styles, printed and on the website, in six colours: <b>Style</b>, above the pages.', '<b>Website</b> has its own button, beside Share.', 'Course websites can have a calendar to subscribe to, the readings as a file for Zotero, free copies and a PDF.',
   'Tables and pictures come in from Word; tables from LaTeX. Captions can be numbered.',
   'Any university: set yours under the course’s name, at the top.', 'Two more layouts: Compact and Classic.', 'Reading lists from Zotero, Mendeley and EndNote.'];
 const KEYS = [['<kbd>⌘P</kbd>', 'Print'], ['<kbd>⌘Z</kbd>', 'Undo'], ['<kbd>Enter</kbd>', 'Next reading, class or assignment'], ['<kbd>↑</kbd> <kbd>↓</kbd>', 'Move a section or row, on its handle'], ['<kbd>Esc</kbd>', 'Close the open week, a menu or this help']];

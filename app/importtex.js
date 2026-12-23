@@ -6,10 +6,10 @@
 //     block of recommended ones, "Coursework" with \section and run-in \paragraph headings.
 // Due-date banners are left out (the page makes them from the assignments).
 
-import { parseDates, normalize, iso } from './model.js?v=2026-12-23.06';
-import { readingOf, YORK_SCALE } from './import.js?v=2026-12-23.06';
-import { normTable } from './table.js?v=2026-12-23.06';
-import { importAny } from './importany.js?v=2026-12-23.06';
+import { parseDates, normalize, iso, dateOrder, useDates } from './model.js?v=2026-12-23.07';
+import { readingOf, YORK_SCALE } from './import.js?v=2026-12-23.07';
+import { normTable } from './table.js?v=2026-12-23.07';
+import { importAny, eitherWay } from './importany.js?v=2026-12-23.07';
 
 // ---- LaTeX text -> Markdown -------------------------------------------------------------------
 const ACC = { "'": '\u0301', '`': '\u0300', '"': '\u0308', '~': '\u0303', '^': '\u0302', '=': '\u0304', '.': '\u0307', u: '\u0306', v: '\u030C', H: '\u030B', c: '\u0327' };
@@ -129,7 +129,14 @@ export function tableOf(src, spec = '') {
 }
 
 // ---- the importer -----------------------------------------------------------------------------
-export function importTex(src, { today = new Date() } = {}) {
+export function importTex(src, { today = new Date(), dates = '' } = {}) {
+  const found = dateOrder(src), order = found.order || dates; useDates({ options: { dates: order } });
+  const s = readTex(src, { today, dates: order }); if (order) s.options.dates = order;
+  if (/a4paper/.test(src)) s.options.paper = 'a4'; else if (/letterpaper/.test(src)) s.options.paper = 'letter';
+  if (found.unsure) s.importNotes.push(eitherWay(order));
+  return s;
+}
+function readTex(src, { today, dates }) {
   const doc = stripComments(src);
   const body = (/\\begin\{document\}([\s\S]*?)\\end\{document\}/.exec(doc) || [, doc])[1];
   const notes = [];
@@ -137,7 +144,7 @@ export function importTex(src, { today = new Date() } = {}) {
     offering: { term: '', startYear: today.getFullYear(), fullYear: true, website: '', instructor: { name: '', email: '', office: '' }, meetings: { time: '', room: '' } },
     sections: [{ id: 'header', kind: 'header', title: 'Header' }] };
   // (laid out some other way: its headings, paragraphs, lists and tables, read as Word's are)
-  if (!/Assignments|\\begin\{framed\}/.test(body) || !/\\paragraph\{Course Description|Tentative Schedule|\\begin\{framed\}/.test(body)) { const r = importAny(texLines(doc, body, notes), { today, title: one((cmd(doc, 'title', (x) => `\u0001${x}\u0002`).match(/\u0001([^\u0002]*)\u0002/) || [, ''])[1]) }); r.importNotes = [...notes, ...(r.importNotes || [])]; return r; }
+  if (!/Assignments|\\begin\{framed\}/.test(body) || !/\\paragraph\{Course Description|Tentative Schedule|\\begin\{framed\}/.test(body)) { const r = importAny(texLines(doc, body, notes), { today, dates, title: one((cmd(doc, 'title', (x) => `\u0001${x}\u0002`).match(/\u0001([^\u0002]*)\u0002/) || [, ''])[1]) }); r.importNotes = [...notes, ...(r.importNotes || [])]; return r; }
   const add = (x) => { x.id ??= x.kind; let n = 1, id = x.id; while (s.sections.some((y) => y.id === id)) id = x.id + ++n; x.id = id; s.sections.push(x); return x; };
 
   // Where the parts are.
@@ -373,7 +380,7 @@ export function importTex(src, { today = new Date() } = {}) {
     if (pics) notes.push(`${pics === 1 ? 'A picture is' : pics + ' pictures are'} in ${pics === 1 ? 'a file' : 'files'} beside the .tex: add ${pics === 1 ? 'it' : 'them'} with the image button.`);
     if (!scaleDone && /standard grading/i.test(src)) notes.push('No grading scale table found.');
   }
-  s.importNotes = notes;
+  s.importNotes = notes; if (dates) s.options = { ...s.options, dates };
   return normalize(s);
 }
 

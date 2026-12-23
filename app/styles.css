@@ -5,7 +5,7 @@
 .sheet { --px: 50px; --py: 40px; } .sheet.compact { --px: calc(50px / .92); --py: calc(40px / .92); }
 
 /* Quarto: a page from a well-made book */
-.st-quarto.sheet.fr { font: 13.2px/1.37 "Newsreader", Georgia, serif; padding: 54px 86px 0; } .st-quarto.sheet .sbody { height: 938px; } .st-quarto.sheet .sfoot { left: 86px; right: 86px; bottom: 28px; border: 0; justify-content: center; gap: 1.2em; font: italic 11px "Newsreader", serif; }
+.st-quarto.sheet.fr { font: 13.2px/1.37 "Newsreader", Georgia, serif; padding: 54px 86px 0; } .st-quarto.sheet .sbody { height: calc(938px + var(--more)); } .st-quarto.sheet .sfoot { left: 86px; right: 86px; bottom: 28px; border: 0; justify-content: center; gap: 1.2em; font: italic 11px "Newsreader", serif; }
 .st-quarto .top { display: block; text-align: center; border: 0; padding: 0 0 8px; } .st-quarto.fr.fr h1 { font-size: 27px; font-weight: 500; line-height: 1.15; color: #111; letter-spacing: -.005em; } .st-quarto.fr .top .term { display: block; font-style: italic; font-size: 14.5px; margin-top: 5px; color: #444; white-space: normal; }
 .st-quarto.fr .strip { border: 0; border-top: 1px solid #111; border-bottom: 1px solid #111; font-size: 12.4px; margin: 6px 0 14px; } .st-quarto.fr .strip > div { border: 0; padding: 7px 10px; text-align: center; } .st-quarto.fr .k { font-weight: 400; font-style: italic; text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--pc); }
 .st-quarto.fr h2 { display: block; text-align: center; border: 0; text-transform: none; letter-spacing: 0; font-size: 16.5px; font-weight: 500; font-style: italic; margin: 12px 0 5px; } .st-quarto.fr h2 small { display: block; text-align: center; font-size: 11.6px; }
@@ -38,7 +38,7 @@
 .st-sidebar.fr table.sch { font-size: 11.4px; line-height: 1.22; } .st-sidebar.fr table.sch th { text-transform: none; letter-spacing: 0; font-size: 11.6px; border-bottom: 1.5px solid var(--pc); } .st-sidebar.fr table.sch td { padding: 1.6px 6px 2px; } .st-sidebar.fr table.sch td.wn, .st-sidebar.fr table.sch td.dt { background: var(--soft); border-bottom-color: #fff; } .st-sidebar.fr table.sch tr.tmr td { text-transform: none; letter-spacing: 0; font: 600 15px "Newsreader", serif; border: 0; padding-top: 10px; }
 
 /* Large print: one column, nothing small, nothing carried by colour alone */
-.st-large.sheet.fr { font: 18px/1.45 "Atkinson Hyperlegible", Verdana, sans-serif; color: #000; padding: 54px 62px 0; } .st-large.sheet .sbody { height: 930px; } .st-large.sheet .sfoot { left: 62px; right: 62px; font: 13px "Atkinson Hyperlegible", sans-serif; color: #000; border-top: 1px solid #000; }
+.st-large.sheet.fr { font: 18px/1.45 "Atkinson Hyperlegible", Verdana, sans-serif; color: #000; padding: 54px 62px 0; } .st-large.sheet .sbody { height: calc(930px + var(--more)); } .st-large.sheet .sfoot { left: 62px; right: 62px; font: 13px "Atkinson Hyperlegible", sans-serif; color: #000; border-top: 1px solid #000; }
 .st-large.fr p, .st-large.fr .pol p { text-align: left; hyphens: manual; font-size: 18px; line-height: 1.45; margin-bottom: 11px; } .st-large.fr .top { display: block; border: 0; } .st-large.fr.fr h1 { font-size: 31px; line-height: 1.15; color: #000; } .st-large.fr .top .term { display: block; font-size: 19px; margin-top: 4px; white-space: normal; }
 .st-large.fr .strip { display: block; font-size: 18px; line-height: 1.4; border: 0; border-top: 3px solid var(--pc); padding-top: 6px; margin-bottom: 8px; } .st-large.fr .strip > div { border: 0; padding: 4px 0; } .st-large.fr .k { font-size: 18px; text-transform: none; letter-spacing: 0; }
 .st-large.fr h2 { display: block; text-transform: none; letter-spacing: 0; font-size: 24px; line-height: 1.2; border: 0; margin: 20px 0 8px; } .st-large.fr h2 small { display: block; text-align: left; font-size: 17px; font-style: normal; color: #000; margin-top: 4px; } .st-large.fr .dh2 { font-size: 21px; } .st-large.fr .dh3, .st-large.fr .dh3c, .st-large.fr .dh4 { font-size: 18px; letter-spacing: 0; text-align: left; }
@@ -48,7 +48,7 @@
 /* the band goes to the top of the page when the title comes first */
 .st-masthead :is(.front, .sbody) > .hot:first-child .top { margin-top: calc(-1 * var(--py)); padding-top: calc(var(--py) - 10px); }
 /* one column (Layout › Classic): the same pages, larger */
-:is(.st-timetable, .st-masthead).sheet.classic { --px: calc(74px / 1.14); --py: calc(56px / 1.14); } :is(.st-timetable, .st-masthead).classic .sbody { zoom: 1.14; height: 821px; }
+:is(.st-timetable, .st-masthead).sheet.classic { --px: calc(74px / 1.14); --py: calc(56px / 1.14); } :is(.st-timetable, .st-masthead).classic .sbody { zoom: 1.14; height: calc(821px + var(--more) / 1.14); }
 :is(.st-timetable, .st-masthead).fr.classic h2 { margin: 12px 0 5px; }
 :is(.st-timetable, .st-masthead).fr.classic h2, :is(.st-timetable, .st-masthead).fr.classic h2 small { display: block; text-align: left; }
 .st-quarto.fr table.at td.in, .st-timetable.fr table.at td.in { padding-left: 13px; } .st-quarto.fr table.at td.in2, .st-timetable.fr table.at td.in2 { padding-left: 24px; } .st-sidebar.fr table.at td.in2 { padding-left: 14px; } .st-large.fr table.at td.in { padding-left: 18px; } .st-large.fr table.at td.in2 { padding-left: 36px; }

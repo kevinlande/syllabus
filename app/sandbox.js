@@ -6,12 +6,12 @@
 //   drawSandbox(host, ctx)   ctx = { S, sched (the schedule section), changed(o), toast(msg),
 //                                    importList(file), linden: { on (there may be one), count(), load(), search(q), match(r) } }
 
-import { esc, plain, readingOfEntry } from './model.js?v=2026-12-23.06';
-import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-23.06';
-import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-23.06';
-import { addToLinden, canAdd } from './addlinden.js?v=2026-12-23.06';
-import { rid } from './course.js?v=2026-12-23.06';
-import { numsOf, wordOf, titleOf } from './shape.js?v=2026-12-23.06';
+import { monthDay, esc, plain, readingOfEntry } from './model.js?v=2026-12-23.07';
+import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-23.07';
+import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-23.07';
+import { addToLinden, canAdd } from './addlinden.js?v=2026-12-23.07';
+import { rid } from './course.js?v=2026-12-23.07';
+import { numsOf, wordOf, titleOf } from './shape.js?v=2026-12-23.07';
 
 let filter = 'unused', query = '', openNote = null, poolDrag = null, ctxNow = null, lindenMsg = '';
 const lindenHere = () => !!ctxNow?.linden.count();
@@ -23,7 +23,7 @@ function placed(sched) {
   (sched?.terms || []).forEach((t, ti) => { t.weeks.forEach((w, wi) => { const n = nums[ti][wi].num; (w.readings || []).forEach((r, i) => out.push({ r, l: `terms.${ti}.weeks.${wi}.readings`, i, ti, wi, n, w, t })); }); });
   return out;
 }
-const weekName = (w, n) => `${wordOf(ctxNow?.sched)} ${n}${w.date ? ' · ' + new Date(w.date + 'T12:00:00Z').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : ''}`;
+const weekName = (w, n) => `${wordOf(ctxNow?.sched)} ${n}${w.date ? ' · ' + monthDay(w.date) : ''}`;
 const label = (r) => readingLine({ ...r, rec: false }) || 'reading';
 
 function card(r, where, wk) {
