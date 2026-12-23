@@ -5,11 +5,11 @@
 //   weeksFrom(table), assignmentsFrom(table), scaleFrom(table)   a table as one of those, or null
 //   foundIn(s)               what an import found, for the review after it (main.js)
 
-import { unitText } from './instructions.js?v=2026-12-22.10';
-import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.10';
-import { readTyped } from './citation.js?v=2026-12-22.10';
-import { setDates, placed, numDue, nWords } from './shape.js?v=2026-12-22.10';
-import { YORK_SCALE } from './university.js?v=2026-12-22.10';
+import { unitText } from './instructions.js?v=2026-12-23.01';
+import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-23.01';
+import { readTyped } from './citation.js?v=2026-12-23.01';
+import { setDates, placed, numDue, nWords } from './shape.js?v=2026-12-23.01';
+import { YORK_SCALE } from './university.js?v=2026-12-23.01';
 
 // ---- blocks ---------------------------------------------------------------------------------
 const CAP = /^\W*(table|figure|fig\.?)\s*\d+\s*[.:–—-]\s*/i;
