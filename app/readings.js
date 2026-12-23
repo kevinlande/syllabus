@@ -7,11 +7,11 @@
 //   readingBody(r, p, i)  the field and what's under it, for editor.js's row
 //   wireReadings(…)       -> what the editor's handlers pass on
 
-import { esc, plain, monthDay, readingText, readingOfEntry } from './model.js?v=2026-12-23.04';
-import { readTyped, readCitation, onlyDoi, doiOf } from './citation.js?v=2026-12-23.04';
-import { lindenCount, searchLinden, matchEntry, entryOf, needLinden } from './linden.js?v=2026-12-23.04';
-import { byDoi, findOnline } from './lookup.js?v=2026-12-23.04';
-import { getAt, setAt, noteHTML, lindenLink, ICON, MORE } from './editor.js?v=2026-12-23.04';
+import { esc, plain, monthDay, readingText, readingOfEntry } from './model.js?v=2026-12-23.05';
+import { readTyped, readCitation, onlyDoi, doiOf } from './citation.js?v=2026-12-23.05';
+import { lindenCount, searchLinden, matchEntry, entryOf, needLinden } from './linden.js?v=2026-12-23.05';
+import { byDoi, findOnline } from './lookup.js?v=2026-12-23.05';
+import { getAt, setAt, noteHTML, lindenLink, ICON, MORE } from './editor.js?v=2026-12-23.05';
 
 export const readingLine = (r) => (r.rec ? '[Rec] ' : '') + readingText(r).replace(/\*/g, '');
 const lineOf = (r) => readingLine({ ...r, rec: false });

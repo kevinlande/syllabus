@@ -4,19 +4,19 @@
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, ready() (its images are here), record(f) (a change that isn't an undo step), onStatus }
 // publishNow(S, ctx, token, say) publishes without the panel, for "Update it by itself" (main.js).
 
-import { esc, plain } from './model.js?v=2026-12-23.04';
-import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-23.04';
-import { readTimes, sayTimes } from './ics.js?v=2026-12-23.04';
-import { meetsOf } from './people.js?v=2026-12-23.04';
-import { freeCopies } from './lookup.js?v=2026-12-23.04';
-import { uniOf } from './university.js?v=2026-12-23.04';
-import { zip } from './zip.js?v=2026-12-23.04';
-import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-23.04';
-import { colorButtons } from './stylepick.js?v=2026-12-23.04';
-import { withFonts } from './fonts.js?v=2026-12-23.04';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-23.04';
-import { store as memo } from './google.js?v=2026-12-23.04';
-import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-23.04';
+import { esc, plain } from './model.js?v=2026-12-23.05';
+import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-23.05';
+import { readTimes, sayTimes } from './ics.js?v=2026-12-23.05';
+import { meetsOf } from './people.js?v=2026-12-23.05';
+import { freeCopies } from './lookup.js?v=2026-12-23.05';
+import { uniOf } from './university.js?v=2026-12-23.05';
+import { zip } from './zip.js?v=2026-12-23.05';
+import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-23.05';
+import { colorButtons } from './stylepick.js?v=2026-12-23.05';
+import { withFonts } from './fonts.js?v=2026-12-23.05';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-23.05';
+import { store as memo } from './google.js?v=2026-12-23.05';
+import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-23.05';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)
@@ -104,7 +104,7 @@ export function drawWebsite(host, ctx) {
       ${chk('links.oa', 'Free copy', o.links.oa, 'A legal open copy, where there is one')}
       <div id="wFree"></div>
       ${chk('links.file', 'All the readings as a file', o.links.file, 'For Zotero, Mendeley, EndNote (.ris) and BibTeX (.bib)')}
-      <p class="whint">A link of your own to one reading, to your course’s eClass or Canvas page, or a shared Drive file, for example, goes in its Details in the schedule.</p>
+      <p class="whint">A link of your own to one reading, to your course’s Moodle or Canvas page, or a shared Drive file, for example, goes in its Details in the schedule.</p>
       <p class="wnever">Never on the website: hidden sections and readings, your notes on readings, the readings sandbox and other versions. No PDFs of readings are uploaded.</p>
     </fieldset>
     <fieldset class="wgrp"><legend>The syllabus as a PDF</legend>

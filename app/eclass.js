@@ -1,21 +1,20 @@
-// The whole syllabus for eClass (or another Moodle): its parts, each copied and pasted in on its own,
+// The whole syllabus for Moodle (York calls its own eClass): its parts, each copied and pasted in on its own,
 // what was copied, and what has changed since. The panel is eclasspanel.js.
 //
 // Kept with the offering, S.offering.eclass = { mode ('pages'|'weeks'|'one'), as ('text'|'code'),
 //   copied: { partId: { h (a hash of its HTML), rows (its text, to say what changed), name, set, on (iso) } } }
 // Syllabus knows what was copied, not what's in eClass. No browser needed here: tested in test/run.mjs.
 
-import { md, esc, plain, weekday, monthDay, parseIso, iso, readingText, dueLabel, printed, emailsIn, todayIso } from './model.js?v=2026-12-23.04';
-import { moodleHtml, inline, TABLE } from './moodle.js?v=2026-12-23.04';
-import { colsOf, offCells, numsOf, numText, rowDate, titleOf, cellOf, readsOf, hasCol, duesUnder, dueWhen, wordOf, plural } from './shape.js?v=2026-12-23.04';
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.04';
-import { inPoints, weightText, groupText, totalOf, unitText, placesOf, placeOf } from './instructions.js?v=2026-12-23.04';
-import { atYork } from './policylib.js?v=2026-12-23.04';
-import { lmsOf } from './university.js?v=2026-12-23.04';
+import { md, esc, plain, weekday, monthDay, parseIso, iso, readingText, dueLabel, printed, emailsIn, todayIso } from './model.js?v=2026-12-23.05';
+import { moodleHtml, inline, TABLE } from './moodle.js?v=2026-12-23.05';
+import { colsOf, offCells, numsOf, numText, rowDate, titleOf, cellOf, readsOf, hasCol, duesUnder, dueWhen, wordOf, plural } from './shape.js?v=2026-12-23.05';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.05';
+import { inPoints, weightText, groupText, totalOf, unitText, placesOf, placeOf } from './instructions.js?v=2026-12-23.05';
+import { lmsOf } from './university.js?v=2026-12-23.05';
 
-// What the course's own site is called: "eClass" at York, or what its address says; else "Moodle".
-export const lmsName = (S) => (atYork(S) ? 'eClass' : lmsOf(S.offering.website)) || 'Moodle';
-export const isMoodle = (S) => /^(eClass|Moodle)$/.test(lmsName(S));
+// What the panel calls the course's own site: "Moodle" (eClass too: Kevin, 2026-12-23), unless its address says Canvas, say.
+export const lmsName = (S) => lmsOf(S.offering.website).replace('eClass', '') || 'Moodle';
+export const isMoodle = (S) => lmsName(S) === 'Moodle';
 
 export function eclassOptions(S) {
   const o = (S.offering.eclass ??= {});

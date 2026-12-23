@@ -1,11 +1,11 @@
-// The eClass panel: the syllabus's parts to copy, one by one, beside how they'll look (eclass.js).
+// The Moodle panel: the syllabus's parts to copy, one by one, beside how they'll look (eclass.js).
 //
 // drawEclass(host, ctx); ctx = { S, toast, close, record(f) (a change that isn't an undo step), ready() (its images
 // are here), missing (images still on their way), go(section id) }
 
-import { esc, monthDay, todayIso } from './model.js?v=2026-12-23.04';
-import { eclassOptions, partsOf, partWords, stateOf, changesIn, markNew, markCopied, markSet, goneParts, rowsIn, lmsName, isMoodle } from './eclass.js?v=2026-12-23.04';
-import { putHtml, putCode } from './moodle.js?v=2026-12-23.04';
+import { esc, monthDay, todayIso } from './model.js?v=2026-12-23.05';
+import { eclassOptions, partsOf, partWords, stateOf, changesIn, markNew, markCopied, markSet, goneParts, rowsIn, lmsName, isMoodle } from './eclass.js?v=2026-12-23.05';
+import { putHtml, putCode } from './moodle.js?v=2026-12-23.05';
 
 let cur = 'front', did = null, mark = true, whose = null;   // (the part shown, and the one just copied: kept while the panel is redrawn)
 // Of several due dates and weights, only the ones that changed.

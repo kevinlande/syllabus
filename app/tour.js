@@ -8,7 +8,7 @@ const STEPS = [
   ['#left', 'What’s left', 'What’s missing or worth a look. Click an item to go to it.'],
   ['#offBtn', 'Use it again', 'Starts the syllabus for next year, or any other term, from this one, with the dates moved. The old one stays.'],
   ['#webBtn', 'Website', 'Makes a course website from the syllabus. You see it here first; nothing is public until you publish it.'],
-  ['#ecBtn', 'eClass or Moodle', 'Copies the syllabus into your course, part by part, and tells you when something you copied has changed.'],
+  ['#ecBtn', 'Moodle', 'Copies the syllabus into your course, part by part, and tells you when something you copied has changed.'],
   ['#shareBtn', 'Share', 'Print or save a PDF or a Word document, or one assignment on its own.'],
 ];
 const seen = (e) => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';

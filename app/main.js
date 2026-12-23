@@ -3,45 +3,45 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-23.04';
-import { render } from './render.js?v=2026-12-23.04';
-import { LAYOUTS, lookOf } from './styles.js?v=2026-12-23.04';
-import { loadFonts } from './fonts.js?v=2026-12-23.04';
-import { drawStyles } from './stylepick.js?v=2026-12-23.04';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-23.04';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-23.04';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-23.04';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-23.04';
-import { openWho } from './whoform.js?v=2026-12-23.04';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-23.04';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-23.04';
-import { exampleSyllabus } from './example.js?v=2026-12-23.04';
-import { drawHelp } from './help.js?v=2026-12-23.04';
-import { startTour } from './tour.js?v=2026-12-23.04';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-23.04';
-import { lmsName, eclassBehind } from './eclass.js?v=2026-12-23.04';
-import { drawEclass } from './eclasspanel.js?v=2026-12-23.04';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-23.04';
-import { readList } from './readingfile.js?v=2026-12-23.04';
-import { importTex } from './importtex.js?v=2026-12-23.04';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-23.04';
-import { makeAuth, makeDrive, SAYS_LINDEN, store as memo } from './google.js?v=2026-12-23.04';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-23.04';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-23.04';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-23.04';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-23.04';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-23.04';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-23.04';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-23.04';
-import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-23.04';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-23.04';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-23.04';
-import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-23.04';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-23.04';
-import { zip } from './zip.js?v=2026-12-23.04';
-import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-23.04';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-23.04';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-23.04';
+import { importDocx } from './import.js?v=2026-12-23.05';
+import { render } from './render.js?v=2026-12-23.05';
+import { LAYOUTS, lookOf } from './styles.js?v=2026-12-23.05';
+import { loadFonts } from './fonts.js?v=2026-12-23.05';
+import { drawStyles } from './stylepick.js?v=2026-12-23.05';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-23.05';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-23.05';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-23.05';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-23.05';
+import { openWho } from './whoform.js?v=2026-12-23.05';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-23.05';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-23.05';
+import { exampleSyllabus } from './example.js?v=2026-12-23.05';
+import { drawHelp } from './help.js?v=2026-12-23.05';
+import { startTour } from './tour.js?v=2026-12-23.05';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-23.05';
+import { lmsName, eclassBehind } from './eclass.js?v=2026-12-23.05';
+import { drawEclass } from './eclasspanel.js?v=2026-12-23.05';
+import { uniOf, fixUni, scaleRows } from './university.js?v=2026-12-23.05';
+import { readList } from './readingfile.js?v=2026-12-23.05';
+import { importTex } from './importtex.js?v=2026-12-23.05';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-23.05';
+import { makeAuth, makeDrive, SAYS_LINDEN, store as memo } from './google.js?v=2026-12-23.05';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-23.05';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-23.05';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-23.05';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-23.05';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-23.05';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-23.05';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-23.05';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-23.05';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-23.05';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-23.05';
+import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-23.05';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-23.05';
+import { zip } from './zip.js?v=2026-12-23.05';
+import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-23.05';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-23.05';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-23.05';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -129,7 +129,7 @@ function focusIn(sel, caret) {
 }
 
 // ---- the website panel (in place of the editor and the pages) ---------------------------------
-let webOpen = false;   // or 'web' (the Website panel), or 'ec' (the eClass one, eclasspanel.js)
+let webOpen = false;   // or 'web' (the Website panel), or 'ec' (the Moodle one, eclasspanel.js)
 function drawWebPane() {
   const show = !!(S && webOpen);
   document.body.classList.toggle('web', show);
@@ -144,7 +144,7 @@ function drawWebPane() {
     lindenTried = true; lindenLoad().then(() => { if (webOpen) drawWebPane(); }).catch(() => { /* the readings print as typed */ });
   }
 }
-// For the eClass panel. What was copied isn't an undo step, like what was published.
+// For the Moodle panel. What was copied isn't an undo step, like what was published.
 function ecCtx() {
   return { S, toast, close: () => setWeb(false), ready: imagesReady, missing: () => missingIn(S).length > 0,
     go: (id) => { setWeb(false); if (view === 'page') setView('both'); choose(id); },
@@ -192,7 +192,7 @@ function webDot() {
     webBehind = !!(S && !snap && !trial && !part && websiteBehind(S, (k) => entryOf(k)));
     const b = $('#webBtn'), t = webBehind ? 'The website has changes not yet published' : S?.offering.site?.gh?.published && !snap && !trial ? 'The course website' : 'Make a course website from this syllabus';
     b.classList.toggle('dotted', webBehind); b.title = t; b.setAttribute('aria-label', webBehind ? 'Website: changes not yet published' : 'Website');
-    const c = $('#ecBtn'), nm = S ? lmsName(S) : 'eClass', old = !!(S && !snap && !trial && !missingIn(S).length && eclassBehind(S));
+    const c = $('#ecBtn'), nm = S ? lmsName(S) : 'Moodle', old = !!(S && !snap && !trial && !missingIn(S).length && eclassBehind(S));
     $('#ecName').textContent = nm; c.classList.toggle('dotted', old); c.title = old ? `Something you copied into ${nm} has changed` : `Copy the syllabus into ${nm}, part by part`; c.setAttribute('aria-label', old ? `${nm}: something you copied has changed` : nm);
   }, 800);
 }
@@ -456,8 +456,6 @@ const AS = [
   ['pdf', 'PDF', 'By way of the print window'],
   ['html', 'Web page (.html)', 'For any other course site'],
 ];
-// ("Moodle (eClass)" at York, or where the course's website is on it)
-const moodleName = () => (atYork(S) || lmsOf(S.offering.website) === 'eClass' ? 'Moodle (eClass)' : 'Moodle');
 async function shareAssignment(x, as) {
   try { await imagesReady(); } catch (e) { toast(e.message, 9000); return; }
   if (as === 'moodle') toast(await copyForMoodle(x)
@@ -485,7 +483,7 @@ function askAssignment(as, id = cur) {
   const on = l.find((x) => x.id === id) || l[0], ways = AS.filter(([k]) => k !== 'bare' || l.some(hasImages));
   dialog(`<h2 id="dlgH">Share an assignment</h2>
     <label class="fld"><span>Assignment</span><select id="shWhich">${l.map((x) => `<option value="${esc(x.id)}" ${x === on ? 'selected' : ''}>${esc(plain(x.title) || 'Untitled')}</option>`).join('')}</select></label>
-    <fieldset class="ways1"><legend>As</legend>${ways.map(([k, t, sub]) => `<label class="wchk"><input type="radio" name="shAs" value="${k}" ${k === as ? 'checked' : ''}><span>${t.replace(/^Copy for Moodle$/, 'Copy for ' + moodleName())}<small>${sub}</small></span></label>`).join('')}</fieldset>
+    <fieldset class="ways1"><legend>As</legend>${ways.map(([k, t, sub]) => `<label class="wchk"><input type="radio" name="shAs" value="${k}" ${k === as ? 'checked' : ''}><span>${t}<small>${sub}</small></span></label>`).join('')}</fieldset>
     <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b pri" data-x="yes">Share</button></div>`, (r) => {
     if (r === 'yes') shareAssignment(l.find((x) => x.id === $('#shWhich').value), $('#sheet [name="shAs"]:checked').value);
   });
@@ -495,7 +493,7 @@ $('#shareBtn').addEventListener('click', () => {
   const n = snap ? 0 : listed().filter((y) => !y.ask).length;
   menu($('#shareBtn'), $('#shareMenu'), [...(n ? [{ k: 'left', label: `${n} thing${n === 1 ? '' : 's'} left to fill in`, sub: 'Show them' }, '-'] : []),
     { head: 'The whole syllabus' }, { k: 'print', label: 'Print or save as PDF', sub: /Mac/.test(navigator.platform) ? '⌘P' : 'Ctrl-P' }, { k: 'word', label: 'Word document (.docx)', sub: lookOf(S.options).layout === 'classic' ? 'One column, to edit' : 'Two columns, to edit' },
-    ...(snap ? [] : [{ k: 'ec', label: `Copy into ${LMS}…`, sub: 'Part by part' }]), '-', { head: 'One assignment' }, { k: 'as:moodle', label: `Copy for ${moodleName()}…` }, { k: 'as:pdf', label: 'PDF…' }, { k: 'as:html', label: 'Web page (.html)…' },
+    ...(snap ? [] : [{ k: 'ec', label: `Copy into ${LMS}…`, sub: 'Part by part' }]), '-', { head: 'One assignment' }, { k: 'as:moodle', label: 'Copy for Moodle…' }, { k: 'as:pdf', label: 'PDF…' }, { k: 'as:html', label: 'Web page (.html)…' },
     ...(snap ? [] : ['-', { k: 'json', label: 'Download the course file', sub: 'Every year of it, to back up or give a colleague' }])],
   (k) => {
     if (k === 'left') { leftOpen = true; memo.set('leftOpen', true); drawLeft(); ($('#left [data-left]') || $('#left button')).focus(); }

@@ -4,11 +4,11 @@
 //                                            what the editor's own handlers pass on (true: handled here)
 // A field shows the words as they print; while it's being edited, as they were typed.
 
-import { esc, plain, readDue, dueLabel, looksDated } from './model.js?v=2026-12-23.04';
-import { instructionsFor, placesOf, placeOf, placeName, linkTo, clashes, applyClashes, sumOf, totalOf, round, readWeight, inPoints, unitText, pctOf, typedPoints, toPoints } from './instructions.js?v=2026-12-23.04';
-import { addBtn, field, popup, GRIP, MORE, INS } from './editor.js?v=2026-12-23.04';
-import { dueText } from './schedule.js?v=2026-12-23.04';
-import { placed, wordOf } from './shape.js?v=2026-12-23.04';
+import { esc, plain, readDue, dueLabel, looksDated } from './model.js?v=2026-12-23.05';
+import { instructionsFor, placesOf, placeOf, placeName, linkTo, clashes, applyClashes, sumOf, totalOf, round, readWeight, inPoints, unitText, pctOf, typedPoints, toPoints } from './instructions.js?v=2026-12-23.05';
+import { addBtn, field, popup, GRIP, MORE, INS } from './editor.js?v=2026-12-23.05';
+import { dueText } from './schedule.js?v=2026-12-23.05';
+import { placed, wordOf } from './shape.js?v=2026-12-23.05';
 
 const ic = (d) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const BOX = '<path d="M3.5 10h17M8 2.8V7M16 2.8V7"/>';
@@ -50,7 +50,7 @@ export function assignForm(s, x) {
       <button type="button" class="more" data-act="more" data-what="assignment" aria-haspopup="menu" aria-label="More for ${esc(n)}: star, indent, duplicate, move, delete" title="Star, indent, duplicate, move, delete">${MORE}</button>
       <div class="asay" data-say role="status">${sayHTML(it)}</div>${INS('assignment')}</div>`;
   };
-  return `<div class="wset" ${settings ? '' : 'hidden'} id="asgSet">${field('Section title', '__title', x.title, { wide: true })}${field('Note beside the heading', 'note', x.note, { wide: true, ph: 'e.g. * = submitted on eClass' })}</div>
+  return `<div class="wset" ${settings ? '' : 'hidden'} id="asgSet">${field('Section title', '__title', x.title, { wide: true })}${field('Note beside the heading', 'note', x.note, { wide: true, ph: 'e.g. * = submitted on Moodle' })}</div>
     <div class="aunit"><span id="aUnitL">Counted in</span><div class="seg" role="group" aria-labelledby="aUnitL">${seg('aunit', !pts, '', 'Percent')}${seg('aunit', pts, 'pts', 'Points')}</div>${pts ? `<span id="aShowL">Print</span><div class="seg" role="group" aria-labelledby="aShowL">${seg('ashow', !x.showPct, '', 'Points')}${seg('ashow', !!x.showPct, '1', 'Points and %')}</div>` : ''}</div>
     <div data-ask role="status">${askHTML(x)}</div>
     <div class="acols${pts ? ' pts' : ''}" aria-hidden="true"><span></span><span>Assignment</span><span>Due</span><span></span><span>${pts ? 'Points' : 'Weight'}</span>${pts ? '<span>%</span>' : ''}</div>
