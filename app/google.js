@@ -4,6 +4,8 @@
 // Copied from Vita (vita/app/google.js). Each syllabus is an ordinary .json file in a folder of
 // yours (a "Syllabi" folder Syllabus makes), marked appProperties syllabus=file.
 
+// Google names the project asking, which is Linden's (config.js): said wherever one signs in for the first time.
+export const SAYS_LINDEN = 'Google will say “Linden”: Syllabus shares its sign-in.';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE = 'https://www.googleapis.com/drive/v3/';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/';
@@ -70,7 +72,7 @@ export function makeAuth({ clientId, onNeed }) {
     if (valid()) return Promise.resolve(token.value);
     return new Promise((resolve) => {
       waiters.push(resolve);
-      onNeed(email ? 'Tap anywhere to reconnect to Google' : 'Sign in with Google to keep your syllabi in Drive');
+      onNeed(email ? 'Tap anywhere to reconnect to Google' : 'Sign in with Google to keep your syllabi in Drive. ' + SAYS_LINDEN);
     });
   }
   // (On the sign-in page only its buttons sign in: [data-quiet] marks a part a tap mustn't.)

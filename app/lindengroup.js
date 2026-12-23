@@ -6,9 +6,9 @@
 //   groupUrl(name, keys)
 //   groupHtml(name, plan, rows)
 
-import { esc } from './model.js?v=2026-12-23.02';
-import { LINDEN } from './editor.js?v=2026-12-23.02';
-import { listAdd, some } from './papers.js?v=2026-12-23.02';
+import { esc } from './model.js?v=2026-12-23.03';
+import { LINDEN } from './editor.js?v=2026-12-23.03';
+import { listAdd, some } from './papers.js?v=2026-12-23.03';
 
 export const groupName = (S, term, version) => `${S.course.code || S.course.title || 'Course'} ${term}${version ? ' ' + version : ''}`.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
 export function groupPlan(rows, had) {

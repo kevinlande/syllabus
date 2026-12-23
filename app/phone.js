@@ -6,16 +6,17 @@
 // Anything is changed one thing at a time, in a sheet that comes up from the bottom. Setting up
 // (term dates, sections, the sandbox, an assignment's instructions) is left to the computer.
 // env, from main.js: { S, D, changed, undo, canUndo, listed, fine, open… } (see phoneEnv there).
-import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, parseIso } from './model.js?v=2026-12-23.02';
-import { insertWeek } from './weeks.js?v=2026-12-23.02';
-import { wordOf, plural, numsOf, titleOf, rowName, ownCols, cellOf, hasCol, duesUnder, dueWhen, placed } from './shape.js?v=2026-12-23.02';
-import { readWeight, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.02';
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.02';
-import { meetingOn } from './ics.js?v=2026-12-23.02';
-import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-23.02';
-import { parseReading, readingLine } from './readings.js?v=2026-12-23.02';
-import { lindenLink } from './editor.js?v=2026-12-23.02';
-import { blocks } from './export.js?v=2026-12-23.02';
+import { SAYS_LINDEN } from './google.js?v=2026-12-23.03';
+import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, parseIso } from './model.js?v=2026-12-23.03';
+import { insertWeek } from './weeks.js?v=2026-12-23.03';
+import { wordOf, plural, numsOf, titleOf, rowName, ownCols, cellOf, hasCol, duesUnder, dueWhen, placed } from './shape.js?v=2026-12-23.03';
+import { readWeight, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.03';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.03';
+import { meetingOn } from './ics.js?v=2026-12-23.03';
+import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-23.03';
+import { parseReading, readingLine } from './readings.js?v=2026-12-23.03';
+import { lindenLink } from './editor.js?v=2026-12-23.03';
+import { blocks } from './export.js?v=2026-12-23.03';
 
 const $ = (s, r = document) => r.querySelector(s);
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -276,7 +277,7 @@ const LINKS = { share() {
   const c = await env.courses(), row = (k, t, sub, on) => `<button type="button" class="tap" data-x="${esc(k)}" ${on ? 'aria-current="true"' : ''}>${esc(t)}${on ? ' <span aria-hidden="true">✓</span>' : ''}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</button>`;
   const all = [...c.offerings.map((x) => [x.k, x.label, x.sub, x.on, x.run]), ...c.versions.map((x) => [x.k, x.label, '', x.on, x.run])], act = Object.fromEntries([...all.map((x) => [x[0], x[4]]), ...c.files.map((x) => [x.k, x.run]), ['new', env.start], ['acct', env.acct]]);
   const list = (h, l) => (l.length ? `<h3 class="phs">${esc(h)}</h3><div class="pcard">${l.map((x) => row(x.k, x.label, x.sub, x.on)).join('')}</div>` : '');
-  sheet('Your courses', { html: list(env.S.course.code || 'This course', c.offerings) + list('Versions', c.versions) + list('Courses', c.files) + btn('new', 'New or import…') + btn('acct', env.account ? `Sign out (${esc(env.account)})` : 'Sign in with Google') + `<p class="hint">${env.account ? 'Kept in your Google Drive.' : 'Kept in this browser. Sign in to have the courses you made on your computer.'}</p>`, act });
+  sheet('Your courses', { html: list(env.S.course.code || 'This course', c.offerings) + list('Versions', c.versions) + list('Courses', c.files) + btn('new', 'New or import…') + btn('acct', env.account ? `Sign out (${esc(env.account)})` : 'Sign in with Google') + `<p class="hint">${env.account ? 'Kept in your Google Drive.' : 'Kept in this browser. Sign in to have the courses you made on your computer. ' + SAYS_LINDEN}</p>`, act });
 } };
 export function wirePhone() {
   document.addEventListener('click', (ev) => {

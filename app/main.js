@@ -3,43 +3,43 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-23.02';
-import { render } from './render.js?v=2026-12-23.02';
-import { LAYOUTS, lookOf } from './styles.js?v=2026-12-23.02';
-import { loadFonts } from './fonts.js?v=2026-12-23.02';
-import { drawStyles } from './stylepick.js?v=2026-12-23.02';
-import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-23.02';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-23.02';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-23.02';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-23.02';
-import { openWho } from './whoform.js?v=2026-12-23.02';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-23.02';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-23.02';
-import { exampleSyllabus } from './example.js?v=2026-12-23.02';
-import { drawHelp } from './help.js?v=2026-12-23.02';
-import { startTour } from './tour.js?v=2026-12-23.02';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-23.02';
-import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-23.02';
-import { readList } from './readingfile.js?v=2026-12-23.02';
-import { importTex } from './importtex.js?v=2026-12-23.02';
-import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-23.02';
-import { makeAuth, makeDrive, store as memo } from './google.js?v=2026-12-23.02';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-23.02';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-23.02';
-import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-23.02';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-23.02';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-23.02';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-23.02';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-23.02';
-import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-23.02';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-23.02';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-23.02';
-import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-23.02';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-23.02';
-import { zip } from './zip.js?v=2026-12-23.02';
-import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-23.02';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-23.02';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-23.02';
+import { importDocx } from './import.js?v=2026-12-23.03';
+import { render } from './render.js?v=2026-12-23.03';
+import { LAYOUTS, lookOf } from './styles.js?v=2026-12-23.03';
+import { loadFonts } from './fonts.js?v=2026-12-23.03';
+import { drawStyles } from './stylepick.js?v=2026-12-23.03';
+import { normalize, esc, plain, newId, monthDay, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-23.03';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-23.03';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-23.03';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-23.03';
+import { openWho } from './whoform.js?v=2026-12-23.03';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-23.03';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-23.03';
+import { exampleSyllabus } from './example.js?v=2026-12-23.03';
+import { drawHelp } from './help.js?v=2026-12-23.03';
+import { startTour } from './tour.js?v=2026-12-23.03';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-23.03';
+import { uniOf, fixUni, scaleRows, lmsOf } from './university.js?v=2026-12-23.03';
+import { readList } from './readingfile.js?v=2026-12-23.03';
+import { importTex } from './importtex.js?v=2026-12-23.03';
+import { docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-23.03';
+import { makeAuth, makeDrive, SAYS_LINDEN, store as memo } from './google.js?v=2026-12-23.03';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-23.03';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-23.03';
+import { fixLib, mergeLib, policiesIn, atYork, offerYork } from './policylib.js?v=2026-12-23.03';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-23.03';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-23.03';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-23.03';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-23.03';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-23.03';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-23.03';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-23.03';
+import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-23.03';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-23.03';
+import { zip } from './zip.js?v=2026-12-23.03';
+import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-23.03';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-23.03';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-23.03';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
@@ -1040,7 +1040,7 @@ async function drawWelcome() {
     <div class="ways"><section class="way"><h2>Bring in one you have</h2><p>It’s split into sections you can edit. The original isn’t changed.</p><div class="dz"><button class="b pri" data-w1="import">Choose a file…</button><span class="note">or drop it here: Word (.docx), LaTeX (.tex) or a Syllabus file</span></div></section>
     <form class="way" id="newForm"><h2>Start a new one</h2><p>Leave out what you don’t know yet.</p><div class="g2"><label class="fld"><span>Course code</span><input id="nwCode" placeholder="PHIL 1000" autocomplete="off"></label><label class="fld"><span>Title</span><input id="nwTitle" placeholder="Introduction to Philosophy" autocomplete="off"></label></div><div class="g2"><label class="fld"><span>Term</span><input id="nwTerm" value="${esc(THIS_TERM())}" autocomplete="off"></label><label class="fld"><span>University</span><input id="nwUni" list="uniList" autocomplete="off"></label></div><button class="b pri">Start</button></form></div>
     <h2 class="oh">Or open</h2><div class="yours"><button data-w1="example"><b>An example</b><span>A made-up course, to look around and try things in</span></button></div>
-    <p class="note where">${inDrive ? `Kept in your Google Drive, in “${APP_FOLDER}”.` : 'Kept in this browser. <button class="lnk" data-w1="signin">Sign in with Google</button> to keep your syllabi in your Drive, on any computer.'} <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>`;
+    <p class="note where">${inDrive ? `Kept in your Google Drive, in “${APP_FOLDER}”.` : 'Kept in this browser. <button class="lnk" data-w1="signin">Sign in with Google</button> to keep your syllabi in your Drive, on any computer. ' + SAYS_LINDEN} <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>`;
   myUni().then((n) => { const i = $('#nwUni'); if (i && !i.value && n && !/^an example$/i.test(n)) i.value = n; });
   let files = []; try { files = await box.list(); } catch { /* the bar says what's wrong */ }
   if (started() || $('#empty [data-w1^="open:"]')) return;
@@ -1175,7 +1175,7 @@ function needBar(msg) {
 function acct() {
   const on = box?.kind === 'drive';
   $('#acctBtn').textContent = on ? (auth.email ? auth.email.split('@')[0] : 'Google') : 'Sign in';
-  $('#acctBtn').title = on ? `Signed in${auth.email ? ' as ' + auth.email : ''}: syllabi are kept in Drive › ${APP_FOLDER}` : 'Sign in with Google to keep your syllabi in Drive';
+  $('#acctBtn').title = on ? `Signed in${auth.email ? ' as ' + auth.email : ''}: syllabi are kept in Drive › ${APP_FOLDER}` : 'Sign in with Google to keep your syllabi in Drive. ' + SAYS_LINDEN;
 }
 async function useDrive(first) {
   const local = D && !trial && box?.kind === 'local' ? D : null;
