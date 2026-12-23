@@ -1,11 +1,12 @@
 // What's left to do: everything missing from a syllabus, each with the place to fill it in; and the
 // grey examples the pages show where a section is still empty (on screen only).
 
-import { plain, monthDay, isEmpty } from './model.js?v=2026-12-22.09';
-import { totalOf, clashes, round, inPoints } from './instructions.js?v=2026-12-22.09';
-import { needsAlt } from './figure.js?v=2026-12-22.09';
-import { nameOfSection } from './sections.js?v=2026-12-22.09';
-import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-22.09';
+import { plain, monthDay, isEmpty } from './model.js?v=2026-12-22.10';
+import { totalOf, clashes, round, inPoints } from './instructions.js?v=2026-12-22.10';
+import { wordOf, plural, nWords, rowName, numsOf, numDue, hasCol } from './shape.js?v=2026-12-22.10';
+import { needsAlt } from './figure.js?v=2026-12-22.10';
+import { nameOfSection } from './sections.js?v=2026-12-22.10';
+import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-22.10';
 
 const filled = (v) => !!String(v ?? '').trim();
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
@@ -33,7 +34,7 @@ export function whatsLeft(s, over = 0, lib = null) {
     if (x.hidden || x.kind === 'header') continue;
     const n = plain(nameOfSection(x)), go = { sec: x.id };
     if (isEmpty(x)) {
-      if (x.kind === 'schedule') add(x.id, 'The schedule has no dates yet', 'Set the first class, days and breaks', go);
+      if (x.kind === 'schedule') add(x.id, x.noDates ? `The schedule has no ${plural(wordOf(x).toLowerCase())} yet` : 'The schedule has no dates yet', x.noDates ? '' : 'Set the first class, days and breaks', go);
       else add(x.id, x.kind === 'assignment' ? `${n}: no instructions` : x.kind === 'assignments' ? 'No assignments yet' : `${n}: nothing yet`, '', { sec: x.id, sel: '.ef input, .ef textarea, .rte' });
       continue;
     }
@@ -49,14 +50,19 @@ export function whatsLeft(s, over = 0, lib = null) {
     }
     if (x.kind === 'schedule') {
       const all = x.terms.flatMap((t, ti) => t.weeks.map((w, wi) => ({ w, week: `${ti}.${wi}` })));
-      const list = (id, l, what, o) => { if (l.length) add(`${x.id}:${id}`, what(l.length), few(l.map((y) => (y.w.date ? monthDay(y.w.date) : y.w.topic || 'no date'))), { sec: x.id, week: l[0].week }, { ...o, keys: l.map((y) => y.w.date || y.w.topic || y.week) }); };
+      const list = (id, l, what, o) => { if (l.length) add(`${x.id}:${id}`, what(l.length), few(l.map((y) => (y.w.date ? monthDay(y.w.date) : x.noDates ? rowName(s, x, ...y.week.split('.')) : y.w.topic || 'no date'))), { sec: x.id, week: l[0].week }, { ...o, keys: l.map((y) => y.w.date || y.w.topic || y.week) }); };
       const meets = all.filter((y) => y.w.kind !== 'off');
       const ds = all.flatMap((y) => [y.w.date, y.w.also]).filter(Boolean).sort(), late = ds.length && new Date(Date.parse(ds.at(-1)) + 35 * 864e5).toISOString().slice(0, 10);
       const outside = ds.length ? s.sections.filter((y) => y.kind === 'assignments' && !y.hidden).flatMap((y) => y.groups.flatMap((g, gi) => g.items.map((it, i) => ({ it, at: { sec: y.id, sel: `[data-l="groups.${gi}.items"][data-i="${i}"] [data-k="due"]` } })))).filter(({ it }) => it.dates?.some((d) => d < ds[0] || d > late)) : [];
       if (outside.length) add('dueout', `${some(outside.length, 'assignment')} due outside the term`, few(outside.map(({ it }) => `${plain(it.name)}, ${monthDay(it.dates.find((d) => d < ds[0] || d > late))}`)), outside[0].at, { ask: true, keys: outside.map(({ it }) => it.name + it.dates[0]) });
-      list('nodate', all.filter((y) => !y.w.date), (k) => `${some(k, 'class', 'classes')} with no date`);
-      list('topic', meets.filter((y) => ![y.w.topic, y.w.speaker, y.w.talk].some(filled)), (k) => `${some(k, 'class', 'classes')} with no topic`);
-      list('tba', meets.filter((y) => y.w.tba && !y.w.readings?.length), (k) => `${some(k, 'reading')} to be announced`, { ask: true });
+      if (!x.noDates) list('nodate', all.filter((y) => !y.w.date), (k) => `${some(k, 'class', 'classes')} with no date`);
+      list('topic', meets.filter((y) => !['exam', 'lab', 'disc'].includes(y.w.kind) && ![y.w.topic, y.w.speaker, y.w.talk].some(filled)), (k) => `${x.noDates ? nWords(x, k) : some(k, 'class', 'classes')} with no topic`);
+      if (x.noDates) {
+        const last = Math.max(0, ...numsOf(s, x).flat().map((y) => +y.num || 0));
+        const far = s.sections.filter((y) => y.kind === 'assignments' && !y.hidden).flatMap((y) => y.groups.flatMap((g, gi) => g.items.map((it, i) => ({ it, d: numDue(x, it), at: { sec: y.id, sel: `[data-l="groups.${gi}.items"][data-i="${i}"] [data-k="due"]` } })))).filter((y) => y.d && (+y.d.n > last || +y.d.n < 1));
+        if (far.length) add('duenum', `${some(far.length, 'assignment')} due in ${far.length === 1 ? 'a' : ''} ${far.length === 1 ? wordOf(x).toLowerCase() : plural(wordOf(x).toLowerCase())} the schedule doesn’t have`.replace(/ {2,}/g, ' '), few(far.map((y) => `${plain(y.it.name)}, ${y.it.due}`)), far[0].at, { ask: true, keys: far.map((y) => y.it.name + y.d.n) });
+      }
+      list('tba', meets.filter((y) => hasCol(s, x, 'reads') && y.w.tba && !y.w.readings?.length), (k) => `${some(k, 'reading')} to be announced`, { ask: true });
       const guests = meets.filter((y) => filled(y.w.speaker));
       if (s.options.from) list('guests', guests, (k) => `${some(k, 'week')} still ${k === 1 ? 'names' : 'name'} the speakers from ${s.options.from}`, { ask: true });
     }

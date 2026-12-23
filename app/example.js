@@ -1,9 +1,9 @@
 // The example course, to look around and try things in: made up, except for its readings. Its dates are
 // for the fall of the year it's opened in. Two things are left to fill in, so "What's left" has something to show.
 
-import { YORK_SCALE } from './university.js?v=2026-12-22.09';
-import { planTerm, applyPlan } from './weeks.js?v=2026-12-22.09';
-import { normalize, monthDay, todayIso } from './model.js?v=2026-12-22.09';
+import { YORK_SCALE } from './university.js?v=2026-12-22.10';
+import { planTerm, applyPlan } from './weeks.js?v=2026-12-22.10';
+import { normalize, monthDay, todayIso } from './model.js?v=2026-12-22.10';
 
 const r = (a, t, y, o = {}) => ({ a, t, y, rec: false, ...o });
 const WEEKS = [

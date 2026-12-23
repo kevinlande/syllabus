@@ -6,18 +6,18 @@
 //   wordPictures(S)                -> that Map (in a browser)
 //   wordName(S)                    -> "COGS 4901 Full Year 2026-7 syllabus.docx"
 
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho, teachers } from './people.js?v=2026-12-22.09';
-import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.09';
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, duesFor, dueLabel, printed, emailsIn } from './model.js?v=2026-12-22.09';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.09';
-import { normTable } from './table.js?v=2026-12-22.09';
-import { normFig, numbered, wraps } from './figure.js?v=2026-12-22.09';
-import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-22.09';
-import { fmtOf, labelOf } from './rich.js?v=2026-12-22.09';
-import { parseXml } from './docx.js?v=2026-12-22.09';
-import { lmsOf } from './university.js?v=2026-12-22.09';
-import { lookOf, COLORS } from './styles.js?v=2026-12-22.09';
-import { zip } from './zip.js?v=2026-12-22.09';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho, teachers } from './people.js?v=2026-12-22.10';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.10';
+import { md, esc, plain, monthDay, weekday, parseIso, readingText, dueLabel, printed, emailsIn } from './model.js?v=2026-12-22.10';
+import { colsOf, offCells, numsOf, numText, wordOf, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-22.10';
+import { normTable } from './table.js?v=2026-12-22.10';
+import { normFig, numbered, wraps } from './figure.js?v=2026-12-22.10';
+import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-22.10';
+import { fmtOf, labelOf } from './rich.js?v=2026-12-22.10';
+import { parseXml } from './docx.js?v=2026-12-22.10';
+import { lmsOf } from './university.js?v=2026-12-22.10';
+import { lookOf, COLORS } from './styles.js?v=2026-12-22.10';
+import { zip } from './zip.js?v=2026-12-22.10';
 
 const WIDE = 9648, EMU = 635;   // the text's width (letter, 0.9 in margins) in twentieths of a point; and one of those in Word's drawing units
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
@@ -183,20 +183,31 @@ function policy(doc, p) {
 }
 
 function schedule(doc, S, s) {
-  const opt = S.options.schedule, wk = opt.weeks !== 'off', W = wk ? [720, 1500, 2700, 3308, 1420] : [1500, 3000, 3728, 1420], [wd, wt, wr, wu] = W.slice(-4), sum = W.reduce((a, b) => a + b, 0);
+  // (the columns that hold little have their width; the rest is shared, the topic's part smaller)
+  const opt = S.options.schedule, cols = colsOf(S, s), FIX = { num: s.noDates ? 1260 : 720, date: s.wday ? 1700 : 1500, due: 1420 }, n = cols.filter((c) => !FIX[c.id]).length - 1;
+  const left = 9648 - cols.reduce((a, c) => a + (FIX[c.id] || 0), 0), top = n ? Math.round(left * (n > 1 ? 0.36 : 0.45)) : left, each = n ? Math.floor((left - top) / n) : 0;
+  const W = cols.map((c) => FIX[c.id] || (c.id === 'topic' ? top : each)); W[cols.findIndex((c) => c.id === 'topic')] += left - top - each * n;
+  const sum = 9648, G = 'F2F2F0';
   if (s.lede) doc.add(para(run(s.lede, { i: true }), { keep: true }));
-  const rows = [row([...(wk ? [{ w: W[0], body: th('Wk') }] : []), { w: wd, body: th('Date') }, { w: wt, body: th('Topic') }, { w: wr, body: th('Readings') }, { w: wu, body: th('Due') }], { head: true })];
-  const nums = weekNumbers(s.terms, opt.weeks), under = dueRows(s.terms, duesFor(S));
+  const rows = [row(cols.map((c, i) => ({ w: W[i], body: th(c.name || wordOf(s)) })), { head: true })];
+  const nums = numsOf(S, s), under = duesUnder(S, s);
   s.terms.forEach((term, ti) => {
     if (term.name) rows.push(row([{ w: sum, span: W.length, shade: doc.soft, body: tt(run(term.name, { b: true }), { keep: true }) }]));
     term.weeks.forEach((w, wi) => {
-      const due = under[ti][wi].map((d) => tt(runs(doc, d.name.replace(/\s*\(.*\)$/, ''))) + tt(run(`${weekday(d.date)} ${monthDay(d.date)}`, { i: true }))).join('');
-      if (w.kind === 'off') { rows.push(row([...(wk ? [{ w: W[0], shade: 'F2F2F0' }] : []), { w: wd, shade: 'F2F2F0', body: tt(run(w.date ? monthDay(w.date) : '')) }, { w: wt + wr, span: 2, shade: 'F2F2F0', body: tt(runs(doc, w.topic, { i: true })) }, { w: wu, shade: 'F2F2F0', body: due }])); return; }
-      const { num, same } = nums[ti][wi];
+      const due = under[ti][wi].map((d) => tt(runs(doc, d.name.replace(/\s*\(.*\)$/, ''))) + (dueWhen(d) ? tt(run(dueWhen(d), { i: true })) : '')).join('');
+      if (w.kind === 'off') {
+        let i = 0;
+        rows.push(row(offCells(cols).map((c) => {
+          const k = c.span || 1, w0 = W.slice(i, i += k).reduce((a, b) => a + b, 0);
+          return { w: w0, ...(k > 1 ? { span: k } : {}), shade: G, ...(c.span ? { body: c.topic ? tt(runs(doc, w.topic, { i: true })) : '' } : c.id === 'date' ? { body: tt(run(w.date ? (s.wday ? weekday(w.date) + ' ' : '') + monthDay(w.date) : '')) } : c.id === 'due' ? { body: due } : {}) };
+        }))); return;
+      }
+      const { num, same } = nums[ti][wi], lab = kindLabel(w);
       const topic = (w.kind === 'talk' ? tt(run('Talk: ', { b: true }) + run(`${w.speaker || ''}${w.aff ? ` (${w.aff})` : ''}`)) + (w.talk ? tt(run(w.talk, { i: true })) : '')
-        : tt(w.kind === 'prep' ? run(`Preparation for ${w.speaker || ''}`, { b: true }) : runs(doc, w.topic, { b: true }))) + (w.note ? tt(runs(doc, w.note)) : '');
+        : tt(w.kind === 'prep' ? run(`Preparation for ${w.speaker || ''}`, { b: true }) : lab ? run(lab + (w.topic ? ': ' : ''), { b: true }) + runs(doc, w.topic) : runs(doc, w.topic, { b: true }))) + (w.note ? tt(runs(doc, w.note)) : '');
       const read = (w.readings || []).filter((r) => !r.hidden).map((r) => para((r.rec ? run('Rec. ', { i: true }) : '') + runs(doc, readingText(r, opt.print)), { style: 'Reading' })).join('') || (w.tba ? tt(run('Reading TBA', { i: true })) : '');
-      rows.push(row([...(wk ? [{ w: W[0], body: tt(run(same ? '' : num)) }] : []), { w: wd, body: tt(w.date ? run(dateLabel(w.date, w.also)) : run('[date]', { blank: true })) }, { w: wt, body: topic }, { w: wr, body: read }, { w: wu, body: due }]));
+      const cell = { num: () => tt(run(same ? '' : numText(s, num))), date: () => tt(w.date ? run(rowDate(s, w)) : run('[date]', { blank: true })), topic: () => topic, reads: () => read, due: () => due };
+      rows.push(row(cols.map((c, i) => ({ w: W[i], body: cell[c.id] ? cell[c.id]() : cellOf(w, c.id).split('\n').map((l) => tt(runs(doc, l))).join('') }))));
     });
   });
   doc.add(table(W, rows, { title: s.title }), 'table');

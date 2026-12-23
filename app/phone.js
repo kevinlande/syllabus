@@ -6,15 +6,16 @@
 // Anything is changed one thing at a time, in a sheet that comes up from the bottom. Setting up
 // (term dates, sections, the sandbox, an assignment's instructions) is left to the computer.
 // env, from main.js: { S, D, changed, undo, canUndo, listed, fine, open… } (see phoneEnv there).
-import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, duesFor, parseIso } from './model.js?v=2026-12-22.09';
-import { weekNumbers, dueRows, insertWeek } from './weeks.js?v=2026-12-22.09';
-import { readWeight, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.09';
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-22.09';
-import { meetingOn } from './ics.js?v=2026-12-22.09';
-import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-22.09';
-import { parseReading, readingLine } from './readings.js?v=2026-12-22.09';
-import { lindenLink } from './editor.js?v=2026-12-22.09';
-import { blocks } from './export.js?v=2026-12-22.09';
+import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, parseIso } from './model.js?v=2026-12-22.10';
+import { insertWeek } from './weeks.js?v=2026-12-22.10';
+import { wordOf, plural, numsOf, titleOf, rowName, ownCols, cellOf, hasCol, duesUnder, dueWhen, placed } from './shape.js?v=2026-12-22.10';
+import { readWeight, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.10';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-22.10';
+import { meetingOn } from './ics.js?v=2026-12-22.10';
+import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-22.10';
+import { parseReading, readingLine } from './readings.js?v=2026-12-22.10';
+import { lindenLink } from './editor.js?v=2026-12-22.10';
+import { blocks } from './export.js?v=2026-12-22.10';
 
 const $ = (s, r = document) => r.querySelector(s);
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -38,7 +39,7 @@ export function rowNow(rows, today) {
 export const whenText = (today, date) => { const n = daysTo(today, date); return n < 0 ? 'Past' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 14 ? `In ${n} days` : `In ${Math.round(n / 7)} weeks`; };
 // Around the term (from a month before to two weeks after), the week is what opens first.
 export function inTerm(rows, today) { const ds = rows.map((r) => r.w.date).filter(Boolean).sort(); return !!ds.length && daysTo(today, ds[0]) <= 31 && daysTo(ds.at(-1), today) <= 14; }
-export const topicOf = (w) => plain(w.kind === 'talk' ? `Talk: ${w.speaker || ''}` : w.kind === 'prep' ? `Preparation for ${w.speaker || ''}` : w.topic || (w.kind === 'off' ? 'No class' : '')) || 'No topic yet';
+export const topicOf = (w) => plain(titleOf(w) || (w.kind === 'off' ? 'No class' : '')) || 'No topic yet';
 
 // ---- formatted text in a field: links show as their words --------------------------------------
 // md()'s HTML, or what a browser makes of typing in it, back to how the text is kept.
@@ -108,9 +109,9 @@ const btn = (x, label, cls = '') => `<button type="button" class="pb wide ${cls}
 const EDIT = {
   week(ti, wi) {
     const x = one('schedule'), w = x.terms[ti].weeks[wi], guest = w.kind === 'talk' || w.kind === 'prep', off = w.kind === 'off';
-    sheet(w.date ? `${weekday(w.date)} ${dateLabel(w.date, w.also)}` : 'Week', {
-      fields: [...(w.date ? [] : [['date', 'Date', '', 'date']]), ...(guest ? [['speaker', 'Speaker', w.speaker || ''], ...(w.kind === 'talk' ? [['talk', 'Title of the talk', w.talk || '']] : [])] : [['topic', off ? 'Why there’s no class' : 'Topic', w.topic || '', 'rich']]), ['note', 'Note under it, on the syllabus', w.note || '', 'rich']],
-      save: (v, did) => { for (const k of Object.keys(v)) if (did(k)) w[k] = v[k]; say('Week changed.'); },
+    sheet(w.date ? `${weekday(w.date)} ${dateLabel(w.date, w.also)}` : x.noDates ? rowName(env.S, x, ti, wi) : wordOf(x), {
+      fields: [...(w.date || x.noDates ? [] : [['date', 'Date', '', 'date']]), ...(guest ? [['speaker', 'Speaker', w.speaker || ''], ...(w.kind === 'talk' ? [['talk', 'Title of the talk', w.talk || '']] : [])] : [['topic', off ? 'Why there’s no class' : 'Topic', w.topic || '', 'rich']]), ['note', 'Note under it, on the syllabus', w.note || '', 'rich'], ...(off ? [] : ownCols(env.S, x).map((c) => ['x-' + c.id, esc(c.name), cellOf(w, c.id), 'rich']))],
+      save: (v, did) => { for (const k of Object.keys(v)) if (did(k)) { if (k.startsWith('x-')) (w.x ??= {})[k.slice(2)] = v[k]; else w[k] = v[k]; } say('Week changed.'); },
       html: off ? btn('on', 'There is class after all') : w.date ? btn('off', 'Cancel this class…', 'bad') : '',
       act: { on: () => { delete w.kind; w.topic = ''; w.readings ||= []; say('It’s a class again.'); }, off: () => cancel(x, ti, wi) },
     });
@@ -129,7 +130,7 @@ const EDIT = {
   due(gi, ii) {
     const it = one('assignments').groups[gi].items[ii], label = dueLabel(it);
     sheet('Assignment', { fields: [['name', 'Name', it.name || '', 'rich'], ['due', 'Due', label], ['weight', inPoints(one('assignments')) ? 'Points' : 'Weight', typeof it.weight === 'number' ? (inPoints(one('assignments')) ? String(it.weight) : it.weight + '%') : it.weight || '']],
-      save: (v, did) => { if (did('name')) it.name = v.name.replace(/\n+/g, ' '); if (did('weight')) it.weight = readWeight(v.weight, inPoints(one('assignments'))); if (did('due')) setDue(it, v.due, ...year());
+      save: (v, did) => { if (did('name')) it.name = v.name.replace(/\n+/g, ' '); if (did('weight')) it.weight = readWeight(v.weight, inPoints(one('assignments'))); if (did('due')) setDue(it, v.due, ...year(), one('schedule'));
         say(did('due') && !it.dates.length && looksDated(it.due) ? 'Saved, but not read as a date. Try “Oct 9” or “Nov 25 / Dec 2”.' : did('due') && it.seq ? 'Changed here and in the schedule.' : 'Assignment changed.'); } });
   },
   policy(id, i) {
@@ -151,7 +152,7 @@ const EDIT = {
   },
 };
 // The same rule as the assignment table: a new single date goes into the schedule, unless it was kept out.
-export function setDue(it, v, startYear, fullYear) { const had = it.dates?.length === 1; it.due = v; it.dates = readDue(v, startYear, fullYear).dates; it.seq = it.dates.length === 1 && (had ? !!it.seq : true); }
+export function setDue(it, v, startYear, fullYear, sch) { const had = placed(sch, it); it.due = v; it.dates = readDue(v, startYear, fullYear).dates; it.seq = placed(sch, it) && (had ? !!it.seq : true); }
 // A class cancelled: what was planned moves on (and everything after it), or is dropped, its readings kept in the sandbox.
 export function cancelClass(s, x, ti, wi, move) {
   const ws = x.terms[ti].weeks, w = ws[wi], off = { kind: 'off', topic: 'Class cancelled', note: '', readings: [] };
@@ -171,23 +172,24 @@ const go = (k) => { const [f, ...a] = k.split(':'); EDIT[f](...a.map((x) => (/^\
 const mdn = (t) => md(String(t ?? '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'));   // (inside a button: no links)
 const ro = () => env.readOnly;
 const tap = (g, html, cls = '') => (ro() ? `<div class="tap ${cls}">${html}</div>` : `<button type="button" class="tap ${cls}" data-go="${g}" data-f="${g}">${html}</button>`);
-const placeOfDue = (d) => { let k = ''; one('assignments')?.groups.forEach((g, gi) => g.items.forEach((it, ii) => { if (!k && it.seq && it.name === d.name && it.dates?.[0] === d.date) k = `due:${gi}:${ii}`; })); return k; };
+const placeOfDue = (d) => { let k = ''; one('assignments')?.groups.forEach((g, gi) => g.items.forEach((it, ii) => { if (!k && it.seq && it.name === d.name && (d.date ? it.dates?.[0] === d.date : true)) k = `due:${gi}:${ii}`; })); return k; };
 
 function week() {
   const l = weekRows(env.S), today = todayIs(), n = rowNow(l, today);
-  if (!l.length) return '<h2 class="pht">No schedule yet</h2><p class="hint">Set the term’s first class, days and breaks on a computer. The weeks then show here.</p>';
+  if (!l.length) return '<h2 class="pht">No schedule yet</h2><p class="hint">Make it on a computer. The weeks then show here.</p>';
   at = Math.max(0, Math.min(at ?? Math.max(n, 0), l.length - 1));
   const { w, t, ti, wi } = l[at], x = one('schedule'), nx = l[at + 1], now = at === n;
-  const num = env.S.options.schedule.weeks !== 'off' && weekNumbers(x.terms, env.S.options.schedule.weeks)[ti][wi].num, dues = dueRows(x.terms, duesFor(env.S))[ti][wi], m = (w.date && meetingOn(env.S, w.date)) || env.S.offering.meetings || {};
+  const W = wordOf(x), num = env.S.options.schedule.weeks !== 'off' && numsOf(env.S, x)[ti][wi].num, dues = duesUnder(env.S, x)[ti][wi], m = (w.date && meetingOn(env.S, w.date)) || env.S.offering.meetings || {};
   const soon = (one('assignments')?.groups || []).flatMap((g, gi) => g.items.map((it, ii) => ({ it, k: `due:${gi}:${ii}`, d: (it.dates || []).find((d) => d >= today) }))).filter((y) => y.d && !dues.some((d) => d.name === y.it.name && d.date === y.d)).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)).slice(0, 3);
   const reading = (r, i) => { const url = r.key ? lindenLink(r.key) : r.doi ? 'https://doi.org/' + encodeURI(r.doi) : ''; return `<div class="rd">${tap(`reading:${ti}:${wi}:${i}`, `${r.rec ? '<i>Rec.</i> ' : ''}${mdn(readingText(r, env.S.options.schedule.print))}${r.hidden ? '<span class="sub">Hidden from the syllabus</span>' : ''}${r.note ? `<span class="sub">Note to yourself: ${esc(r.note)}</span>` : ''}`)}${url ? `<a class="pic" href="${esc(url)}" target="_blank" rel="noopener" aria-label="Open ${esc(plain(r.t || readingText(r)))} ${r.key ? 'in Linden' : 'online'}">${I.out}</a>` : ''}</div>`; };
-  return `<div class="wkn"><button type="button" class="pic" data-act="prev" data-f="prev" aria-label="Week before" ${at ? '' : 'disabled'}>${I.prev}</button><div><h2 tabindex="-1">${w.date ? `${weekday(w.date)} ${dateLabel(w.date, w.also)}` : 'No date yet'}</h2><span>${[num && `Week ${num}`, t.name, now && w.date ? whenText(today, (w.also && w.date < today ? w.also : w.date)) : ''].filter(Boolean).map(esc).join(' · ')}</span></div><button type="button" class="pic" data-act="next" data-f="next" aria-label="Week after" ${nx ? '' : 'disabled'}>${I.next}</button></div>
+  return `<div class="wkn"><button type="button" class="pic" data-act="prev" data-f="prev" aria-label="${esc(W)} before" ${at ? '' : 'disabled'}>${I.prev}</button><div><h2 tabindex="-1">${w.date ? `${weekday(w.date)} ${dateLabel(w.date, w.also)}` : x.noDates ? esc(rowName(env.S, x, ti, wi)) : 'No date yet'}</h2><span>${[num && !x.noDates && `${W} ${num}`, t.name, now && w.date ? whenText(today, (w.also && w.date < today ? w.also : w.date)) : ''].filter(Boolean).map(esc).join(' · ')}</span></div><button type="button" class="pic" data-act="next" data-f="next" aria-label="${esc(W)} after" ${nx ? '' : 'disabled'}>${I.next}</button></div>
   ${now || n < 0 ? '' : `<button type="button" class="pb tdy" data-act="now">Back to ${daysTo(today, l[n].w.date) < 0 ? 'the last class' : daysTo(today, l[n].w.date) < 7 ? 'this week' : 'the next class'}</button>`}
   <section class="pcard ${now ? 'now' : ''}" aria-label="Class">${tap(`week:${ti}:${wi}`, `<span class="tpc">${esc(topicOf(w))}</span>${w.kind === 'talk' && w.talk ? `<span class="sub"><i>${esc(plain(w.talk))}</i></span>` : ''}${w.note ? `<span class="sub">${mdn(w.note)}</span>` : ''}${now && w.kind !== 'off' && (m.time || m.room) ? `<span class="sub">${esc([m.time, m.room].filter(Boolean).join(', '))}</span>` : ''}`)}</section>
-  ${w.kind === 'off' ? '' : `<section class="pcard" aria-labelledby="phR"><h3 id="phR">Readings</h3>${(w.readings || []).map(reading).join('') || `<p class="sub none">${w.tba ? 'To be announced' : 'None'}</p>`}${ro() ? '' : `<button type="button" class="tap add" data-go="reading:${ti}:${wi}" data-f="reading:${ti}:${wi}">+ Reading</button>`}</section>`}
-  ${dues.length ? `<section class="pcard due" aria-labelledby="phD"><h3 id="phD">Due</h3>${dues.map((d) => tap(placeOfDue(d), `${mdn(d.name)}<span class="sub"><b>${weekday(d.date)} ${monthDay(d.date)}</b></span>`)).join('')}</section>` : ''}
+  ${w.kind === 'off' ? '' : ownCols(env.S, x).filter((c) => cellOf(w, c.id)).map((c) => `<section class="pcard" aria-label="${esc(c.name)}"><h3>${esc(c.name)}</h3>${tap(`week:${ti}:${wi}`, mdn(cellOf(w, c.id)).replace(/\n/g, '<br>'))}</section>`).join('')}
+  ${w.kind === 'off' || !hasCol(env.S, x, 'reads') ? '' : `<section class="pcard" aria-labelledby="phR"><h3 id="phR">Readings</h3>${(w.readings || []).map(reading).join('') || `<p class="sub none">${w.tba ? 'To be announced' : 'None'}</p>`}${ro() ? '' : `<button type="button" class="tap add" data-go="reading:${ti}:${wi}" data-f="reading:${ti}:${wi}">+ Reading</button>`}</section>`}
+  ${dues.length ? `<section class="pcard due" aria-labelledby="phD"><h3 id="phD">Due</h3>${dues.map((d) => tap(placeOfDue(d), `${mdn(d.name)}<span class="sub"><b>${esc(dueWhen(d) || `By the end of ${wordOf(x)} ${numsOf(env.S, x)[ti][wi].num}`)}</b></span>`)).join('')}</section>` : ''}
   ${now && soon.length ? `<section class="pcard" aria-labelledby="phC"><h3 id="phC">Coming up</h3>${soon.map((y) => tap(y.k, `${mdn(y.it.name)}<span class="sub">${esc(dueLabel(y.it))} · ${whenText(today, y.d).toLowerCase()}</span>`)).join('')}</section>` : ''}
-  ${nx ? `<section class="pcard" aria-labelledby="phN"><h3 id="phN">After that</h3><button type="button" class="tap" data-act="next">${esc(topicOf(nx.w))}<span class="sub">${nx.w.date ? `${weekday(nx.w.date)} ${dateLabel(nx.w.date, nx.w.also)}` : ''}</span></button></section>` : ''}`;
+  ${nx ? `<section class="pcard" aria-labelledby="phN"><h3 id="phN">After that</h3><button type="button" class="tap" data-act="next">${esc(topicOf(nx.w))}<span class="sub">${nx.w.date ? `${weekday(nx.w.date)} ${dateLabel(nx.w.date, nx.w.also)}` : x.noDates ? esc(rowName(env.S, x, nx.ti, nx.wi)) : ''}</span></button></section>` : ''}`;
 }
 
 // Text that can hold links: tapped anywhere else to change it, or by its button.
@@ -203,8 +205,8 @@ function reading() {
     if (x.kind === 'assignments') return h + (x.groups.map((g, gi) => (g.name || g.weight ? `<h3 class="grp"><span>${esc(g.name)}</span><span>${esc(groupText(x, g))}</span></h3>` : '') + g.items.map((it, ii) => (it.name || it.due ? tap(`due:${gi}:${ii}`, `<span>${mdn(it.name)}<em>${esc(dueLabel(it))}</em></span><span>${esc(weightText(x, it.weight))}</span>`, 'row') : '')).join('')).join('') || '<p class="hint">None yet. Add assignments on a computer.</p>');
     if (x.kind === 'policies') return h + (x.items.map((p, i) => (p.title || p.text ? ed(`policy:${x.id}:${i}`, `${p.title ? `<b>${esc(plain(p.title))}.</b> ` : ''}${lines(mdBlanks(p.text || ''))}`, plain(p.title || '') || 'a policy') : '')).join('') || '<p class="hint">None yet. Add policies on a computer.</p>');
     if (x.kind === 'schedule') {
-      const nums = weekNumbers(x.terms, s.options.schedule.weeks), under = dueRows(x.terms, duesFor(s));
-      return h + (x.terms.map((t, ti) => (t.name ? `<h3>${esc(t.name)}</h3>` : '') + t.weeks.map((w, wi) => `<button type="button" class="tap row" data-act="to" data-n="${ti}.${wi}"><span><b>${esc(topicOf(w))}</b><em>${[s.options.schedule.weeks !== 'off' && nums[ti][wi].num && `Week ${nums[ti][wi].num}`, w.date && dateLabel(w.date, w.also)].filter(Boolean).join(' · ')}</em>${(w.readings || []).filter((r) => !r.hidden).map((r) => `<em>${r.rec ? '<i>Rec.</i> ' : ''}${mdn(readingText(r, s.options.schedule.print))}</em>`).join('')}${under[ti][wi].map((d) => `<em><strong>Due ${monthDay(d.date)}:</strong> ${mdn(d.name)}</em>`).join('')}</span></button>`).join('')).join('') || '<p class="hint">No dates yet</p>');
+      const nums = numsOf(s, x), under = duesUnder(s, x), W = esc(wordOf(x)), own = ownCols(s, x), rds = hasCol(s, x, 'reads');
+      return h + (x.terms.map((t, ti) => (t.name ? `<h3>${esc(t.name)}</h3>` : '') + t.weeks.map((w, wi) => `<button type="button" class="tap row" data-act="to" data-n="${ti}.${wi}"><span><b>${esc(topicOf(w))}</b><em>${[s.options.schedule.weeks !== 'off' && nums[ti][wi].num && `${W} ${nums[ti][wi].num}`, w.date && dateLabel(w.date, w.also)].filter(Boolean).join(' · ')}</em>${w.kind === 'off' ? '' : own.filter((c) => cellOf(w, c.id)).map((c) => `<em>${esc(c.name)}: ${mdn(cellOf(w, c.id))}</em>`).join('')}${(rds ? w.readings || [] : []).filter((r) => !r.hidden).map((r) => `<em>${r.rec ? '<i>Rec.</i> ' : ''}${mdn(readingText(r, s.options.schedule.print))}</em>`).join('')}${under[ti][wi].map((d) => `<em><strong>Due${d.date ? ' ' + monthDay(d.date) : d.when ? ' ' + esc(d.when) : ''}:</strong> ${mdn(d.name)}</em>`).join('')}</span></button>`).join('')).join('') || `<p class="hint">No ${x.noDates ? plural(W.toLowerCase()) : 'dates'} yet</p>`);
     }
     if (x.kind === 'scale') return `${h}${x.text ? `<p>${md(x.text)}</p>` : ''}<p>${(x.rows || []).map((r) => `<span class="gsc"><b>${esc(r[0])}</b> ${esc(r[1])}</span>`).join(' ')}</p>`;
     return `<details id="ph-${esc(x.id)}" ${openIds.has(x.id) ? 'open' : ''} data-id="${esc(x.id)}"><summary>${mdn(x.title || 'Untitled')}</summary><div class="pins">${blocks(x) || '<p class="hint">Nothing yet</p>'}</div></details>`;

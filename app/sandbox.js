@@ -6,12 +6,12 @@
 //   drawSandbox(host, ctx)   ctx = { S, sched (the schedule section), changed(o), toast(msg),
 //                                    importList(file), linden: { on (there may be one), count(), load(), search(q), match(r) } }
 
-import { esc, plain, readingOfEntry } from './model.js?v=2026-12-22.09';
-import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-22.09';
-import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-22.09';
-import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.09';
-import { rid } from './course.js?v=2026-12-22.09';
-import { weekNumbers } from './weeks.js?v=2026-12-22.09';
+import { esc, plain, readingOfEntry } from './model.js?v=2026-12-22.10';
+import { linkReading, parseReading, readingLine } from './readings.js?v=2026-12-22.10';
+import { getAt, popup, ICON, noteHTML, lindenLink, editorDrag, setOpenNote } from './editor.js?v=2026-12-22.10';
+import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.10';
+import { rid } from './course.js?v=2026-12-22.10';
+import { numsOf, wordOf, titleOf } from './shape.js?v=2026-12-22.10';
 
 let filter = 'unused', query = '', openNote = null, poolDrag = null, ctxNow = null, lindenMsg = '';
 const lindenHere = () => !!ctxNow?.linden.count();
@@ -19,11 +19,11 @@ const ALL = 'In the schedule';
 
 // Every reading in the schedule: { r, l (its list's path in the section), i, ti, wi, n (week no.) }
 function placed(sched) {
-  const out = [], nums = weekNumbers(sched?.terms);
+  const out = [], nums = numsOf(ctxNow.S, sched);
   (sched?.terms || []).forEach((t, ti) => { t.weeks.forEach((w, wi) => { const n = nums[ti][wi].num; (w.readings || []).forEach((r, i) => out.push({ r, l: `terms.${ti}.weeks.${wi}.readings`, i, ti, wi, n, w, t })); }); });
   return out;
 }
-const weekName = (w, n) => `Week ${n}${w.date ? ' · ' + new Date(w.date + 'T12:00:00Z').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : ''}`;
+const weekName = (w, n) => `${wordOf(ctxNow?.sched)} ${n}${w.date ? ' · ' + new Date(w.date + 'T12:00:00Z').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : ''}`;
 const label = (r) => readingLine({ ...r, rec: false }) || 'reading';
 
 function card(r, where, wk) {
@@ -190,11 +190,11 @@ function wire(host, ctx) {
 
 function weekItems(ctx, k) {
   const at = find(ctx, k), items = [{ head: 'Move to' }];
-  const nums = weekNumbers(ctx.sched?.terms);
+  const nums = numsOf(ctx.S, ctx.sched);
   (ctx.sched?.terms || []).forEach((t, ti) => { t.weeks.forEach((w, wi) => {
     if (w.kind === 'off') return; const n = nums[ti][wi].num;
     const l = `terms.${ti}.weeks.${wi}.readings`; if (at && !at.pool && at.l === l) return;
-    items.push({ label: `${weekName(w, n)}: ${w.topic || w.speaker || w.talk || ''}`.replace(/: $/, ''), run: () => moveReading(ctx, k, l) });
+    items.push({ label: `${weekName(w, n)}: ${plain(titleOf(w))}`.replace(/: $/, ''), run: () => moveReading(ctx, k, l) });
   }); });
   return items;
 }

@@ -5,17 +5,18 @@
 // syllabus for the header: "offering.instructor.name"); rows that can move or go carry data-l
 // (their list's path) and data-i. Every row has a handle: drag it, or focus it and use ↑/↓.
 
-import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-22.09';
-import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-22.09';
-import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-22.09';
-import { assignForm, wireAssign } from './assign.js?v=2026-12-22.09';
-import { SCALES, scaleRows } from './university.js?v=2026-12-22.09';
-import { policyForm, wirePolicies } from './policies.js?v=2026-12-22.09';
-import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-22.09';
-import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.09';
-import { richEditor } from './rich.js?v=2026-12-22.09';
-import { rid } from './course.js?v=2026-12-22.09';
-import { whoForm, whoClick } from './whoform.js?v=2026-12-22.09';
+import { esc, monthDay, weekday, plain, splitAt } from './model.js?v=2026-12-22.10';
+import { moveWeek, insertWeek, nextDate } from './weeks.js?v=2026-12-22.10';
+import { rowName, titleOf, wordOf } from './shape.js?v=2026-12-22.10';
+import { scheduleForm, wireSchedule, keepWeek, revealWeek } from './schedule.js?v=2026-12-22.10';
+import { assignForm, wireAssign } from './assign.js?v=2026-12-22.10';
+import { SCALES, scaleRows } from './university.js?v=2026-12-22.10';
+import { policyForm, wirePolicies } from './policies.js?v=2026-12-22.10';
+import { readingBody, wireReadings, parseReading, openDetails } from './readings.js?v=2026-12-22.10';
+import { addToLinden, canAdd } from './addlinden.js?v=2026-12-22.10';
+import { richEditor } from './rich.js?v=2026-12-22.10';
+import { rid } from './course.js?v=2026-12-22.10';
+import { whoForm, whoClick } from './whoform.js?v=2026-12-22.10';
 
 const BLOCKS = { h2: 'Heading', h3c: 'Centred heading', h3: 'Subheading', h4: 'Small heading', p: 'Paragraph', li: 'List item', tip: 'Tip (boxed)' };
 export const GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></g></svg>';
@@ -142,7 +143,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     ? `<div class="vnote own">Only in <b>${esc(vctx.name)}</b>: edits here don’t change the other versions. <button class="b sm" data-act="share">Use the shared version</button></div>`
     : `<div class="vnote">Shared by every version: edits here change them all. <button class="b sm" data-act="own">Make it ${esc(vctx.name)}’s own</button></div>`;
   host.innerHTML = `<div class="ehead"><h2>${esc(x.kind === 'header' ? 'Course and instructor' : x.title)}</h2>
-    ${x.kind === 'schedule' ? '<button class="b sm" data-act="schset" aria-controls="schSet" title="How readings print, week numbers, section title">Settings</button>' : x.kind === 'assignments' ? '<button class="b sm" data-act="aset" aria-controls="asgSet" title="Section title, note beside the heading">Settings</button>' : x.kind === 'policies' ? '<button class="b sm" data-act="plib" aria-controls="libPane" title="York’s policies and your own, to add to this syllabus">Policy library</button>' : ''}
+    ${x.kind === 'schedule' ? '<button class="b sm" data-act="schset" aria-controls="schSet" title="Dates or none, the columns, how readings print, section title">Settings</button>' : x.kind === 'assignments' ? '<button class="b sm" data-act="aset" aria-controls="asgSet" title="Section title, note beside the heading">Settings</button>' : x.kind === 'policies' ? '<button class="b sm" data-act="plib" aria-controls="libPane" title="York’s policies and your own, to add to this syllabus">Policy library</button>' : ''}
     ${x.kind === 'header' ? '' : `<button class="ic" data-act="secmore" aria-haspopup="menu" aria-label="More for this section: hide, move, delete" title="Hide, move, delete">${MORE}</button>`}</div>
     ${x.hidden ? '<p class="hidnote">Hidden: it isn’t on the page. <button class="lnk" data-act="hide">Show it</button></p>' : ''}
     ${x.kind === 'assignment' && s.sections.some((y) => y.kind === 'assignments') ? '<button class="lnk aback" data-act="aback">← Assignments table</button>' : ''}${vnote}${titleF}<div class="ef">${body}</div>`;
@@ -179,7 +180,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
     it ??= blank(what, A);
     if (what === 'week') {
       const r = keepWeek(x, () => insertWeek(A, at, it)); at = r.at;
-      if (r.shifted) { msg = `${it.date ? `Week added on ${monthDay(it.date)}` : 'Week added'}. The classes after it moved down a date.`; undo = true; }
+      if (r.shifted && !x.noDates) { msg = `${it.date ? `Week added on ${monthDay(it.date)}` : 'Week added'}. The classes after it moved down a date.`; undo = true; }
     } else A.splice(at, 0, it);
     const sel = `[data-l="${l}"][data-i="${at}"]`;
     if (what === 'week') revealWeek(`${l}.${at}.`, x);
@@ -232,15 +233,15 @@ export function drawEditor(host, s, secId, onChange, vctx) {
   const readingMenu = (b, r) => {
     const lp = r.dataset.l, i = +r.dataset.i, l = getAt(root, lp), it = l[i], np = `${lp}.${i}`, name = it.a || it.raw || 'The reading';
     const act = (a) => () => { b.dataset.act = a; b.click(); };
-    const weeks = () => popup(b, x.terms.flatMap((t, ti) => [{ head: t.name || `Term ${ti + 1}` }, ...t.weeks.flatMap((w, wi) => (w.kind === 'off' || w.readings === l ? [] : [{ label: `${w.date ? monthDay(w.date) : 'No date'}: ${plain(w.kind === 'talk' ? `Talk, ${w.speaker || ''}` : w.kind === 'prep' ? `Preparation for ${w.speaker || ''}` : w.topic || '')}`.replace(/[:,]? *$/, ''), run: () => {
+    const weeks = () => popup(b, x.terms.flatMap((t, ti) => [{ head: t.name || `Term ${ti + 1}` }, ...t.weeks.flatMap((w, wi) => (w.kind === 'off' || w.readings === l ? [] : [{ label: `${rowName(s, x, ti, wi)}: ${plain(titleOf(w))}`.replace(/[:,]? *$/, ''), run: () => {
       l.splice(i, 1); (w.readings ??= []).push(it); if (w.tba) delete w.tba; openNote = null;
-      onChange({ focus: l.length ? `[data-l="${lp}"][data-i="${Math.min(i, l.length - 1)}"] > [data-grip]` : `[data-act="add"][data-l="${lp}"]`, flash: `[data-l="terms.${ti}.weeks"][data-i="${wi}"]`, toast: `${name} moved to ${w.date ? monthDay(w.date) : 'that week'}.`, undo: `[data-l="${lp}"][data-i="${i}"] > [data-grip]` });
+      onChange({ focus: l.length ? `[data-l="${lp}"][data-i="${Math.min(i, l.length - 1)}"] > [data-grip]` : `[data-act="add"][data-l="${lp}"]`, flash: `[data-l="terms.${ti}.weeks"][data-i="${wi}"]`, toast: `${name} moved to ${w.date || x.noDates ? rowName(s, x, ti, wi) : 'that week'}.`, undo: `[data-l="${lp}"][data-i="${i}"] > [data-grip]` });
     } }]))]));
     popup(b, [{ label: 'Details…', run: act('rdet') },
       { label: it.note ? 'Edit your note…' : 'Add a note for yourself…', run: () => { openNote = np; onChange({ focus: `[data-p="${np}.note"]`, look: true }); } },
       { label: it.hidden ? 'Show on the page' : 'Hide from the page', run: act('rhide') },
       ...(canAdd(it) ? [{ label: 'Add to Linden…', run: () => addToLinden(it) }] : []),
-      { label: 'Move to another week…', run: weeks },
+      { label: `Move to another ${wordOf(x).toLowerCase()}…`, run: weeks },
       ...(s.pool ? [{ label: 'Back to the sandbox', run: act('aside') }] : []),
       { label: 'Delete', danger: true, run: () => { l.splice(i, 1); openNote = null; openDetails(null); gone(lp, i, it.a ? `${it.a}${it.y ? ' ' + it.y : ''}` : 'Reading'); } }]);
   };
@@ -296,7 +297,7 @@ export function drawEditor(host, s, secId, onChange, vctx) {
       if (/\.readings$/.test(tl)) { const w = getAt(root, tl.replace(/\.readings$/, '')); if (w.tba) w.tba = false; }
       if (dragged && fl !== tl && /\.readings$/.test(tl)) {   // dropped on another week: the open one stays open
         const wk = tl.split('.'), sel = `[data-l="terms.${wk[1]}.weeks"][data-i="${wk[3]}"]`, w = getAt(root, tl.replace(/\.readings$/, ''));
-        return onChange({ flash: sel, toast: `${it.a || it.raw || 'The reading'} moved to ${w.date ? monthDay(w.date) : 'that week'}.`, undo: true });
+        return onChange({ flash: sel, toast: `${it.a || it.raw || 'The reading'} moved to ${w.date || x.noDates ? rowName(s, x, +wk[1], +wk[3]) : 'that week'}.`, undo: true });
       }
     }
     onChange({ focus: `[data-l="${tl}"][data-i="${to}"] > [data-grip]` });

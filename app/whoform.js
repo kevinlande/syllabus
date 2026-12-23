@@ -4,9 +4,9 @@
 //   whoClick(act, b, s, onChange)   its buttons; true when it was one of them
 //   openWho(sel)                    opens the line that has the field sel looks for
 
-import { esc } from './model.js?v=2026-12-22.09';
-import { field } from './editor.js?v=2026-12-22.09';
-import { ROLES, KINDS, SETS, all, keep, filled, roleOf, kindOf } from './people.js?v=2026-12-22.09';
+import { esc } from './model.js?v=2026-12-22.10';
+import { field } from './editor.js?v=2026-12-22.10';
+import { ROLES, KINDS, SETS, all, keep, filled, roleOf, kindOf } from './people.js?v=2026-12-22.10';
 
 const BLANK = { people: () => ({ name: '', role: 'Teaching assistant', email: '', office: '' }), meets: () => ({ kind: 'Lab', time: '', room: '' }) };
 let open = '';   // the line that's open: "people1"

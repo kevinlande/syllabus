@@ -18,19 +18,19 @@
 // Never on the site: hidden sections, hidden readings, notes on readings, the readings sandbox,
 // import notes, other variants (test/run.mjs checks).
 
-import { peopleOf, meetsOf, roleOf, kindOf, teachers } from './people.js?v=2026-12-22.09';
-import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.09';
-import { md, esc, plain, monthDay, weekday, dateLabel, readingText, duesFor, dueLabel, mdBlanks, emailsIn, printed } from './model.js?v=2026-12-22.09';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.09';
-import { blocksToHtml } from './rich.js?v=2026-12-22.09';
-import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.09';
-import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.09';
-import { courseIcs, meetingOn } from './ics.js?v=2026-12-22.09';
-import { toRis, toBib } from './readingfile.js?v=2026-12-22.09';
-import { proxyOf, lmsOf } from './university.js?v=2026-12-22.09';
-import { siteLook, COLORS } from './styles.js?v=2026-12-22.09';
-import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-22.09';
-import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-22.09';
+import { peopleOf, meetsOf, roleOf, kindOf, teachers } from './people.js?v=2026-12-22.10';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.10';
+import { md, esc, plain, monthDay, weekday, dateLabel, readingText, dueLabel, mdBlanks, emailsIn, printed } from './model.js?v=2026-12-22.10';
+import { colsOf, offCells, hasCol, wordOf, numsOf, readsOf, titleOf, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-22.10';
+import { blocksToHtml } from './rich.js?v=2026-12-22.10';
+import { FIG_CSS, numbered } from './figure.js?v=2026-12-22.10';
+import { imageOf, extOf, b64Of } from './images.js?v=2026-12-22.10';
+import { courseIcs, meetingOn } from './ics.js?v=2026-12-22.10';
+import { toRis, toBib } from './readingfile.js?v=2026-12-22.10';
+import { proxyOf, lmsOf } from './university.js?v=2026-12-22.10';
+import { siteLook, COLORS } from './styles.js?v=2026-12-22.10';
+import { SITE_STYLES, SITE_PHONE } from './sitestyles.js?v=2026-12-22.10';
+import { FONTS, faces, fontFiles } from './fonts.js?v=2026-12-22.10';
 
 // The website's settings, kept with the offering (S.offering.site), filled in where missing.
 export function siteOptions(S) {
@@ -66,13 +66,12 @@ const paras = (t) => String(t || '').split(/\n\s*\n/).map((p) => p.trim()).filte
 
 // The syllabus's meetings, numbered as the printed schedule numbers them, with what's due.
 function meetings(S, x) {
-  const opt = S.options.schedule, dues = duesFor(S), out = [];
-  const nums = weekNumbers(x.terms, opt.weeks), under = dueRows(x.terms, dues);
+  const opt = S.options.schedule, out = [], nums = numsOf(S, x), under = hasCol(S, x, 'due') ? duesUnder(S, x) : x.terms.map((t) => t.weeks.map(() => []));
   x.terms.forEach((term, ti) => {
     term.weeks.forEach((w, wi) => {
       const next = term.weeks[wi + 1]?.date || x.terms[ti + 1]?.weeks[0]?.date || '9999';
       const due = under[ti][wi];
-      const readings = (w.readings || []).filter((r) => !r.hidden);
+      const readings = readsOf(S, x, w);
       let num = '';
       if (opt.weeks !== 'off') num = nums[ti][wi].num;
       out.push({ term: term.name, ti, w, num, due, readings, next: next === '9999' ? '' : next });
@@ -81,8 +80,8 @@ function meetings(S, x) {
   return out;
 }
 const topicOf = (w) => (w.kind === 'talk' ? `Talk: ${esc(w.speaker)}${w.aff ? ` (${esc(w.aff)})` : ''}${w.talk ? `, <i>${esc(w.talk)}</i>` : ''}`
-  : w.kind === 'prep' ? `Preparation for ${esc(w.speaker)}` : md(w.topic || ''));
-const dueText = (d) => `${md(d.name.replace(/\s*\(.*\)$/, ''))} <span class="s-when">${weekday(d.date)} ${monthDay(d.date)}</span>`;
+  : w.kind === 'prep' ? `Preparation for ${esc(w.speaker)}` : `${kindLabel(w)}${kindLabel(w) && w.topic ? ': ' : ''}${md(w.topic || '')}`);
+const dueText = (d) => `${md(d.name.replace(/\s*\(.*\)$/, ''))} ${dueWhen(d) ? `<span class="s-when">${esc(dueWhen(d))}</span>` : ''}`.trim();
 
 // A reading in full: authors (year). Title. Where. And its links.
 const web = (u) => (/^https?:\/\/[^\s"<>]+$/i.test(u || '') ? u : '');
@@ -113,21 +112,21 @@ export function buildSite(S, { lookup = null } = {}) {
   const pols = shownSecs.filter((x) => x.kind === 'policies');
   const on = {
     schedule: !!(o.pages.schedule && sched),
-    readings: !!(o.pages.readings && sched && sched.terms.some((t) => t.weeks.some((w) => (w.readings || []).some((r) => !r.hidden)))),
+    readings: !!(o.pages.readings && sched && sched.terms.some((t) => t.weeks.some((w) => readsOf(S, sched, w).length))),
     assignments: !!(o.pages.assignments && (asgs.length || table || scale)),
     policies: !!(o.pages.policies && pols.length),
   };
   const c = S.course, off = S.offering, ins = off.instructor || {}, m = off.meetings || {};
   const code = c.code || '', title = o.title.trim() || c.title || code || 'Course';
   const updated = S.dated ? `${monthDay(S.dated)}, ${S.dated.slice(0, 4)}` : '';
-  const M = sched ? meetings(S, sched) : [];
+  const M = sched ? meetings(S, sched) : [], W = esc(wordOf(sched));
   const files = {}, pages = [];
   // The files to download: the calendar, the readings and the PDF.
   const events = [], short = (t) => plain(t || '').replace(/\s*\(.*\)$/, '');
   if (o.pages.calendar) {
     for (const { w, readings } of M) {
       if (!w.date || w.kind === 'off') continue;
-      const topic = w.kind === 'talk' ? `Talk: ${w.speaker}${w.talk ? `, ${w.talk}` : ''}` : w.kind === 'prep' ? `Preparation for ${w.speaker}` : w.topic || '';
+      const topic = w.kind === 'talk' ? `Talk: ${w.speaker}${w.talk ? `, ${w.talk}` : ''}` : titleOf(w);
       [w.date, w.also].filter(Boolean).forEach((d) => events.push({ id: 'class-' + d + (events.some((e) => e.id === 'class-' + d) ? '-' + events.length : ''), date: d, timed: true, place: meetingOn(S, d)?.room || '', title: [code || title, plain(topic)].filter(Boolean).join(': '),
         text: [w.note && plain(w.note), ...readings.map((r) => `${r.rec ? 'Recommended: ' : 'Read: '}${plain(readingText(r))}`)].filter(Boolean).join('\n') }));
     }
@@ -192,7 +191,7 @@ ${body}
   if (files['syllabus.pdf']) facts.push(['Syllabus', '<a href="syllabus.pdf">Printed syllabus (PDF)</a>']);
   if (calLinks) facts.push(['Calendar', `<span class="s-cal">${calLinks}</span>`]);
   const next = M.filter((x) => x.w.date && x.w.kind !== 'off').map((x) => `<article class="s-week" data-date="${x.w.date}" data-until="${x.next}" hidden aria-labelledby="nw-${x.w.date}">
-<p class="s-kick"><span class="s-when-now">Next class</span>${x.num !== '' ? ` · Week ${x.num}` : ''} · ${weekday(x.w.date)}, ${monthDay(x.w.date)}</p>
+<p class="s-kick"><span class="s-when-now">Next class</span>${x.num !== '' ? ` · ${W} ${x.num}` : ''} · ${weekday(x.w.date)}, ${monthDay(x.w.date)}</p>
 <h2 id="nw-${x.w.date}">${topicOf(x.w)}</h2>
 ${x.readings.length ? `<ul>${x.readings.map((r) => `<li>${fullRef(r, o, lookup)}</li>`).join('')}</ul>` : ''}
 ${x.due.length ? `<p class="s-due"><b>Due:</b> ${x.due.map(dueText).join('; ')}</p>` : ''}
@@ -214,27 +213,29 @@ ${facts.length ? `<dl class="s-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>
 
   // ---- schedule ----
   if (on.schedule) {
-    const wk = S.options.schedule.weeks !== 'off';
+    const cols = colsOf(S, sched), wk = cols.some((c) => c.id === 'num'), nd = !!sched.noDates, dw = nd ? ' data-w=""' : W === 'Week' ? '' : ` data-w="${W}"`;
     let rows = '', term = null;
     for (const x of M) {
-      if (x.term && x.term !== term) { term = x.term; rows += `<tr class="s-term-row"><th colspan="${wk ? 5 : 4}" scope="colgroup">${esc(term)}</th></tr>`; }
+      if (x.term && x.term !== term) { term = x.term; rows += `<tr class="s-term-row"><th colspan="${cols.length}" scope="colgroup">${esc(term)}</th></tr>`; }
       term = x.term;
-      const date = x.w.date ? dateLabel(x.w.date, x.w.also) : '';
-      if (x.w.kind === 'off') { rows += `<tr class="s-off" data-date="${x.w.date || ''}">${wk ? '<td></td>' : ''}<td class="s-date">${date}</td><td colspan="2">${esc(x.w.topic)}</td><td>${x.due.map(dueText).join('<br>')}</td></tr>`; continue; }
+      const date = x.w.date ? (sched.wday ? weekday(x.w.date) + ' ' : '') + dateLabel(x.w.date, x.w.also) : '';
+      if (x.w.kind === 'off') { rows += `<tr class="s-off" data-date="${x.w.date || ''}">${offCells(cols).map((c) => (c.span ? `<td${c.span > 1 ? ` colspan="${c.span}"` : ''}>${c.topic ? esc(x.w.topic) : ''}</td>` : c.id === 'num' ? '<td></td>' : c.id === 'date' ? `<td class="s-date">${date}</td>` : `<td>${x.due.map(dueText).join('<br>')}</td>`)).join('')}</tr>`; continue; }
       const rd = x.readings.map((r) => { const t = on.readings ? md(readingText(r, S.options.schedule.print)).replace(/<\/?a\b[^>]*>/g, '') : md(readingText(r, S.options.schedule.print)); return `<span>${on.readings ? `<a href="readings.html#${idOf(r)}">${t}</a>` : t}${r.rec ? ' <span class="s-rec">Rec.</span>' : ''}</span>`; }).join('') || (x.w.tba ? '<i>Reading to be announced</i>' : '');
-      rows += `<tr id="week-${x.w.date || x.num}" data-date="${x.w.date || ''}" data-until="${x.next}">${wk ? `<td class="s-num">${x.num}</td>` : ''}<td class="s-date">${date}</td><td class="s-topic">${topicOf(x.w)}${x.w.note ? `<br><span class="s-wnote">${md(x.w.note)}</span>` : ''}</td><td class="s-rd">${rd}</td><td class="s-due-c">${x.due.map(dueText).join('<br>')}</td></tr>`;
+      const cell = { num: `<td class="s-num"${dw}>${nd ? `${W} ` : ''}${x.num}</td>`, date: `<td class="s-date">${date}</td>`, topic: `<td class="s-topic">${topicOf(x.w)}${x.w.note ? `<br><span class="s-wnote">${md(x.w.note)}</span>` : ''}</td>`, reads: `<td class="s-rd">${rd}</td>`, due: `<td class="s-due-c">${x.due.map(dueText).join('<br>')}</td>` };
+      const mine = (c) => { const t = cellOf(x.w, c.id).trim(); return `<td class="s-own">${t ? `<b class="s-lab">${esc(c.name)}: </b>${md(t).replace(/\n/g, '<br>')}` : ''}</td>`; };
+      rows += `<tr id="week-${x.w.date || x.num}" data-date="${x.w.date || ''}" data-until="${x.next}">${cols.map((c) => cell[c.id] ?? mine(c)).join('')}</tr>`;
     }
     page('schedule.html', 'Schedule', `<h1>${esc(sched.title || 'Schedule')}</h1>${sched.lede ? `<p class="s-lede">${esc(sched.lede)}</p>` : ''}${calLinks ? `<p class="s-get">${calLinks}</p>` : ''}
-<table class="s-sched"><thead><tr>${wk ? '<th scope="col">Week</th>' : ''}<th scope="col">Date</th><th scope="col">Topic</th><th scope="col">Readings</th><th scope="col">Due</th></tr></thead><tbody>${rows}</tbody></table>`, { wide: true });
+<table class="s-sched"><thead><tr>${cols.map((c) => `<th scope="col">${esc(c.id === 'num' && (nd || c.name === 'Wk') ? wordOf(sched) : c.name)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`, { wide: true });
   }
 
   // ---- readings ----
   if (on.readings) {
-    const byWeek = M.filter((x) => x.readings.length).map((x) => `<h2>${x.num !== '' ? `Week ${x.num} · ` : ''}${x.w.date ? monthDay(x.w.date) + ' · ' : ''}${topicOf(x.w)}</h2>
+    const byWeek = M.filter((x) => x.readings.length).map((x) => `<h2>${x.num !== '' ? `${W} ${x.num} · ` : ''}${x.w.date ? monthDay(x.w.date) + ' · ' : ''}${topicOf(x.w)}</h2>
 <ul class="s-refs">${x.readings.map((r) => `<li id="${idOf(r)}">${fullRef(r, o, lookup)}</li>`).join('')}</ul>`).join('\n');
     const az = [...refs].sort((a, b) => plain(a.a || a.raw).localeCompare(plain(b.a || b.raw)) || String(a.y).localeCompare(String(b.y)));
     page('readings.html', 'Readings', `<h1>Readings</h1>
-${o.links.file ? '<p class="s-get">For Zotero, Mendeley or EndNote: <a href="readings.ris" download>all the readings (.ris)</a> For BibTeX: <a href="readings.bib" download>.bib</a></p>\n' : ''}<div class="s-order" role="group" aria-label="Order" hidden><button type="button" data-order="week" aria-pressed="true">By week</button><button type="button" data-order="az" aria-pressed="false">A–Z</button></div>
+${o.links.file ? '<p class="s-get">For Zotero, Mendeley or EndNote: <a href="readings.ris" download>all the readings (.ris)</a> For BibTeX: <a href="readings.bib" download>.bib</a></p>\n' : ''}<div class="s-order" role="group" aria-label="Order" hidden><button type="button" data-order="week" aria-pressed="true">By ${W.toLowerCase()}</button><button type="button" data-order="az" aria-pressed="false">A–Z</button></div>
 <div data-list="week">${byWeek}</div>
 <div data-list="az" hidden><ul class="s-refs">${az.map((r) => `<li>${fullRef(r, o, lookup)}</li>`).join('')}</ul></div>`);
   }
@@ -333,7 +334,7 @@ table { border-collapse: collapse; width: 100%; }
 .s-sched th, .s-tbl thead th { text-align: left; font: 650 12px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--mut); border-bottom: 2px solid var(--c); padding: 6px 10px; }
 .s-sched td, .s-tbl td, .s-tbl tbody th { border-bottom: 1px solid var(--rule); padding: 10px; vertical-align: top; text-align: left; }
 .s-sched .s-term-row th { font: 650 13px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); background: var(--band); padding: 14px 10px 8px; border-bottom: 1px solid var(--rule); }
-.s-num { font: 650 14px var(--ui); color: var(--c); white-space: nowrap; }
+.s-num { font: 650 14px var(--ui); color: var(--c); white-space: nowrap; } .s-lab { display: none; }
 .s-date, .s-when { font: 14px var(--ui); color: var(--mut); white-space: nowrap; }
 .s-rd span { display: block; } .s-rd > span + span { margin-top: 4px; }
 .s-rd a { color: inherit; text-decoration-color: var(--rule); } .s-rd a:hover { color: var(--c); }
@@ -397,7 +398,7 @@ ${FIG_CSS}
   .s-sched, .s-sched tbody { display: block; }
   .s-sched tr { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
   .s-sched td { display: block; border: 0; padding: 1px 0; }
-  .s-sched .s-topic, .s-sched .s-rd, .s-sched .s-due-c, .s-sched .s-off td[colspan] { grid-column: 1 / -1; }
+  .s-sched .s-topic, .s-sched .s-rd, .s-sched .s-own, .s-sched .s-due-c, .s-sched .s-off td[colspan] { grid-column: 1 / -1; } .s-lab { display: inline; font-weight: 600; }
   .s-sched .s-due-c:empty, .s-sched .s-rd:empty, .s-sched td:empty { display: none; }
   .s-sched .s-term-row { display: block; padding: 0; } .s-sched .s-term-row th { display: block; }
   tr.s-now { background: var(--c-soft); } tr.s-now td { background: none; }

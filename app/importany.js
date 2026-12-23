@@ -5,10 +5,11 @@
 //   weeksFrom(table), assignmentsFrom(table), scaleFrom(table)   a table as one of those, or null
 //   foundIn(s)               what an import found, for the review after it (main.js)
 
-import { unitText } from './instructions.js?v=2026-12-22.09';
-import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.09';
-import { readTyped } from './citation.js?v=2026-12-22.09';
-import { YORK_SCALE } from './university.js?v=2026-12-22.09';
+import { unitText } from './instructions.js?v=2026-12-22.10';
+import { parseDates, plain, newId, normalize, looksDated } from './model.js?v=2026-12-22.10';
+import { readTyped } from './citation.js?v=2026-12-22.10';
+import { setDates, placed, numDue, nWords } from './shape.js?v=2026-12-22.10';
+import { YORK_SCALE } from './university.js?v=2026-12-22.10';
 
 // ---- blocks ---------------------------------------------------------------------------------
 const CAP = /^\W*(table|figure|fig\.?)\s*\d+\s*[.:–—-]\s*/i;
@@ -67,7 +68,7 @@ export function scaleFrom(b) {
   }
   return null;
 }
-const WEEK = /^(?:week|wk\.?|class|session|meeting)?\s*#?\s*(\d{1,2})\b[.:)]?\s*/i;
+const WEEK = /^(?:week|wk\.?|class|session|meeting|module|unit|lesson)?\s*#?\s*(\d{1,2})\b[.:)]?\s*/i;
 // A date somewhere in a cell: "Week 3 (Sept 23)", "Tues Sept 23", "Sept 23–25" (its first day).
 export function dateIn(text, y, full) {
   const t = plain(text).replace(/\s+/g, ' ').trim(); if (!t) return [];
@@ -78,7 +79,8 @@ export function dateIn(text, y, full) {
 }
 const OFF = /reading week|no class|holiday|thanksgiving|family day|spring break|fall break|study break|class cancel+ed/i;
 export function weekOf(date, topic, readings = [], note = '') {
-  const t = plain(topic).replace(/\s+/g, ' ').trim(), w = { date: date[0] || '', kind: OFF.test(t) ? 'off' : 'class', topic: t };
+  const t = plain(topic).replace(/\s+/g, ' ').trim(), w = { date: date[0] || '', kind: OFF.test(t) ? 'off' : 'class', topic: t }, k = w.kind === 'class' && /^(lab|discussion|exam)\s*(?:[:–—]\s*(.*)|$)/i.exec(t);
+  if (k) { w.kind = { lab: 'lab', discussion: 'disc', exam: 'exam' }[k[1].toLowerCase()]; w.topic = (k[2] || '').trim(); }
   if (date[1]) w.also = date[1];
   const r = readings.map((x) => x.replace(/^\s*(?:[•·▪‣◦–-]|\d{1,2}[.)])\s+/, '').trim()).filter((x) => plain(x) && !/^(none|n\/a|—|–|-|(?:readings?:? )?(?:tba|tbd))$/i.test(plain(x).trim()));
   if (r.length && w.kind !== 'off') w.readings = r.map(readTyped); else if (r.length) note = [r.join('; '), note].filter(Boolean).join(' ');
@@ -93,19 +95,28 @@ export function weeksFrom(b, y, full) {
   if (headRow && H.some((h) => /^(weight|worth|value|marks?|points?|pts|%.*|.*\(%\)|percent(age)?)$/i.test(h)) && !H.some((h) => /week|topic|reading|session/i.test(h))) return null;   // (assignments, with their dates)
   const rows = g.map((_, i) => i).slice(headRow), dates = [0, 1].map((c) => (c < C ? rows.filter((r) => dateIn(txt(r, c), y, full).length).length : 0));
   let dc = dates[1] > dates[0] ? 1 : 0; const weekNos = rows.filter((r) => WEEK.test(cellT(g[r][0]))).length;
-  if (Math.max(...dates) < rows.length * 0.5) { if (!(weekNos >= rows.length * 0.7 && headRow && /week|class|session|topic/i.test(H.join(' ')))) return null; dc = 0; }
-  const by = (re) => H.findIndex((h, c) => c !== dc && re.test(h)); let rc = headRow ? by(/read|text|prepar/i) : -1, tc = headRow ? by(/topic|theme|subject|title|content|lecture/i) : -1; const uc = headRow ? H.findIndex((h, c) => c !== dc && c !== rc && c !== tc && /due|assign|deliver|homework|note/i.test(h)) : -1;
+  if (Math.max(...dates) < rows.length * 0.5) { if (!(weekNos >= rows.length * 0.7 && headRow && /week|class|session|topic|module|unit|lesson/i.test(H.join(' ')))) return null; dc = 0; }
+  const by = (re) => H.findIndex((h, c) => c !== dc && re.test(h)); let rc = headRow ? by(/read|text|prepar/i) : -1, tc = headRow ? by(/topic|theme|subject|title|content|lecture/i) : -1; const dueH = headRow ? by(/^due\b/i) : -1, uc = dueH >= 0 && dueH !== rc && dueH !== tc ? dueH : headRow ? H.findIndex((h, c) => c !== dc && c !== rc && c !== tc && /due|assign|deliver|homework|note/i.test(h)) : -1;
   const free = H.map((_, c) => c).filter((c) => c !== dc && c !== rc && c !== tc && c !== uc && !(c === 0 && dc === 1));
   if (tc < 0) tc = free.shift() ?? -1; if (rc < 0 && !headRow) rc = free.shift() ?? -1;
+  // (columns of the course's own, with a heading and something in them, are kept as columns)
+  const own = headRow ? free.filter((c) => H[c] && H[c].length <= 24 && !/due|notes?\b/i.test(H[c]) && rows.filter((r) => cellT(g[r][c])).length >= Math.max(2, rows.length * 0.2)).map((c, i) => ({ c, id: 'x' + (i + 1) })) : [], rest = free.filter((c) => !own.some((o) => o.c === c));
+  const mine = (w, r) => { for (const o of own) { const t = txt(r, o.c).trim(); if (t) (w.x ??= {})[o.id] = w.x[o.id] ? w.x[o.id] + '\n' + t : t; } return w; };
   const weeks = [], names = []; let last = null;   // names: rows that name the term under them
   for (const r of rows) {
     const d = dateIn(txt(r, dc), y, full), wide = g[r][0]?.cs >= C - 1, topic = tc >= 0 ? txt(r, tc) : '';
-    const rd = rc >= 0 ? txt(r, rc).split('\n') : [], due = [uc, ...free].filter((c) => c >= 0).map((c) => plain(txt(r, c)).trim()).filter(Boolean).join('; ');
+    const rd = rc >= 0 ? txt(r, rc).split('\n') : [], due = [uc, ...rest].filter((c) => c >= 0).map((c) => plain(txt(r, c)).trim()).filter(Boolean).join('; ');
     if (wide) { const t = cellT(g[r][0]); if (!d.length && TERMROW.test(t)) { names.push([weeks.length, t]); last = null; } else if (d.length || OFF.test(t)) weeks.push(last = weekOf(d, t.replace(/^[^:–—]{0,24}[:–—]\s*/, ''))); else if (t && last) last.note = [last.note, t].filter(Boolean).join(' '); continue; }
-    if (!d.length && !cellT(g[r][dc]) && last) { const more = weekOf([], topic, rd, due); if (more.topic) last.topic = [last.topic, more.topic].filter(Boolean).join('; '); if (more.readings) (last.readings ??= []).push(...more.readings); if (due) last.note = [last.note, due].filter(Boolean).join('; '); continue; }
-    weeks.push(last = weekOf(d, topic || txt(r, dc).replace(WEEK, ''), rd, due));
+    if (!d.length && !cellT(g[r][dc]) && last) { const more = weekOf([], topic, rd, due); if (more.topic) last.topic = [last.topic, more.topic].filter(Boolean).join('; '); if (more.readings) (last.readings ??= []).push(...more.readings); if (due) last.note = [last.note, due].filter(Boolean).join('; '); mine(last, r); continue; }
+    weeks.push(last = mine(weekOf(d, topic || txt(r, dc).replace(WEEK, ''), rd, due), r));
   }
   if (names.length) weeks.names = names;
+  // How it was laid out: its own columns and headings, weekdays, and what its rows are called.
+  const dated = weeks.some((w) => w.date), said = rows.map((r) => /^(week|module|unit|lesson|session|class)\b\s*#?\s*\d/i.exec(txt(r, dc).trim())?.[1]).filter(Boolean), word = said.length >= rows.length / 2 ? said[0] : /^(week|module|unit|lesson|session|class)$/i.exec(H[dc] || '')?.[1];
+  if (word && !dated && !/^week$/i.test(word)) weeks.word = word[0].toUpperCase() + word.slice(1).toLowerCase();
+  if (dated && rows.filter((r) => /^(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+\S/i.test(txt(r, dc).trim())).length >= rows.length * 0.7) weeks.wday = true;
+  if (own.length) weeks.cols = [{ id: dated ? 'date' : 'num', c: dc }, ...(dc === 1 ? [{ id: 'num', c: 0 }] : []), ...(tc >= 0 ? [{ id: 'topic', c: tc, name: /topic/i.test(H[tc]) ? '' : H[tc] }] : []), ...(rc >= 0 ? [{ id: 'reads', c: rc, name: /^readings?$/i.test(H[rc]) ? '' : H[rc] }] : []), ...(uc >= 0 ? [{ id: 'due', c: uc, name: /^due$/i.test(H[uc]) ? '' : H[uc] }] : []), ...own.map((o) => ({ ...o, name: H[o.c] }))]
+    .sort((a, b) => a.c - b.c).map(({ id, name }) => ({ id, ...(name && name.length <= 24 ? { name } : {}) }));
   return weeks.length >= 3 ? weeks : null;
 }
 const PCT = /(\d{1,3}(?:\.\d+)?)\s*%/;
@@ -136,6 +147,14 @@ function assignmentLine(l, y, full) {
   const dm = /\b(?:due:?\s*)((?:on\s+)?[^.;)]+)/i.exec(before + ' | ' + after), d = dm ? dm[1].replace(/^on\s+/i, '').replace(/\s*\|.*$/, '').trim() : parseDates(after, y, full).length ? after : '';
   const name = (before || after.replace(/^(for|of)\s+/i, '')).replace(/[\s,(]*\bdue\b.*$/i, '');
   return name && name.length <= 90 ? { it: itemOf(name, d, +m[1], y, full), rest: before && !d && after.length > 25 ? after : '' } : null;
+}
+
+// The columns of a table, for the schedule it goes in: two tables' columns of the same name are one.
+function shapeOf(x, w) {
+  if (w.word) x.word ??= w.word; if (w.wday) x.wday = true; if (!w.cols) return;
+  if (!x.cols) { x.cols = w.cols; return; }
+  const to = {}; for (const c of w.cols) if (/^x\d/.test(c.id)) { let y = x.cols.find((z) => /^x\d/.test(z.id) && z.name?.toLowerCase() === c.name?.toLowerCase()); if (!y) { let n = 1; while (x.cols.some((z) => z.id === 'x' + n)) n++; x.cols.push(y = { ...c, id: 'x' + n }); } to[c.id] = y.id; } else if (!x.cols.some((z) => z.id === c.id)) x.cols.push(c);
+  for (const k of w) if (k.x) k.x = Object.fromEntries(Object.entries(k.x).map(([a, v]) => [to[a], v]));
 }
 
 // ---- the whole of one ---------------------------------------------------------------------------
@@ -237,7 +256,7 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
     const skip = new Set();
     for (const l of ls) {
       if (!l.tbl || l.tb === seen) continue; seen = l.tb;
-      const w = weeksFrom(l.tbl, y, full); if (w) { (sched ??= add({ kind: 'schedule', id: 'schedule', title: 'Schedule', lede: '', terms: [] }));
+      const w = weeksFrom(l.tbl, y, full); if (w) { (sched ??= add({ kind: 'schedule', id: 'schedule', title: 'Schedule', lede: '', terms: [] })); shapeOf(sched, w);
         const name = sched.terms.length || /fall|winter|spring|summer|term/i.test(p.title) ? p.title : '', cuts = w.names || [];
         if (!cuts.length || cuts[0][0] > 0) sched.terms.push({ name, weeks: cuts.length ? w.slice(0, cuts[0][0]) : [...w] });
         cuts.forEach(([at, n], k) => { const part = w.slice(at, cuts[k + 1]?.[0]); if (part.length) sched.terms.push({ name: n, weeks: part }); });
@@ -295,12 +314,16 @@ export function importAny(lines, { today = new Date(), title: given = '' } = {})
   for (const x of s.sections) if ((x.kind === 'text' || x.kind === 'details') && names.has(key(x.title))) { if (x.kind === 'text') { x.blocks = x.text.split('\n\n').map((t) => ({ t: 'p', text: t })); delete x.text; } x.kind = 'assignment'; }
   if (loose.length) { add(loose.every((b) => b.t === 'p') ? { kind: 'text', id: 'import', title: 'From the import', text: loose.map((b) => b.text).join('\n\n') } : { kind: 'details', id: 'import', title: 'From the import', blocks: loose }); notes.push('“From the import” has what came before the first heading. Move what you need and delete the rest.'); }
   // what's due in a week is shown from the assignments
+  if (sched && !sched.terms.some((t) => t.weeks.some((w) => w.date))) {
+    setDates(sched, false); notes.push(`The schedule has no dates, so it’s set to print without them. Its Settings can add them.`);
+    if (asg) for (const it of asg.groups.flatMap((g) => g.items)) if (placed(sched, it)) it.seq = true;
+  }
   if (sched && asg) for (const w of sched.terms.flatMap((t) => t.weeks)) {
     let t = w.note || '';
-    for (const it of asg.groups.flatMap((g) => g.items)) { const n = it.name.replace(/\s*\(.*\)\*?$|\*$/g, '').trim(); if (n && t.startsWith(n)) { const m = /^\W*(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,? )?[a-z]{3,9}\.? \d{1,2}\b[\s;]*/i.exec(t.slice(n.length)); if (m && dateIn(m[0], y, full).length) t = t.slice(n.length + m[0].length); } }
+    for (const it of asg.groups.flatMap((g) => g.items)) { const n = it.name.replace(/\s*\(.*\)\*?$|\*$/g, '').trim(); if (n && t.startsWith(n)) { const nd = numDue(sched, it); if (nd) { t = t.slice(n.length).replace(/^[\s;]+/, ''); if (nd.rest && t.startsWith(nd.rest)) t = t.slice(nd.rest.length).replace(/^[\s;]+/, ''); continue; } const m = /^\W*(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,? )?[a-z]{3,9}\.? \d{1,2}\b[\s;]*/i.exec(t.slice(n.length)); if (m && dateIn(m[0], y, full).length) { t = t.slice(n.length + m[0].length); if (it.dates?.length === 1) it.seq = true; } } }
     if (t !== (w.note || '')) { if (t) w.note = t; else delete w.note; }
   }
-  if (sched) { const n = sched.terms.flatMap((t) => t.weeks).filter((w) => !w.date).length; if (n) notes.push(`${n} week${n === 1 ? ' has' : 's have'} no date the import could read.`); }
+  if (sched && !sched.noDates) { const n = sched.terms.flatMap((t) => t.weeks).filter((w) => !w.date).length; if (n) notes.push(`${n} week${n === 1 ? ' has' : 's have'} no date the import could read.`); }
   s.importNotes = notes; s.options = { layout: 'classic' };   // (runs on from page to page: nothing has to fit on page 1)
   return normalize(s);
 }
@@ -311,7 +334,7 @@ export function foundIn(s) {
   const c = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`, out = [], missing = [], of = (k) => s.sections.filter((x) => x.kind === k), sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
   const head = [s.course.code || s.course.title, s.offering.term, s.offering.instructor?.name].filter(Boolean); out.push({ n: head.join(', ') || 'No course name', at: 'header' });
   const sch = of('schedule'), wk = sum(sch, (x) => sum(x.terms, (t) => t.weeks.length)), rd = sum(sch, (x) => sum(x.terms, (t) => sum(t.weeks, (w) => w.readings?.length || 0)));
-  if (wk) out.push({ n: c(wk, 'week') + (rd ? `, ${c(rd, 'reading')}` : ''), at: sch[0].id }); else missing.push('a schedule');
+  if (wk) out.push({ n: nWords(sch[0], wk) + (rd ? `, ${c(rd, 'reading')}` : ''), at: sch[0].id }); else missing.push('a schedule');
   const as = of('assignments'), items = as.flatMap((x) => x.groups.flatMap((g) => g.items)); if (items.length) { const w = as.flatMap((x) => x.groups).reduce((a, g) => a + (typeof g.weight === 'number' ? g.weight : sum(g.items, (i) => (typeof i.weight === 'number' ? i.weight : 0))), 0); out.push({ n: c(items.length, 'assignment') + (w ? `, ${unitText(as[0], w)} in all` : ''), at: as[0].id }); } else missing.push('an assignment table');
   const po = of('policies'), pn = sum(po, (x) => x.items.length); if (pn) out.push({ n: c(pn, 'policy', 'policies'), at: po[0].id }); else missing.push('policies');
   if (of('scale').length) out.push({ n: 'A grading scale', at: of('scale')[0].id });

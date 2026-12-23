@@ -9,14 +9,14 @@
 // Pages are filled here, in the browser, by measuring: what's on screen is what prints.
 // Returns { pages, over } (over: px page 1 runs past its bottom, else 0).
 
-import { md, esc, plain, monthDay, weekday, dateLabel, parseIso, readingText, section, duesFor, dueLabel, mdBlanks, emailsIn } from './model.js?v=2026-12-22.09';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-22.09';
-import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.09';
-import { figureHtml, numbered } from './figure.js?v=2026-12-22.09';
-import { lmsOf } from './university.js?v=2026-12-22.09';
-import { lookOf, COLORS } from './styles.js?v=2026-12-22.09';
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-22.09';
-import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.09';
+import { md, esc, plain, monthDay, weekday, parseIso, readingText, section, dueLabel, mdBlanks, emailsIn } from './model.js?v=2026-12-22.10';
+import { colsOf, offCells, numsOf, numText, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-22.10';
+import { tableHtml, normTable, rowGroups } from './table.js?v=2026-12-22.10';
+import { figureHtml, numbered } from './figure.js?v=2026-12-22.10';
+import { lmsOf } from './university.js?v=2026-12-22.10';
+import { lookOf, COLORS } from './styles.js?v=2026-12-22.10';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-22.10';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-22.10';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -233,14 +233,13 @@ function block(b, x) {
 
 // ---- the schedule table ----------------------------------------------------------------------
 function schedule(s, x, flow) {
-  const opt = s.options.schedule, wk = opt.weeks !== 'off', ncol = wk ? 5 : 4;
-  const dues = duesFor(s);
+  const opt = s.options.schedule, cols = colsOf(s, x), ncol = cols.length, CLS = { num: 'wn', date: 'dt', topic: 'tp', due: 'dc' };
   const head = h('h2', 'hot', `${esc(x.title)}${x.lede ? ` <small>${esc(x.lede)}</small>` : ''}`);
   head.dataset.sec = x.id; head.dataset.keep = '1';
   flow.place(head);
   let tbody = null;
   const table = () => {
-    const t = h('table', 'sch hot', `<thead><tr>${wk ? '<th class="wn">Wk</th>' : ''}<th class="dt">Date</th><th class="tp">Topic</th><th>Readings</th><th class="dc">Due</th></tr></thead>`);
+    const t = h('table', `sch hot${x.noDates ? ' nd' : ''}${x.wday ? ' wkday' : ''}`, `<thead><tr>${cols.map((c) => `<th${CLS[c.id] ? ` class="${CLS[c.id]}"` : ''}>${esc(c.name)}</th>`).join('')}</tr></thead>`);
     t.dataset.sec = x.id; tbody = h('tbody'); t.append(tbody); flow.cur.body.append(t); return t;
   };
   table();
@@ -258,22 +257,28 @@ function schedule(s, x, flow) {
     else if (!isHead && termName) tbody.append(h('tr', 'tmr', `<td colspan="${ncol}">${esc(termName)} <span>(continued)</span></td>`));
     tbody.append(tr);
   };
-  const nums = weekNumbers(x.terms, opt.weeks), under = dueRows(x.terms, dues);
+  const nums = numsOf(s, x), under = duesUnder(s, x);
   x.terms.forEach((term, ti) => {
     termName = term.name;
     if (term.name) row(h('tr', 'tmr', `<td colspan="${ncol}">${esc(term.name)}</td>`), true);
     term.weeks.forEach((w, wi) => {
       // due dates from the assignments: under the last meeting on or before them
       const mine = under[ti][wi];
-      const due = mine.map((d) => `${md(d.name.replace(/\s*\(.*\)$/, ''))}<br><span>${weekday(d.date)} ${monthDay(d.date)}</span>`).join('<br>');
+      const due = mine.map((d) => `${md(d.name.replace(/\s*\(.*\)$/, ''))}${dueWhen(d) ? `<br><span>${esc(dueWhen(d))}</span>` : ''}`).join('<br>');
       const tag = (tr) => { tr.dataset.w = ti + '.' + wi; return tr; };
-      if (w.kind === 'off') { row(tag(h('tr', 'offr', `${wk ? '<td></td>' : ''}<td class="dt">${w.date ? monthDay(w.date) : ''}</td><td colspan="2">${esc(w.topic)}</td><td class="dc">${due}</td>`))); return; }
-      const { num: wn, same } = nums[ti][wi];
-      const num = wk ? `<td class="wn">${same ? '' : wn}</td>` : '';   // (once for the meetings of one week)
+      const DUE = `<td class="dc">${due}</td>`;
+      if (w.kind === 'off') {
+        const cell = { num: '<td></td>', date: `<td class="dt">${w.date ? (x.wday ? weekday(w.date) + ' ' : '') + monthDay(w.date) : ''}</td>`, due: DUE };
+        row(tag(h('tr', 'offr', offCells(cols).map((c) => (c.span ? `<td${c.span > 1 ? ` colspan="${c.span}"` : ''}>${c.topic ? esc(w.topic) : ''}</td>` : cell[c.id])).join('')))); return;
+      }
+      const { num: wn, same } = nums[ti][wi], lab = kindLabel(w);
       const topic = w.kind === 'talk' ? `<b>Talk:</b> ${esc(w.speaker)}${w.aff ? ` (${esc(w.aff)})` : ''}${w.talk ? `<br><i>${esc(w.talk)}</i>` : ''}`
-        : w.kind === 'prep' ? `<b>Preparation for ${esc(w.speaker)}</b>` : `<b>${md(w.topic)}</b>`;
+        : w.kind === 'prep' ? `<b>Preparation for ${esc(w.speaker)}</b>` : lab ? `<b>${lab}${w.topic ? ':' : ''}</b> ${md(w.topic)}` : `<b>${md(w.topic)}</b>`;
       const rd = (w.readings || []).filter((r) => !r.hidden).map((r) => `<div class="r">${r.rec ? '<i>Rec.</i> ' : ''}${md(readingText(r, opt.print))}</div>`).join('') || (w.tba ? '<i>Reading TBA</i>' : '');
-      row(tag(h('tr', '', `${num}<td class="dt">${w.date ? dateLabel(w.date, w.also) : '<i>date?</i>'}</td><td class="tp">${topic}${w.note ? `<br>${md(w.note)}` : ''}</td><td>${rd}</td><td class="dc">${due}</td>`)));
+      const cell = {
+        num: `<td class="wn">${same ? '' : esc(numText(x, wn))}</td>`,   // (once for the meetings of one week)
+        date: `<td class="dt">${rowDate(x, w) || '<i>date?</i>'}</td>`, topic: `<td class="tp">${topic}${w.note ? `<br>${md(w.note)}` : ''}</td>`, reads: `<td>${rd}</td>`, due: DUE };
+      row(tag(h('tr', w.kind === 'exam' ? 'exam' : '', cols.map((c) => cell[c.id] ?? `<td>${md(cellOf(w, c.id)).replace(/\n/g, '<br>')}</td>`).join(''))));
     });
   });
 }

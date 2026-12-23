@@ -104,6 +104,7 @@ body.dropping .pagewrap { box-shadow: inset 0 0 0 3px var(--accent); }
 .fr table.sch tr.tmr td { color: var(--pc); font-weight: bold; font-size: 10.4px; letter-spacing: .09em; text-transform: uppercase; padding-top: 7px; border-bottom: 1px solid var(--pc); }
 .fr table.sch tr.tmr td span { text-transform: none; letter-spacing: 0; font-weight: normal; font-style: italic; color: #666; }
 .fr table.sch tr.offr td { color: #888; font-style: italic; background: #f6f6f6; }
+.fr table.sch.nd .wn { width: 62px; text-align: left; color: inherit; } .fr table.sch.wkday .dt { width: 82px; } .fr table.sch tr.exam td { background: #fbeeec; }
 /* grading scale and details */
 .fr p.c { text-align: center; }
 .fr table.scale { width: 100%; border-collapse: collapse; text-align: center; font-size: 11.6px; margin-bottom: 10px; }
@@ -326,6 +327,17 @@ body.snapping .sheet .hot:hover { outline: none; }
 .who { border-top: 1px solid var(--line); } .wholn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 7px 6px; cursor: pointer; font-size: 13.5px; } .wholn:hover { background: var(--panel); } .wholn b { font-weight: 600; } .wholn span, .wholn small { font-size: 12.5px; color: var(--muted); } .wholn small { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .whobx { border: 1.5px solid var(--accent); border-radius: 10px; padding: 10px 12px 8px; margin: 6px 0; } .whoft { display: flex; gap: 8px; align-items: center; margin-top: 2px; } .whoadd { padding: 6px; margin-top: 2px; }
 .erow.agrp.dropin { box-shadow: 0 0 0 2px var(--accent); }
+.wterm.nd .erow.wk { grid-template-columns: 18px minmax(34px, auto) minmax(0, 1fr) 28px; } .wterm.nd .wn2 { text-align: left; min-width: 66px; } .wterm.nd .whit { grid-template-columns: minmax(0, 1fr) auto; } .wterm.wkday .whit { grid-template-columns: 84px minmax(0, 1fr) auto; }
+@container (max-width: 400px) { .wterm.nd .whit { grid-template-columns: minmax(0, 1fr); } .wterm.nd .wdue { grid-column: 1; } .wterm.wkday .whit { grid-template-columns: 84px minmax(0, 1fr); } }
+.kd { display: inline-block; font-size: 11px; line-height: 17px; font-weight: 600; border-radius: 5px; padding: 0 6px; margin-right: 6px; background: var(--side-hover); color: var(--muted); } .kd.exam { background: color-mix(in srgb, var(--warn) 14%, var(--bg)); color: var(--warn); }
+.dys { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+.wset.mk { display: flex; align-items: end; gap: 10px; } .wset.mk .fld { margin: 0; width: 150px; } .wf select[data-duen] { border: 1px solid var(--line2); border-radius: 7px; min-height: 30px; background: var(--bg); font-size: 13px; padding: 0 6px; }
+/* the schedule's rows and columns, in its Settings (cols.js) */
+.cset { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 0 8px; margin: 4px 0 10px; font-size: 13px; } .cro { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 8px; } .cl { width: 74px; flex: none; font-size: 12px; font-weight: 500; color: var(--muted); }
+.cwo { display: inline-flex; align-items: center; gap: 6px; } .cset input:not([type="checkbox"]) { border: 1px solid var(--line2); border-radius: 7px; padding: 0 8px; height: 30px; background: var(--bg); font-size: 13px; min-width: 0; }
+.ccols { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; align-items: center; } .ccol { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line2); background: var(--bg); border-radius: 8px; padding: 0 10px 0 6px; height: 30px; font-size: 13px; cursor: grab; } .ccol svg { color: var(--muted); } .ccol.dragging { opacity: .4; }
+.ccol[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); } .ccol.new { border-style: dashed; color: var(--accent); font-weight: 600; cursor: pointer; padding-left: 10px; }
+.cbox { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0 2px; } .cbox label { display: inline-flex; align-items: center; gap: 6px; }
 .erow.wk.dropin { box-shadow: 0 0 0 2px var(--accent); }
 
 @media print {

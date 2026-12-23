@@ -5,8 +5,9 @@
 //   gather(rows, { drive, say }, each) -> { blocked, unclean }
 //   fillFolder(rows, { drive, parent, name, id, say }) -> { folder, made, kept, gone, blocked, unclean }
 
-import { esc, plain } from './model.js?v=2026-12-22.09';
-import { weekNumbers } from './weeks.js?v=2026-12-22.09';
+import { esc, plain } from './model.js?v=2026-12-22.10';
+import { weekNumbers } from './weeks.js?v=2026-12-22.10';
+import { wordOf } from './shape.js?v=2026-12-22.10';
 
 const safe = (s) => plain(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
 const pad = (n) => String(n).split('–').map((x) => x.padStart(2, '0')).join('–');
@@ -16,11 +17,11 @@ export function papersIn(S, entryOf, match = () => null) {
   const rows = [], by = S.options.schedule?.weeks === 'year' ? 'year' : 'term';
   for (const x of S.sections) {
     if (x.kind !== 'schedule' || x.hidden) continue;
-    const nums = weekNumbers(x.terms, by), named = by === 'term' && x.terms.length > 1;
+    const word = safe(wordOf(x)), nums = weekNumbers(x.terms, x.noDates ? 'year' : by), named = !x.noDates && by === 'term' && x.terms.length > 1;
     x.terms.forEach((t, ti) => t.weeks.forEach((w, wi) => { for (const r of w.readings || []) {
       if (r.hidden || !(r.t || r.raw)) continue;
       const n = nums[ti][wi].num, e = (r.key && entryOf(r.key)) || match(r), file = (e?.files || []).find((f) => f.id && /\.pdf$/i.test(f.n || f.p || '')) || null;
-      const week = `${named ? safe(t.name || 'Term ' + (ti + 1)).replace(/ term$/i, '') + ' ' : ''}${n ? 'Week ' + pad(n) : 'No week'}`;
+      const week = `${named ? safe(t.name || 'Term ' + (ti + 1)).replace(/ term$/i, '') + ' ' : ''}${n ? word + ' ' + pad(n) : 'No ' + word.toLowerCase()}`;
       rows.push({ r, e, file, base: `${week} – ${cut(safe(r.a || 'Reading'), 60)} ${safe(r.y ?? '')}`.trim() + (r.rec ? ' (recommended)' : ''), why: !e ? 'nolink' : !file ? 'nopdf' : '' });
     } }));
   }

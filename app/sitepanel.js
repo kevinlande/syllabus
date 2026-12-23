@@ -4,19 +4,19 @@
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, ready() (its images are here), record(f) (a change that isn't an undo step), onStatus }
 // publishNow(S, ctx, token, say) publishes without the panel, for "Update it by itself" (main.js).
 
-import { esc, plain } from './model.js?v=2026-12-22.09';
-import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-22.09';
-import { readTimes, sayTimes } from './ics.js?v=2026-12-22.09';
-import { meetsOf } from './people.js?v=2026-12-22.09';
-import { freeCopies } from './lookup.js?v=2026-12-22.09';
-import { uniOf } from './university.js?v=2026-12-22.09';
-import { zip } from './zip.js?v=2026-12-22.09';
-import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-22.09';
-import { colorButtons } from './stylepick.js?v=2026-12-22.09';
-import { withFonts } from './fonts.js?v=2026-12-22.09';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-22.09';
-import { store as memo } from './google.js?v=2026-12-22.09';
-import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-22.09';
+import { esc, plain } from './model.js?v=2026-12-22.10';
+import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-22.10';
+import { readTimes, sayTimes } from './ics.js?v=2026-12-22.10';
+import { meetsOf } from './people.js?v=2026-12-22.10';
+import { freeCopies } from './lookup.js?v=2026-12-22.10';
+import { uniOf } from './university.js?v=2026-12-22.10';
+import { zip } from './zip.js?v=2026-12-22.10';
+import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-22.10';
+import { colorButtons } from './stylepick.js?v=2026-12-22.10';
+import { withFonts } from './fonts.js?v=2026-12-22.10';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-22.10';
+import { store as memo } from './google.js?v=2026-12-22.10';
+import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-22.10';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)
@@ -89,7 +89,7 @@ export function drawWebsite(host, ctx) {
       ${chk('pages.readings', 'Readings', o.pages.readings, 'Every reading in full, with its links')}
       ${chk('pages.assignments', 'Assignments', o.pages.assignments, 'One page each, the weights and the grading scale')}
       ${chk('pages.policies', 'Policies', o.pages.policies)}
-      ${chk('pages.calendar', 'Calendar', o.pages.calendar, times ? `Classes (${MT.length > 1 ? 'at the times of that day’s meeting' : sayTimes(times)}) and due dates, for students’ own calendars` : 'Due dates and classes, for students’ own calendars. Classes are all-day: no single start and end time was found under Meetings')}
+      ${chk('pages.calendar', 'Calendar', o.pages.calendar, S.sections.some((x) => x.kind === 'schedule' && !x.hidden && x.noDates) ? 'Only what’s due on a date: the schedule has no dates' : times ? `Classes (${MT.length > 1 ? 'at the times of that day’s meeting' : sayTimes(times)}) and due dates, for students’ own calendars` : 'Due dates and classes, for students’ own calendars. Classes are all-day: no single start and end time was found under Meetings')}
     </fieldset>
     <fieldset class="wgrp"><legend>Home page</legend>
       <label class="wfld">Site title<input data-w="title" value="${esc(o.title)}" placeholder="${esc(S.course.title || code)}"></label>

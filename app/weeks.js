@@ -2,7 +2,7 @@
 // "no class" week (reading week, a holiday) stays on its own date while the classes flow around it.
 // Every function changes the array in place.
 
-import { iso, parseIso } from './model.js?v=2026-12-22.09';
+import { iso, parseIso } from './model.js?v=2026-12-22.10';
 
 const DAY = 86400000;
 const isOff = (w) => w.kind === 'off';
@@ -72,9 +72,9 @@ export function closeGap(weeks, i, slot) {
 // ---- a term's dates -----------------------------------------------------------------------------
 const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const dow = (s) => parseIso(s).getDay();
-const blank = (w) => !isOff(w) && !w.topic && !w.speaker && !w.talk && !w.note && !w.tba && !(w.readings || []).length;
+const blank = (w) => !isOff(w) && !w.topic && !w.speaker && !w.talk && !w.note && !w.tba && !(w.readings || []).length && !Object.values(w.x || {}).some(Boolean);
 
-// What a term's rows say about its dates: { first, days: [1..5], weeks, breaks: [{ name, from, to }] }.
+// What a term's rows say about its dates: { first, days: [1..5, or 6 and 0], weeks, breaks: [{ name, from, to }] }.
 // time: the course's "Wed 11:30-2:30", for a term with no dates yet.
 export function termOfRows(weeks, time = '') {
   const cs = weeks.filter((w) => !isOff(w) && w.date), first = cs[0]?.date || '';
@@ -82,7 +82,7 @@ export function termOfRows(weeks, time = '') {
   if (first) {
     days = [dow(first)];
     if (!cs[0].also) for (let k = 1; cs[k] && !cs[k].also && cs[k].date > cs[k - 1].date && gap(first, cs[k].date) < 7; k++) days.push(dow(cs[k].date));
-  } else days = DOW.map((d, i) => (new RegExp(`\\b${d}`, 'i').test(time) ? i : 0)).filter(Boolean);
+  } else days = DOW.map((d, i) => (new RegExp(`\\b${d}`, 'i').test(time) ? i : -1)).filter((i) => i >= 0);
   const breaks = weeks.filter((w) => isOff(w) && w.date).map((w) => (/week|break/i.test(w.topic || '')
     ? { name: w.topic, from: monday(w.date), to: addDays(monday(w.date), 4) } : { name: w.topic || '', from: w.date, to: w.date }));
   return { first, days: [...new Set(days)].sort(), weeks: new Set(cs.flatMap((w) => [w.date, w.also]).filter(Boolean).map(monday)).size || 12, breaks };
