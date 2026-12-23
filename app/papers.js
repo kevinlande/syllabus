@@ -1,13 +1,14 @@
-// The readings' PDFs, gathered from Linden for handing on (to eClass, say): a folder in Drive, or a .zip.
+// The readings' PDFs, gathered from Linden for handing on (to eClass, say): a folder in Drive or Dropbox, or a .zip.
 // Always clean copies: Linden saves highlights and notes inside a PDF, and those aren't for students.
 // One that can't be cleaned is left out and named. The PDFs in Linden are never changed.
 //   papersIn(S, entryOf, match) -> [{ r, e, file, name, why }]   why: '' | 'nolink' | 'nopdf'
-//   gather(rows, { drive, say }, each) -> { blocked, unclean }
+//   gather(rows, { drive, say }, each)   drive: anything with readBytes(id)
+//     -> { blocked, unclean }
 //   fillFolder(rows, { drive, parent, name, id, say }) -> { folder, made, kept, gone, blocked, unclean }
 
-import { esc, plain } from './model.js?v=2026-12-23.07';
-import { weekNumbers } from './weeks.js?v=2026-12-23.07';
-import { wordOf } from './shape.js?v=2026-12-23.07';
+import { esc, plain } from './model.js?v=2026-12-23.08';
+import { weekNumbers } from './weeks.js?v=2026-12-23.08';
+import { wordOf } from './shape.js?v=2026-12-23.08';
 
 const safe = (s) => plain(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
 const pad = (n) => String(n).split('–').map((x) => x.padStart(2, '0')).join('–');
@@ -74,15 +75,25 @@ export async function gather(rows, { drive, say = () => {} }, each) {
 }
 
 // The folder made, or brought up to date: only files Syllabus put there are renamed or put in the trash.
-export async function fillFolder(rows, { drive, parent, name, id, say }) {
+// into: the folder and the ways to change it, Dropbox's (storage-dropbox.js) or Drive's:
+async function inDrive({ drive, parent, name, id }) {
   const folder = (await drive.findMarked('readings', id))[0] || await drive.folder(name, parent, true, { syllabus: 'readings', readings: id });
-  const there = (await drive.list(folder.id)).filter((f) => f.appProperties?.syllabus === 'reading' && f.appProperties.of === id), left = new Set(there), todo = [];
-  for (const x of rows) { const f = [...left].find((y) => y.appProperties.src === x.file.id && y.name === x.name); if (f) left.delete(f); else todo.push(x); }
-  const kept = rows.length - todo.length, make = [];
-  for (const x of todo) { const f = [...left].find((y) => y.appProperties.src === x.file.id); if (f) { left.delete(f); await drive.rename(f.id, x.name); } else make.push(x); }
-  const r = await gather(make, { drive, say }, (x, b) => drive.create(x.name, folder.id, b, 'application/pdf', { syllabus: 'reading', of: id, src: x.file.id }));
-  for (const f of left) await drive.trash(f.id);
-  return { folder, kept, made: make.length - r.blocked.length - r.unclean.length, renamed: todo.length - make.length, gone: left.size, ...r };
+  return { id: folder.id, link: folderLink(folder.id), files: (await drive.list(folder.id)).filter((f) => f.appProperties?.syllabus === 'reading' && f.appProperties.of === id).map((f) => ({ id: f.id, name: f.name, src: f.appProperties.src })),
+    add: (n, b, src) => drive.create(n, folder.id, b, 'application/pdf', { syllabus: 'reading', of: id, src }), rename: (x, n) => drive.rename(x, n), trash: (x) => drive.trash(x) };
+}
+export async function fillFolder(rows, { drive, parent, name, id, into, say }) {
+  into ||= await inDrive({ drive, parent, name, id });
+  const left = new Set(into.files), todo = [], make = [], renames = [];
+  for (const x of rows) { const f = [...left].find((y) => y.src === x.file.id && y.name === x.name); if (f) left.delete(f); else todo.push(x); }
+  const kept = rows.length - todo.length;
+  for (const x of todo) { const f = [...left].find((y) => y.src === x.file.id); if (f) { left.delete(f); renames.push([f, x.name]); } else make.push(x); }
+  // (What's no longer wanted first, and two that swap names by way of a third: Dropbox won't have two of a name.)
+  for (const f of left) await into.trash(f.id);
+  const taken = new Set(renames.map(([f]) => f.name.toLowerCase()));
+  for (const [f, n] of renames) if (n.toLowerCase() !== f.name.toLowerCase() && taken.has(n.toLowerCase())) for (const [g] of renames) if (g.name.toLowerCase() === n.toLowerCase()) { taken.delete(n.toLowerCase()); await into.rename(g.id, `(renaming) ${g.name}`); }
+  for (const [f, n] of renames) await into.rename(f.id, n);
+  const r = await gather(make, { drive, say }, (x, b) => into.add(x.name, b, x.file.id));
+  return { folder: { id: into.id, link: into.link }, kept, made: make.length - r.blocked.length - r.unclean.length, renamed: renames.length, gone: left.size, ...r };
 }
 export const folderLink = (id) => 'https://drive.google.com/drive/folders/' + encodeURIComponent(id);
 
@@ -97,13 +108,13 @@ export function papersHtml(rows, signedIn = true) {
     ${ok.length ? '<p class="hint">These are clean copies, without your highlights and notes. The folder is in your Syllabi folder, and only you can open it. Running this again brings it up to date. Check your library’s copyright rules before giving copies to students.</p>' : ''}
     ${pdf.length ? `<details><summary>${some(pdf.length)} with no PDF in Linden</summary>${list(pdf)}</details>` : ''}
     ${no.length ? `<details><summary>${some(no.length)} not found in Linden</summary>${listAdd(no, rows)}</details>` : ''}
-    ${ok.length && !signedIn ? '<p>Sign in with Google (top right) to copy them.</p>' : ''}
+    ${ok.length && !signedIn ? '<p>Sign in (top right) to copy them.</p>' : ''}
     <div class="dlgb"><button class="b" data-x="no">${ok.length && signedIn ? 'Cancel' : 'Close'}</button>${ok.length && signedIn ? '<button class="b" data-x="zip">Download .zip</button><button class="b pri" data-x="folder">Put them in a folder</button>' : ''}</div>`;
 }
-export function doneHtml({ folder, made = 0, kept = 0, renamed = 0, gone = 0, blocked, unclean }, zipName) {
-  const did = zipName ? (made ? `${made} PDF${made === 1 ? '' : 's'} in “${esc(zipName)}”, in your Downloads.` : 'No PDFs could be copied.') : [`${made} added`, kept && `${kept} already there`, renamed && `${renamed} renamed`, gone && `${gone} no longer in the schedule, moved to Drive’s trash`].filter(Boolean).join(', ') + '.';
+export function doneHtml({ folder, made = 0, kept = 0, renamed = 0, gone = 0, blocked, unclean }, zipName, place = 'Drive') {
+  const pick = blocked.length && place !== 'Dropbox', did = zipName ? (made ? `${made} PDF${made === 1 ? '' : 's'} in “${esc(zipName)}”, in your Downloads.` : 'No PDFs could be copied.') : [`${made} added`, kept && `${kept} already there`, renamed && `${renamed} renamed`, gone && `${gone} no longer in the schedule, moved to ${place === 'Dropbox' ? 'Dropbox’s deleted files' : 'Drive’s trash'}`].filter(Boolean).join(', ') + '.';
   return `<h2 id="dlgH">${blocked.length || unclean.length ? 'Some PDFs are missing' : 'The PDFs are ready'}</h2><p>${did}</p>
-    ${blocked.length ? `<p>Google hasn’t given Syllabus access to ${some(blocked.length)}:</p>${list(blocked)}<p class="hint">Choose PDFs… opens Google’s window with just these. Select them all, and Syllabus can copy them.</p>` : ''}
+    ${blocked.length && place === 'Dropbox' ? `<p>Not found in your Dropbox: ${some(blocked.length)}. Each may have been moved or deleted since Linden last looked:</p>${list(blocked)}<p class="hint">Open Linden, so it finds them again, then try once more.</p>` : blocked.length ? `<p>Google hasn’t given Syllabus access to ${some(blocked.length)}:</p>${list(blocked)}<p class="hint">Choose PDFs… opens Google’s window with just these. Select them all, and Syllabus can copy them.</p>` : ''}
     ${unclean.length ? `<p>Left out, because your marks couldn’t be taken off (password-protected or damaged):</p>${list(unclean)}<p class="hint">Add these by hand, from Linden.</p>` : ''}
-    <div class="dlgb"><button class="b ${blocked.length ? '' : folder ? '' : 'pri'}" data-x="no">Close</button>${folder ? `<a class="b ${blocked.length ? '' : 'pri'}" href="${esc(folderLink(folder.id))}" target="_blank" rel="noopener">Open the folder</a>` : ''}${blocked.length ? '<button class="b pri" data-x="pick">Choose PDFs…</button>' : ''}</div>`;
+    <div class="dlgb"><button class="b ${pick ? '' : folder ? '' : 'pri'}" data-x="no">Close</button>${folder ? `<a class="b ${pick ? '' : 'pri'}" href="${esc(folder.link || folderLink(folder.id))}" target="_blank" rel="noopener">Open the folder</a>` : ''}${pick ? '<button class="b pri" data-x="pick">Choose PDFs…</button>' : ''}</div>`;
 }

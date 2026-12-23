@@ -3,50 +3,56 @@
 // and snapshots. Kept in Google Drive when you're signed in (limited access: only files Syllabus
 // made), otherwise in this browser.
 // D: the course file; S: the syllabus shown (view(D), or a snapshot, read only).
-import { importDocx } from './import.js?v=2026-12-23.07';
-import { render } from './render.js?v=2026-12-23.07';
-import { LAYOUTS, lookOf } from './styles.js?v=2026-12-23.07';
-import { loadFonts } from './fonts.js?v=2026-12-23.07';
-import { drawStyles } from './stylepick.js?v=2026-12-23.07';
-import { iso, normalize, esc, plain, newId, monthDay, fullDate, useDates, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-23.07';
-import { revealWeek, openWeek } from './schedule.js?v=2026-12-23.07';
-import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-23.07';
-import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-23.07';
-import { openWho } from './whoform.js?v=2026-12-23.07';
-import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-23.07';
-import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-23.07';
-import { exampleSyllabus } from './example.js?v=2026-12-23.07';
-import { drawHelp } from './help.js?v=2026-12-23.07';
-import { startTour } from './tour.js?v=2026-12-23.07';
-import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-23.07';
-import { lmsName, eclassBehind } from './eclass.js?v=2026-12-23.07';
-import { drawEclass } from './eclasspanel.js?v=2026-12-23.07';
-import { uniOf, fixUni, scaleRows } from './university.js?v=2026-12-23.07';
-import { readList } from './readingfile.js?v=2026-12-23.07';
-import { importTex } from './importtex.js?v=2026-12-23.07';
-import { setDateOrder, docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-23.07';
-import { makeAuth, makeDrive, SAYS_LINDEN, store as memo } from './google.js?v=2026-12-23.07';
-import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-23.07';
-import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-23.07';
-import { fixLib, mergeLib, policiesIn, useLib, uniFor, offerYork } from './policylib.js?v=2026-12-23.07';
-import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-23.07';
-import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-23.07';
-import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-23.07';
-import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-23.07';
-import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-23.07';
-import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-23.07';
-import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-23.07';
-import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-23.07';
-import { withImages, missingIn, setLost } from './images.js?v=2026-12-23.07';
-import { zip } from './zip.js?v=2026-12-23.07';
-import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-23.07';
-import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-23.07';
-import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-23.07';
+import { importDocx } from './import.js?v=2026-12-23.08';
+import { render } from './render.js?v=2026-12-23.08';
+import { LAYOUTS, lookOf } from './styles.js?v=2026-12-23.08';
+import { loadFonts } from './fonts.js?v=2026-12-23.08';
+import { drawStyles } from './stylepick.js?v=2026-12-23.08';
+import { iso, normalize, esc, plain, newId, monthDay, fullDate, useDates, DEFAULT_PRINT, todayIso, printed } from './model.js?v=2026-12-23.08';
+import { revealWeek, openWeek } from './schedule.js?v=2026-12-23.08';
+import { drawEditor, sectionCount, popup, MORE } from './editor.js?v=2026-12-23.08';
+import { treeOf, nameOfSection, placeSection, stepSection, canStep, addSection } from './sections.js?v=2026-12-23.08';
+import { openWho } from './whoform.js?v=2026-12-23.08';
+import { whatsLeft, isEmpty, isFine, setFine, withExamples } from './left.js?v=2026-12-23.08';
+import { instructionsFor, placesOf, placeOf } from './instructions.js?v=2026-12-23.08';
+import { exampleSyllabus } from './example.js?v=2026-12-23.08';
+import { drawHelp } from './help.js?v=2026-12-23.08';
+import { startTour } from './tour.js?v=2026-12-23.08';
+import { uniHtml, wireUni, uniOptions, reviewHtml } from './start.js?v=2026-12-23.08';
+import { lmsName, eclassBehind } from './eclass.js?v=2026-12-23.08';
+import { drawEclass } from './eclasspanel.js?v=2026-12-23.08';
+import { uniOf, fixUni, scaleRows } from './university.js?v=2026-12-23.08';
+import { readList } from './readingfile.js?v=2026-12-23.08';
+import { importTex } from './importtex.js?v=2026-12-23.08';
+import { setDateOrder, docFrom, view as viewOf, absorb, keepPublished, rid, offeringOf, variantOf, termOf, addVariant, deleteVariant, ownsSection, makeOwn, makeShared, newOffering, termsToMove, addOffering, sortOfferings, takeSnapshot, nextTerm } from './course.js?v=2026-12-23.08';
+import { makeAuth, makeDrive, SAYS_LINDEN, store as memo } from './google.js?v=2026-12-23.08';
+import { drawSandbox, sandboxDrops, sandboxCount } from './sandbox.js?v=2026-12-23.08';
+import { drawLibrary, policyDrops, setPolicyEnv, openPolicy, selectBlank, showEntry } from './policies.js?v=2026-12-23.08';
+import { fixLib, mergeLib, policiesIn, useLib, uniFor, offerYork } from './policylib.js?v=2026-12-23.08';
+import { downloadHtml, printPdf, exportName } from './export.js?v=2026-12-23.08';
+import { copyForMoodle, copyMoodleCode, moodleFile, moodleImages, hasImages } from './moodle.js?v=2026-12-23.08';
+import { drawWebsite, websiteBehind, publishNow } from './sitepanel.js?v=2026-12-23.08';
+import { loadLinden, onNeedLinden, needLinden, lindenCount, searchLinden, matchEntry, entryOf, groupKeys } from './linden.js?v=2026-12-23.08';
+import { addToLinden, addsWaiting, linkAdded, onAddOpened } from './addlinden.js?v=2026-12-23.08';
+import { changesIn, applyChanges, corrected, stamp, refreshHtml } from './refresh.js?v=2026-12-23.08';
+import { papersIn, gather, fillFolder, papersHtml, doneHtml } from './papers.js?v=2026-12-23.08';
+import { groupHtml, groupName, groupPlan, groupUrl } from './lindengroup.js?v=2026-12-23.08';
+import { withImages, missingIn, setLost } from './images.js?v=2026-12-23.08';
+import { zip } from './zip.js?v=2026-12-23.08';
+import { wordFile, wordPictures, wordName } from './wordout.js?v=2026-12-23.08';
+import { drawPhone, wirePhone, phoneTap, phoneSaved, leavePhone } from './phone.js?v=2026-12-23.08';
+import { makeDriveStorage, makeLocalStorage, fileName, APP_FOLDER } from './storage.js?v=2026-12-23.08';
+import { makeDropboxAuth, makeDropbox, dropboxOffered, SAYS_LINDEN_DBX } from './dropbox.js?v=2026-12-23.08';
+import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-23.08';
 
 const $ = (s) => document.querySelector(s);
 const cfg = window.SYLLABUS_CONFIG || {};
 let D = null, S = null, snap = null, cur = memo.get('section', 'header'), zoom = memo.get('zoom', 'fit'), view = memo.get('view', 'both');
 let box = null, auth = null, drive = null, where = '';
+let dbxAuth = null, dbx = null, dbxAll = null;   // (dbxAll: with a team's shared space too, for the Linden library)
+const signedIn = () => !!box && box.kind !== 'local', place = () => (box?.kind === 'dropbox' ? 'Dropbox' : 'Drive');
+const whoIs = () => (box?.kind === 'dropbox' ? dbxAuth.email || 'Dropbox' : auth.email || 'Google');
+const placesNow = () => (dropboxOffered(cfg) ? 'your Google Drive or Dropbox' : 'your Google Drive');
 let welcome = false;   // the first page, over the syllabus that's open ("New syllabus…")
 let trial = false;     // the example course: nothing in it is saved unless it's kept
 const started = () => !!S && !welcome;
@@ -212,7 +218,7 @@ function getImages() {
     setLost(lost); if (picsWait === p) picsWait = null; if (D !== d) return;
     if (!snap) S = viewOf(D);
     drawPages(); if (!$('#edPane').contains(document.activeElement)) drawEditorPane(); if (webOpen) drawWebPane(); webDot(); phone();
-    if (lost.length) toast(`${lost.length === 1 ? 'An image' : lost.length + ' images'} couldn’t be read from Drive.`, 12000, [{ label: 'Try again', run: getImages }]);
+    if (lost.length) toast(`${lost.length === 1 ? 'An image' : lost.length + ' images'} couldn’t be read from ${place()}.`, 12000, [{ label: 'Try again', run: getImages }]);
   });
 }
 async function imagesReady() {
@@ -232,8 +238,8 @@ async function printNow() { if (missingIn(S).length) { try { await imagesReady()
 
 // ---- the readings sandbox ----------------------------------------------------------------------
 let lindenTried = false;
-let noLinden = false;   // (looked, and there's no Linden library in this Drive)
-const lindenCan = () => (box?.kind === 'drive' && !noLinden) || new URLSearchParams(location.search).has('linden');
+let noLinden = false;   // (looked, and there's no Linden library in this Drive or Dropbox)
+const lindenCan = () => (signedIn() && !noLinden) || new URLSearchParams(location.search).has('linden');
 let lindenAsk = null;   // (asked for by a reading's field: once, and again a minute after it failed)
 onNeedLinden(() => { if (!lindenCan()) return Promise.reject(new Error('Not signed in.')); lindenTried = true; return lindenAsk ??= lindenLoad().catch((e) => { setTimeout(() => { lindenAsk = null; }, 60000); throw e; }); });
 // Open when asked for; until then, only when there's something in it.
@@ -242,8 +248,8 @@ const schedOf = () => S?.sections.find((x) => x.id === cur && x.kind === 'schedu
 function lindenLoad() {
   const url = new URLSearchParams(location.search).get('linden');
   if (url && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^\/[\w./-]+$/.test(url)) return loadLinden({ url });
-  if (box?.kind !== 'drive') return Promise.reject(new Error('Sign in with Google (top right) to search your Linden library.'));
-  return loadLinden({ drive }).catch((e) => { if (/^No Linden library/.test(e.message)) { noLinden = true; if (!$('#sbPane').hidden) setTimeout(drawSandboxPane, 0); } throw e; });
+  if (!signedIn()) return Promise.reject(new Error('Sign in (top right) to search your Linden library.'));
+  return loadLinden(box.kind === 'dropbox' ? { dropbox: dbxAll } : { drive }).catch((e) => { if (/^No Linden library/.test(e.message)) { noLinden = true; if (!$('#sbPane').hidden) setTimeout(drawSandboxPane, 0); } throw e; });
 }
 function drawSandboxPane() {
   const sched = schedOf(), show = !!(S && !snap && sched && sbOpen() && S.pool && view !== 'page');
@@ -309,7 +315,7 @@ function linkCame() {
   changed({ soft: typing, toast: n === 1 ? `${plain(got[0].a)} is in Linden now, and linked.` : `${n} readings are in Linden now, and linked.` });
 }
 document.addEventListener('visibilitychange', lookForAdded); window.addEventListener('focus', lookForAdded);
-// The schedule's PDFs, into a Drive folder or a .zip (papers.js). Files Google hasn't let Syllabus
+// The schedule's PDFs, into a folder in Drive or Dropbox, or a .zip (papers.js). Files Google hasn't let Syllabus
 // at are chosen in Google's window, and it carries on from there.
 let papersBusy = false;
 async function getPapers() {
@@ -318,20 +324,20 @@ async function getPapers() {
   try { await lindenLoad(); } catch (e) { toast(e.message, 9000); return; }
   $('#toast').hidden = true;
   const rows = papersIn(S, entryOf, matchEntry), ok = rows.filter((x) => !x.why), at = [D.at.o, D.at.v].filter(Boolean).join('/'), off = offeringOf(D), v = variantOf(off, D.at.v);
-  const name = `${S.course.code || 'Course'} ${termOf(off)}${v?.name ? ' ' + v.name : ''} readings`.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' '), to = box;
+  const name = `${S.course.code || 'Course'} ${termOf(off)}${v?.name ? ' ' + v.name : ''} readings`.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' '), to = box, at3 = place(), from = to.kind === 'dropbox' ? { readBytes: dbxAll.bytes } : drive;
   const run = async (how) => {
     papersBusy = true;
     const say = (i, n) => toast(`Copying PDF ${i} of ${n}…`, 120000);
     let r, z = '';
     try {
-      if (how === 'folder') { say(1, ok.length); r = await fillFolder(ok, { drive, parent: (await to.folder()).id, name, id: at, say }); }
+      if (how === 'folder') { say(1, ok.length); r = await fillFolder(ok, { drive: from, name, id: at, say, ...(to.readingsFolder ? { into: await to.readingsFolder(at, name) } : { parent: (await to.folder()).id }) }); }
       else {
-        const files = []; r = await gather(ok, { drive, say }, (x, b) => { files.push({ name: `${name}/${x.name}`, data: b }); });
+        const files = []; r = await gather(ok, { drive: from, say }, (x, b) => { files.push({ name: `${name}/${x.name}`, data: b }); });
         r.made = files.length; z = name + '.zip'; if (files.length) saveBlob(new Blob([zip(files)], { type: 'application/zip' }), z);
       }
     } catch (e) { console.error(e); toast(`The PDFs weren’t all copied. ${e.message}`, 12000); return; } finally { papersBusy = false; }
     $('#toast').hidden = true;
-    dialog(doneHtml(r, z), async (x) => {
+    dialog(doneHtml(r, z, at3), async (x) => {
       if (x !== 'pick') return;
       try {
         const ids = await drive.pick({ ids: [...new Set(r.blocked.map((y) => y.file.id))].slice(0, 50), title: 'Select all of these, so Syllabus can copy them' });
@@ -342,7 +348,7 @@ async function getPapers() {
       run(how);
     });
   };
-  dialog(papersHtml(rows, box?.kind === 'drive'), (x) => { if (x === 'folder' || x === 'zip') run(x); });
+  dialog(papersHtml(rows, signedIn()), (x) => { if (x === 'folder' || x === 'zip') run(x); });
   for (const b of document.querySelectorAll('#sheet [data-addl]')) b.addEventListener('click', () => { addToLinden(rows[+b.dataset.addl].r); b.textContent = 'Opened in Linden'; });
 }
 // The schedule's readings as a group in Linden, which is opened to make it or bring it up to date.
@@ -520,7 +526,7 @@ async function saveNow(force) {
   clearTimeout(saveT); dirty = false;
   savedText('Saving…');
   saving = (async () => {
-    try { const r = await box.save(D, force); where = r.where; savedText(box.kind === 'drive' ? 'Saved in Drive' : 'Saved in this browser', 'ok'); $('#saved').title = where; }
+    try { const r = await box.save(D, force); where = r.where; savedText(signedIn() ? `Saved in ${place()}` : 'Saved in this browser', 'ok'); $('#saved').title = where; }
     catch (e) {
       if (e.conflict) { dirty = true; savedText('Not saved', 'warn'); conflict(e); }
       else { dirty = true; savedText('Not saved', 'warn'); $('#saved').title = e.message; console.error(e); saveT = setTimeout(saveNow, 15000); }
@@ -533,7 +539,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 function conflict(e) {
   dialog(`<h2 id="dlgH">Changed somewhere else</h2><p>${esc(e.message)} Which copy should Syllabus keep?</p>
-    <div class="dlgb"><button class="b" data-x="theirs">Use the copy in Drive</button><button class="b pri" data-x="mine">Keep mine</button></div>`, (x) => {
+    <div class="dlgb"><button class="b" data-x="theirs">Use the copy in ${place()}</button><button class="b pri" data-x="mine">Keep mine</button></div>`, (x) => {
     if (x === 'mine') saveNow(true);
     if (x === 'theirs') { D = docFrom(e.theirs); S = viewOf(D); snap = null; resetUndo(); dirty = false; drawAll(); getImages(); saveNow(true); }
   });
@@ -630,7 +636,7 @@ function phone() {
   if (!small.matches || !box) return;
   drawPhone({
     S, D, changed, toast, undo, canUndo: !snap && past.length > 0, listed, readOnly: !!snap, welcome, at: S ? `${trial ? 'example' : box.id} ${D.at.o} ${D.at.v || ''} ${snap?.id || ''}` : '',
-    account: box.kind === 'drive' ? (auth.email || 'Google') : '', site: S?.offering.site?.gh?.published?.url || '', behind: webBehind,
+    account: signedIn() ? whoIs() : '', place: box.kind === 'dropbox' ? 'Dropbox' : 'Google Drive', places: placesNow(), says: dropboxOffered(cfg) ? '' : SAYS_LINDEN, site: S?.offering.site?.gh?.published?.url || '', behind: webBehind,
     fine: (id) => { const y = whatsLeft(S, over, lib).find((z) => z.id === id); if (y) { setFine(S, y, true); changed({ soft: true, toast: 'Not listed any more.', undo: true }); } },
     print: printNow, word: saveWord, shareOne: () => askAssignment('moodle'), start: openWelcome, acct: account,
     async courses() {
@@ -990,7 +996,7 @@ async function askUni() {
   });
   read = wireUni($('#sheet .dlg'), had, mine);
 }
-const savedOk = () => savedText(box.kind === 'drive' ? 'Saved in Drive' : 'Saved in this browser', 'ok');
+const savedOk = () => savedText(signedIn() ? `Saved in ${place()}` : 'Saved in this browser', 'ok');
 // A syllabus just imported or started: a course of its own, or another offering of a course
 // already here (same code).
 async function adopt(s, msg) {
@@ -1049,19 +1055,19 @@ async function openId(id) {
   snap = null; welcome = trial = false;
   if (old) setTimeout(saveSoon, 0);   // a stage-2 file: saved as a course file (and renamed)
   if (S && !S.sections.some((x) => x.id === cur)) cur = 'header';
-  resetUndo(); savedText(S ? (box.kind === 'drive' ? 'In Drive' : 'In this browser') : ''); drawAll(); getImages();
+  resetUndo(); savedText(S ? (signedIn() ? `In ${place()}` : 'In this browser') : ''); drawAll(); getImages();
 }
 const pick = () => $('#fileIn').click();
 // ---- the first page: no syllabus yet, or "New syllabus…" ---------------------------------------
 const when = (t) => { const d = new Date(t), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((day(new Date()) - day(d)) / 86400000); return Number.isNaN(n) ? '' : n < 1 ? 'Edited today' : n < 2 ? 'Edited yesterday' : `Edited ${(d.getFullYear() === new Date().getFullYear() ? monthDay : fullDate)(iso(d.getFullYear(), d.getMonth(), d.getDate()))}`; };
 async function drawWelcome() {
-  const inDrive = box?.kind === 'drive', back = S && welcome;
+  const back = S && welcome;
   $('#empty').innerHTML = `${back ? `<button class="lnk back" data-w1="back">← Back to ${esc(S.course.code || S.course.title || 'your syllabus')}</button>` : ''}<h1 tabindex="-1">Start a syllabus</h1>
     <p class="lead">Write it once: Syllabus lays out the pages, keeps the dates straight, and makes the PDF, the course website and next year’s version.</p>
     <div class="ways"><section class="way"><h2>Bring in one you have</h2><p>It’s split into sections you can edit. The original isn’t changed.</p><div class="dz"><button class="b pri" data-w1="import">Choose a file…</button><span class="note">or drop it here: Word (.docx), LaTeX (.tex) or a Syllabus file</span></div></section>
     <form class="way" id="newForm"><h2>Start a new one</h2><p>Leave out what you don’t know yet.</p><div class="g2"><label class="fld"><span>Course code</span><input id="nwCode" placeholder="PHIL 1000" autocomplete="off"></label><label class="fld"><span>Title</span><input id="nwTitle" placeholder="Introduction to Philosophy" autocomplete="off"></label></div><div class="g2"><label class="fld"><span>Term</span><input id="nwTerm" value="${esc(THIS_TERM())}" autocomplete="off"></label><label class="fld"><span>University</span><input id="nwUni" list="uniList" autocomplete="off"></label></div><button class="b pri">Start</button></form></div>
     <h2 class="oh">Or open</h2><div class="yours"><button data-w1="example"><b>An example</b><span>A made-up course, to look around and try things in</span></button></div>
-    <p class="note where">${inDrive ? `Kept in your Google Drive, in “${APP_FOLDER}”.` : 'Kept in this browser. <button class="lnk" data-w1="signin">Sign in with Google</button> to keep your syllabi in your Drive, on any computer. ' + SAYS_LINDEN} <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>`;
+    <p class="note where">${signedIn() ? `Kept in your ${place() === 'Drive' ? 'Google Drive' : 'Dropbox'}, in “${APP_FOLDER}”.` : dropboxOffered(cfg) ? 'Kept in this browser. <button class="lnk" data-w1="signin">Sign in</button> to keep your syllabi in your Google Drive or Dropbox, on any computer.' : 'Kept in this browser. <button class="lnk" data-w1="signin">Sign in with Google</button> to keep your syllabi in your Drive, on any computer. ' + SAYS_LINDEN} <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>`;
   myUni().then((n) => { const i = $('#nwUni'); if (i && !i.value && n && !/^an example$/i.test(n)) i.value = n; });
   let files = []; try { files = await box.list(); } catch { /* the bar says what's wrong */ }
   if (started() || $('#empty [data-w1^="open:"]')) return;
@@ -1095,7 +1101,7 @@ $('#openBtn').addEventListener('click', async () => {
   if (!m.hidden) return menu($('#openBtn'), m);
   let files = [];
   try { files = await box.list(); } catch (e) { toast('Couldn’t list your courses: ' + e.message); }
-  menu($('#openBtn'), m, [{ head: box.kind === 'drive' ? `Courses in Drive › ${APP_FOLDER}` : 'Courses in this browser' },
+  menu($('#openBtn'), m, [{ head: signedIn() ? `Courses in ${place()} › ${APP_FOLDER}` : 'Courses in this browser' },
     ...files.map((f) => ({ k: 'open:' + f.id, label: f.name, on: f.id === box.id && !!S && !trial })),
     ...(files.length ? [] : [{ head: 'None yet' }]), '-',
     { k: 'new', label: 'New syllabus…', sub: 'Import one, or start from blank' }, { k: 'uni', label: 'Your university…', sub: lib?.uni?.name || 'Its grading scale and library, for new syllabi' },
@@ -1104,7 +1110,7 @@ $('#openBtn').addEventListener('click', async () => {
     if (k.startsWith('open:')) openId(k.slice(5));
     if (k === 'new') openWelcome();
     if (k === 'uni') askUni();
-    if (k === 'delete') dialog(`<h2 id="dlgH">Delete ${esc(fileName(D).replace(/\.syllabus\.json$/, ''))}?</h2><p>All ${D.offerings.length} of its offerings, with their versions and kept copies. ${box.kind === 'drive' ? 'It goes to Drive’s trash, where you can still restore it for 30 days.' : 'It’s removed from this browser and can’t be brought back. To keep a copy, download the course file first (Share).'}</p>
+    if (k === 'delete') dialog(`<h2 id="dlgH">Delete ${esc(fileName(D).replace(/\.syllabus\.json$/, ''))}?</h2><p>All ${D.offerings.length} of its offerings, with their versions and kept copies. ${box.kind === 'dropbox' ? 'It goes to Dropbox’s deleted files, where you can still restore it for 30 days.' : box.kind === 'drive' ? 'It goes to Drive’s trash, where you can still restore it for 30 days.' : 'It’s removed from this browser and can’t be brought back. To keep a copy, download the course file first (Share).'}</p>
       <div class="dlgb"><button class="b" data-x="no">Cancel</button><button class="b danger" data-x="yes">Delete</button></div>`, async (x) => {
       if (x !== 'yes') return;
       clearTimeout(saveT); dirty = false;
@@ -1186,47 +1192,63 @@ $('#snapBar').addEventListener('click', (e) => {
   });
 });
 
-// ---- Google ----------------------------------------------------------------------------------
-function needBar(msg) {
-  const b = $('#needBar');
+// ---- signing in: Google Drive or Dropbox --------------------------------------------------------
+function needBar(msg, tap) {
+  const b = $('#needBar'); b.onclick = null;
   if (!msg) { b.hidden = true; return; }
-  b.innerHTML = `${esc(msg)} <button class="b sm">Not now</button>`; b.hidden = false;
-  b.querySelector('button').onclick = (e) => { e.stopPropagation(); b.hidden = true; };
+  b.innerHTML = `${esc(msg)} ${tap ? '<button class="b sm pri" data-go>Sign in</button> ' : ''}<button class="b sm" data-not>Not now</button>`; b.hidden = false;
+  b.querySelector('[data-not]').onclick = (e) => { e.stopPropagation(); b.hidden = true; };
+  if (tap) b.querySelector('[data-go]').onclick = tap;
 }
+// (Dropbox's page, in a window of its own, so what's open here stays.)
+const needDropbox = (msg) => needBar(msg, () => dbxAuth.ask({ aside: true }));
 function acct() {
-  const on = box?.kind === 'drive';
-  $('#acctBtn').textContent = on ? (auth.email ? auth.email.split('@')[0] : 'Google') : 'Sign in';
-  $('#acctBtn').title = on ? `Signed in${auth.email ? ' as ' + auth.email : ''}: syllabi are kept in Drive › ${APP_FOLDER}` : 'Sign in with Google to keep your syllabi in Drive. ' + SAYS_LINDEN;
+  const on = signedIn(), who = on && whoIs();
+  $('#acctBtn').textContent = on ? who.split('@')[0] : 'Sign in';
+  $('#acctBtn').title = on ? `Signed in${who.includes('@') ? ' as ' + who : ''}: syllabi are kept in ${place()} › ${APP_FOLDER}` : dropboxOffered(cfg) ? 'Sign in to keep your syllabi in Google Drive or Dropbox' : 'Sign in with Google to keep your syllabi in Drive. ' + SAYS_LINDEN;
 }
-async function useDrive(first) {
+const makeBox = (kind) => (kind === 'dropbox' ? makeDropboxStorage(dbx, memo) : makeDriveStorage(drive, memo));
+async function useCloud(kind, first) {
   const local = D && !trial && box?.kind === 'local' ? D : null;
   if (dirty) await saveNow();
   const had = box?.kind === 'local' ? fixLib(await box.library()) : null;   // (the policy library goes along)
-  box = makeDriveStorage(drive, memo); memo.set('drive', true); acct();
+  box = makeBox(kind); memo.set('drive', kind === 'drive' || null); memo.set('dropbox', kind === 'dropbox' || null); acct();
+  noLinden = lindenTried = false; lindenAsk = null;
   if (first && (had?.saved.length || had?.mine.length || Object.keys({ ...had?.york, ...had?.over }).length)) box.saveLibrary((l) => mergeLib(fixLib(l), had)).then(() => readLib(true), (e) => console.warn('Policy library not copied:', e.message));
   savedText('Opening…');
   try {
     const files = await box.list();
     if (first && local && !files.some((f) => f.name === fileName(local).replace(/\.syllabus\.json$/, ''))) {
       D = local; S = viewOf(D); snap = null; const r = await box.create(D); where = r.where; resetUndo(); drawAll();
-      savedText('Saved in Drive', 'ok'); toast(`Copied ${fileName(D).replace(/\.syllabus\.json$/, '')} to your Drive, in “${APP_FOLDER}”.`, 6000);
+      savedText(`Saved in ${place()}`, 'ok'); toast(`Copied ${fileName(D).replace(/\.syllabus\.json$/, '')} to your ${place()}, in “${APP_FOLDER}”.`, 6000);
       return;
     }
     await openId();
-  } catch (e) { savedText('Not opened', 'warn'); toast('Couldn’t reach Drive: ' + e.message, 6000); }
+  } catch (e) { savedText('Not opened', 'warn'); toast(`Couldn’t reach ${place()}: ${e.message}`, 6000); }
 }
 async function signOut() {
   if (dirty) await saveNow();
-  auth.signOut(); memo.set('drive', null); box = makeLocalStorage(memo); acct(); await openId(); toast('Signed out. Your syllabi are still in Drive.');
+  const was = place(); (box.kind === 'dropbox' ? dbxAuth : auth).signOut(); memo.set('drive', null); memo.set('dropbox', null);
+  noLinden = lindenTried = false; lindenAsk = null;
+  box = makeLocalStorage(memo); acct(); await openId(); toast(`Signed out. Your syllabi are still in ${was}.`);
 }
 $('#acctBtn').addEventListener('click', () => {
-  if (box?.kind === 'drive' && !small.matches) return menu($('#acctBtn'), $('#openMenu'), [{ head: auth.email || 'Signed in' }, { k: 'out', label: 'Sign out', sub: 'Syllabi stay in Drive' }], (k) => { if (k === 'out') signOut(); });
+  if (signedIn() && !small.matches) return menu($('#acctBtn'), $('#openMenu'), [{ head: whoIs().includes('@') ? whoIs() : 'Signed in' }, { k: 'out', label: 'Sign out', sub: `Syllabi stay in ${place()}` }], (k) => { if (k === 'out') signOut(); });
   account();
 });
-function account() {
-  if (box?.kind === 'drive') return signOut();
+function withGoogle() {
   if (!cfg.clientId || !window.google?.accounts) { toast('Google sign-in didn’t load. Are you online?'); return; }
-  auth.ask(); auth.getToken().then(() => { needBar(null); useDrive(true); });
+  auth.ask(); auth.getToken().then(() => { needBar(null); useCloud('drive', true); });
+}
+function account() {
+  if (signedIn()) return signOut();
+  if (!dropboxOffered(cfg)) return withGoogle();
+  dialog(`<h2 id="dlgH">Where should your syllabi be kept?</h2><p>In your own storage, in a folder called “${APP_FOLDER}”. If you use Linden, choose the one your Linden library is in.</p>
+    <div class="places"><button class="b" data-x="google"><b>Google Drive</b><span>${SAYS_LINDEN}</span></button><button class="b" data-x="dropbox"><b>Dropbox</b><span>${SAYS_LINDEN_DBX}</span></button></div>
+    <div class="dlgb"><button class="b" data-x="no">Cancel</button></div>`, async (x) => {
+    if (x === 'google') withGoogle();
+    if (x === 'dropbox') { if (dirty) await saveNow(); if (dirty) { toast('Your last change isn’t saved yet. Try again in a moment.'); return; } dbxAuth.ask(); }
+  });
 }
 
 // ---- the rest of the bar ---------------------------------------------------------------------
@@ -1288,11 +1310,19 @@ let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTime
 async function start() {
   const q = new URLSearchParams(location.search);
   if (q.has('fresh')) for (const k of Object.keys(localStorage)) if (k.startsWith('syllabus.')) localStorage.removeItem(k);
-  auth = makeAuth({ clientId: cfg.clientId, onNeed: needBar });
+  auth = makeAuth({ clientId: cfg.clientId, onNeed: (m) => needBar(m) });
   drive = makeDrive(auth);
+  dropboxOffered(cfg, location.search);   // (?dropbox: remembered in this browser)
+  dbxAuth = makeDropboxAuth({ appKey: cfg.dropboxKey, onNeed: needDropbox });
+  dbx = makeDropbox(dbxAuth); dbxAll = makeDropbox(dbxAuth, undefined, undefined, true);
+  const back = await dbxAuth.comeBack();   // from Dropbox's page
+  // (a window opened only to sign in again: the first one has it now)
+  if (back?.aside) { document.body.innerHTML = `<main class="aside"><h1>${back.ok ? 'Signed in' : 'Not signed in'}</h1><p>${back.ok ? 'You can close this window and go back to Syllabus.' : esc(back.error) + ' Close this window and try again.'}</p></main>`; if (back.ok) window.close(); return; }
   setView(view); phoneOr();
-  if (memo.get('drive') && !q.has('local')) { box = makeDriveStorage(drive, memo); acct(); savedText('Opening…'); try { await openId(); } catch (e) { toast(e.message); } }
+  const kind = memo.get('dropbox') ? 'dropbox' : memo.get('drive') ? 'drive' : '';
+  if (kind && !q.has('local') && !back?.ok) { box = makeBox(kind); acct(); savedText('Opening…'); try { await openId(); } catch (e) { toast(e.message); } }
   else { box = makeLocalStorage(memo); acct(); await openId(); }
+  if (back?.ok) await useCloud('dropbox', true); else if (back) toast(back.error, 9000);
   // Tests, on this computer only: ?import=<a file on this server> imports it.
   const imp = q.get('import');
   if (imp && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^\/[\w./-]+$/.test(imp)) {

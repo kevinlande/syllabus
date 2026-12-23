@@ -1,6 +1,6 @@
 // Help: a panel at the right, over the pages, so it can be read while working.
 
-import { egDates } from './model.js?v=2026-12-23.07';
+import { egDates } from './model.js?v=2026-12-23.08';
 
 const X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const topics = ({ york, linden }) => [
@@ -15,7 +15,7 @@ const topics = ({ york, linden }) => [
     'Click a week to edit it. Moving a week moves what’s in it; the dates stay put.',
     '<b>+ Assignment due</b> puts an assignment under its week.',
     'An online course by module? <b>Settings</b> turns the dates off, names the rows, and adds, renames or takes out columns.'], 'schedule'],
-  [linden ? 'Readings and Linden' : 'Readings', [linden ? 'Type an author or title to find it in Linden, or paste a reference or a DOI. In the readings sandbox, + Add to Linden opens Linden’s Add form for a reading it doesn’t have, Refresh from Linden picks up corrections, Get the PDFs copies the schedule’s PDFs, without your marks, named by week, and Linden group puts the schedule’s readings in a group there.' : 'Type or paste a reference, or a DOI. (Signed in with Google, you can also search a <a href="https://www.kevinlande.com/linden/" target="_blank" rel="noopener">Linden</a> library.)',
+  [linden ? 'Readings and Linden' : 'Readings', [linden ? 'Type an author or title to find it in Linden, or paste a reference or a DOI. In the readings sandbox, + Add to Linden opens Linden’s Add form for a reading it doesn’t have, Refresh from Linden picks up corrections, Get the PDFs copies the schedule’s PDFs, without your marks, named by week, and Linden group puts the schedule’s readings in a group there.' : 'Type or paste a reference, or a DOI. (Signed in, you can also search a <a href="https://www.kevinlande.com/linden/" target="_blank" rel="noopener">Linden</a> library.)',
     '<b>Import a reading list</b>, in the sandbox, takes a .bib or .ris file from Zotero, Mendeley or EndNote.',
     'Keep possible readings in the <b>readings sandbox</b>, and drag one onto a week when you choose it.',
     'The schedule’s <b>Settings</b> set how readings print.'], 'schedule'],

@@ -1,4 +1,4 @@
-// Where syllabi are kept: one file per course (course.js), its offerings inside. Two backends:
+// Where syllabi are kept: one file per course (course.js), its offerings inside. Three backends:
 //   list()            -> [{ id, name, modified }]   every course, newest first
 //   open(id?)         -> { s, id, where } (s: the file's contents, a course or a stage-2 syllabus)
 //   create(s)         -> { id, where }               a new file for this course
@@ -14,21 +14,21 @@
 // id> (named for its content: images.js), sent once and named in the course file. They're never taken
 // away: a kept copy, a backup or another course may still show one. loadImages(ids) reads them back, by
 // way of a copy in this browser. One that can't be sent stays in the course file until next time.
-// Browser (not signed in): the same in localStorage.
+// Dropbox: storage-dropbox.js. Browser (not signed in): the same in localStorage.
 
-import { todayIso } from './model.js?v=2026-12-23.07';
-import { withImages, withRefs, imageOf, imagesIn, takeImages, putImage, refOf, setRef, extOf, b64Of, bytesOf, b64From } from './images.js?v=2026-12-23.07';
+import { todayIso } from './model.js?v=2026-12-23.08';
+import { withImages, withRefs, imageOf, imagesIn, takeImages, putImage, refOf, setRef, homeRef, extOf, b64Of, bytesOf, b64From } from './images.js?v=2026-12-23.08';
 
 const MARK = { syllabus: 'course' }, FOLDER_MARK = { syllabus: 'folder' }, BACKUP_MARK = { syllabus: 'backup' };
 export const APP_FOLDER = 'Syllabi';
-const LIBRARY = 'Policy library.json', LIB_MARK = { syllabus: 'library' };
-const BACKUPS = 'Syllabi backups', KEEP = 30;
+export const LIBRARY = 'Policy library.json', LIB_MARK = { syllabus: 'library' };
+export const BACKUPS = 'Syllabi backups', KEEP = 30;
 const safe = (t) => String(t).replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim() || 'Syllabus';
 export const fileName = (d) => safe(d.course.code || d.course.title || 'Untitled course') + '.syllabus.json';
 export const nameOf = (f) => String(f.name || '').replace(/\.syllabus\.json$/, '');
 const today = () => todayIso();
-const json = (s, put = withImages) => JSON.stringify({ ...put(s), importNotes: undefined }, null, 1);
-const IMAGES = 'Images used by your syllabi';
+export const json = (s, put = withImages) => JSON.stringify({ ...put(s), importNotes: undefined }, null, 1);
+export const IMAGES = 'Images used by your syllabi';
 
 export function makeDriveStorage(drive, memo, cache = idb) {
   let folder = null, id = null, seen = null, backedUp = null, name = '', legacy = false;
@@ -57,7 +57,7 @@ export function makeDriveStorage(drive, memo, cache = idb) {
   let picFolder = null;
   async function sendImages(s) {
     for (const x of imagesIn(s)) {
-      const m = imageOf(x); if (!m || refOf(x)) continue;
+      const m = imageOf(x); if (!m || homeRef(x, false)) continue;
       const type = /^data:([\w/]+);/.exec(m.src)[1];
       try {
         let f = (await drive.findMarked('img', x))[0];
@@ -134,7 +134,7 @@ export function makeDriveStorage(drive, memo, cache = idb) {
 
 // This browser only: { id: { name, modified, s } } in localStorage, and the images, which would
 // soon fill it (about 5 MB), in IndexedDB. Where that isn't to be had, the images stay in the file.
-const idb = (() => {
+export const idb = (() => {
   let db = null;
   const open = () => db || (db = new Promise((ok, no) => {
     const r = indexedDB.open('syllabus', 1);
@@ -169,7 +169,7 @@ export function makeLocalStorage(memo, imgs = idb) {
     let inFile = false;
     if (fresh.length) try { await imgs.put(Object.fromEntries(fresh.map((x) => [x, imageOf(x)]))); fresh.forEach((x) => kept.add(x)); } catch (e) { console.warn('Images kept in the file:', e); inFile = true; }
     const o = all(); o[k] = { name: fileName(s), modified: new Date().toISOString(), s: inFile ? JSON.parse(json(s)) : bare(s) };
-    try { put(o); } catch (e) { throw new Error('This browser’s storage is full. Download the course as .json, or sign in with Google to keep it in Drive.', { cause: e }); }
+    try { put(o); } catch (e) { throw new Error('This browser’s storage is full. Download the course as .json, or sign in to keep it in your own storage.', { cause: e }); }
   }
   async function open(want) {
     const o = all();

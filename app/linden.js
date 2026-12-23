@@ -1,6 +1,7 @@
 // Linden's library, for picking readings: library.json.gz in My Drive › Linden (or LibLande, for a
 // library made before November 2026). Syllabus signs in with Linden's Google client, so the file
-// Linden made is one it may read under limited (drive.file) access. Read once a session, and again
+// Linden made is one it may read under limited (drive.file) access. In Dropbox, the same folder at
+// the top (dropbox.js signs in as Linden there too). Read once a session, and again
 // when it has changed; never written.
 //   entries: [{ k (cite key), t (type), a: [[last, first]], e (editors), f: { title, year, … } }]
 
@@ -28,12 +29,19 @@ let opener = null;
 export const onNeedLinden = (f) => { opener = f; };
 export const needLinden = () => (lib ? Promise.resolve() : opener ? opener() : Promise.reject(new Error('No Linden library.')));
 
-// drive: makeDrive(); url (tests on this computer): a library.json.gz to read instead.
-export function loadLinden({ drive, url } = {}) {
+// drive: makeDrive(), or dropbox: makeDropbox(); url (tests on this computer): a library.json.gz to read instead.
+export function loadLinden({ drive, dropbox, url } = {}) {
   if (loading) return loading;
   loading = (async () => {
     if (url) { use(await gunzip(await (await fetch(url)).arrayBuffer())); return true; }
     let file = null;
+    if (dropbox) {
+      for (const name of ['Linden', 'LibLande']) { file ||= await dropbox.meta(`/${name}/library.json.gz`).catch((e) => { if (e.status !== 404) throw e; return null; }); }   // keep-name: the folder in Dropbox
+      if (!file) throw new Error('No Linden library found in your Dropbox (the Linden folder). Open Linden once, signed in with the same Dropbox account.');
+      if (lib && stamp === file.rev) return false;
+      use(await gunzip(await dropbox.bytes(file.id))); stamp = file.rev;
+      return true;
+    }
     for (const name of ['Linden', 'LibLande']) {   // keep-name: the folder in Drive
       const folder = await drive.folder(name, 'root', false);
       if (folder) file = await drive.find('library.json.gz', folder.id);

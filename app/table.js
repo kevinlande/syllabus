@@ -13,7 +13,7 @@
 // Everything here works on the data (and is tested in node); rich.js reads tables from the
 // editor and calls these, render.js, export.js, moodle.js and site.js write them.
 
-import { md, plain } from './model.js?v=2026-12-23.07';
+import { md, plain } from './model.js?v=2026-12-23.08';
 
 const cellOf = (text = '') => ({ text });
 export const newTable = (rows, cols, head = 1) => ({ t: 'table', head: Math.min(head, rows - 1), cells: Array.from({ length: rows }, () => Array.from({ length: cols }, () => cellOf())) });

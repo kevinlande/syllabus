@@ -5,7 +5,7 @@
 //
 //   images: { 'i3f9c…': { src: 'data:image/jpeg;base64,…', w: 1600, h: 900 } }
 //
-// In a course file on Drive the image is a file of its own in the Images folder, and the entry says
+// In a course file on Drive or Dropbox the image is a file of its own in the Images folder, and the entry says
 // which: { file, w, h, type } (storage.js puts them there and reads them back). Until it's been read,
 // or when it can't be, refOf(id) still has the entry, so saving never loses it.
 //
@@ -20,6 +20,8 @@ const OK = /^data:(?:image\/(?:png|jpeg|gif|webp)|application\/pdf);base64,[A-Za
 export const imageOf = (id) => REG.get(id) || null;
 export const refOf = (id) => REFS.get(id) || null;
 export const setRef = (id, r) => { REFS.set(id, r); };
+// (kept in the other place, Google Drive or Dropbox, whose ids start "id:": to be sent again to this one)
+export const homeRef = (id, dropbox) => { const r = refOf(id); if (r && REG.has(id) && r.file.startsWith('id:') !== dropbox) REFS.delete(id); return refOf(id); };
 // (what's read from Drive or this browser's cache: only a real image gets in)
 export const putImage = (id, m) => { if (OK.test(m?.src || '') && m.w > 0 && m.h > 0) REG.set(id, { src: m.src, w: +m.w, h: +m.h }); return REG.has(id); };
 export const addImage = (id, img) => { REG.set(id, img); return id; };
@@ -27,7 +29,7 @@ export function takeImages(doc) {
   for (const [id, m] of Object.entries(doc.images || {})) {
     if (!/^i[\w-]+$/.test(id) || !m) continue;
     if (m.src) putImage(id, m);
-    else if (/^[\w-]+$/.test(m.file || '') && m.w > 0 && m.h > 0) REFS.set(id, { file: m.file, w: +m.w, h: +m.h, type: String(m.type || '') });
+    else if (/^(id:)?[\w-]+$/.test(m.file || '') && m.w > 0 && m.h > 0) REFS.set(id, { file: m.file, w: +m.w, h: +m.h, type: String(m.type || '') });
   }
   delete doc.images;
   return doc;
