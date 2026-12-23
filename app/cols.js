@@ -3,9 +3,9 @@
 //   colsForm(s, x)                  the HTML
 //   wireCols(host, s, x, onChange)  -> { click, input, change, key }
 
-import { esc, plain } from './model.js?v=2026-12-23.05';
-import { GRIP } from './editor.js?v=2026-12-23.05';
-import { WORDS, wordOf, colsOf, editCols, isOwn, usualName, setDates, renameDues, plural } from './shape.js?v=2026-12-23.05';
+import { esc, plain } from './model.js?v=2026-12-23.06';
+import { GRIP } from './editor.js?v=2026-12-23.06';
+import { WORDS, wordOf, colsOf, editCols, isOwn, usualName, setDates, renameDues, plural } from './shape.js?v=2026-12-23.06';
 
 const ADD = { num: 'Numbers', date: 'Date', reads: 'Readings', due: 'Due' };
 let chip = null;   // { sec, id }: the column being changed; id '+': adding one

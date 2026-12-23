@@ -5,8 +5,8 @@
 //   courseIcs(S, events, tz) -> the file's text; the same syllabus always gives the same text, so
 //     the website isn't out of date just because a day has passed
 
-import { plain, parseIso } from './model.js?v=2026-12-23.05';
-import { meetsOf } from './people.js?v=2026-12-23.05';
+import { plain, parseIso } from './model.js?v=2026-12-23.06';
+import { meetsOf } from './people.js?v=2026-12-23.06';
 
 const T = /(\d{1,2})(?:[:.](\d\d))?\s*([ap])?\.?(?:m\b\.?)?\s*(?:-|–|—|\bto\b|\buntil\b)\s*(\d{1,2})(?:[:.](\d\d))?\s*([ap])?\.?(?:m\b)?/gi;
 export function readTimes(text) {

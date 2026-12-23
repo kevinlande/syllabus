@@ -10,13 +10,18 @@
 //
 // The person's library (kept in Drive, or this browser: storage.js):
 //   uni: "Your university" (university.js)
-//   { v: 1, saved: [{ id, title, text, from, at }], york: { id: text }, checked: 'YYYY-MM-DD' }
+//   { v: 1, saved: [{ id, title, text, from, at }], york: { id: text }, checked: 'YYYY-MM-DD',
+//     mine: [{ id, uni, topic (ASK, or ''), t, url, text, at (when its page was last checked), by ('' or 'colleague') }]
+//       your university's policies, which you found and filled in yourself: Syllabus has none but York's
+//     over: { id: { url?, texts: { k: text } } }   your changes to York's entries }
+// useLib(lib) puts mine and over in force: libOf() then knows them, and YORK has your changes.
 //
 // A policy taken from the library keeps where it came from: { title, text, lib: id, say: k, full }.
 // The one line of links to York's pages: { title, text, lib: 'line', ids: [entry ids] }.
 // [[…]] in a policy's text is something to fill in.
 
-import { parseIso, monthDay, todayIso } from './model.js?v=2026-12-23.05';
+import { parseIso, monthDay, todayIso } from './model.js?v=2026-12-23.06';
+import { uniOf } from './university.js?v=2026-12-23.06';
 
 const P = 'https://www.yorku.ca/secretariat/policies/policies/', HUB = 'https://www.yorku.ca/laps/teaching-hub/course-policies/';
 const CONDUCT = P + 'academic-conduct-policy-and-procedures/', MISSED = P + 'academic-consideration-for-missed-course-work-policy-on/';
@@ -65,18 +70,76 @@ export const START = [
 export const LINE = 'line';
 export const isLine = (it) => it?.lib === LINE;
 export const yorkOf = (id) => YORK.find((e) => e.id === id);
-export const libOf = (id) => yorkOf(id) || START.find((e) => e.id === id);
-// Its own checks are for York's syllabi only; its policies are also offered while there's no university yet.
-export const atYork = (s) => /(?<!\bnew )\byork\b/i.test(s.course?.institution || '');
-export const offerYork = (s) => atYork(s) || !s.course?.institution?.trim() || /^an example$/i.test(s.course.institution);
+export const libOf = (id) => yorkOf(id) || START.find((e) => e.id === id) || ownList.find((e) => e.id === id);
 
-export const lineText = (ids) => YORK.filter((e) => ids.includes(e.id)).map((e) => `[${e.t}](${e.url})`).join(' · ');
-export const lineItem = (ids) => ({ title: 'York policies', text: lineText(ids), lib: LINE, ids: YORK.filter((e) => ids.includes(e.id)).map((e) => e.id) });
+// ---- what you fill in yourself -------------------------------------------------------------------
+// What most universities have a page on: words to search with, and a starting text ({L}: the page's address).
+export const ASK = [
+  { id: 'integ', t: 'Academic integrity', sub: 'Your own work, with sources', find: 'academic integrity policy students', text: 'The work you hand in must be your own, with its sources cited. The [academic integrity policy]({L}) says what counts as a breach, and what follows.' },
+  { id: 'access', t: 'Accessibility', sub: 'Disability and accommodations', find: 'accessibility services students accommodations', text: 'If you have a disability, [accessibility services]({L}) can arrange accommodations. Contact them as soon as you can, and tell me early if anything about the course is a barrier.' },
+  { id: 'missed', t: 'Missed work', sub: 'Illness and emergencies', find: 'missed coursework illness absence policy students', text: 'If illness or an emergency keeps you from course work, write to me within [[three]] days. The university’s rules are [here]({L}).' },
+  { id: 'relig', t: 'Religious observance', sub: 'Dates that clash', find: 'religious observance accommodation policy students', text: 'If a date here falls on a day of religious significance for you, tell me at least [[two weeks]] before it. ([Policy]({L}))' },
+  { id: 'ai', t: 'Generative AI', sub: 'What the university says', find: 'generative AI guidelines courses syllabus', text: 'You may use generative AI only for [[which assignments, and how]]. Say where you used it. ([The university’s guidelines]({L}))' },
+  { id: 'appeal', t: 'Grade appeals', sub: 'Having a grade looked at again', find: 'grade appeal reappraisal policy', text: 'If you think a grade is wrong, talk to me first. You can also ask for a [formal reappraisal]({L}).' },
+];
+export const pageOk = (u) => /^https?:\/\/[^\s"<>()]+\.[^\s"<>()]+$/i.test(u || '');
+// (brackets would end a link early)
+export const cleanPage = (u) => String(u || '').trim().replace(/\(/g, '%28').replace(/\)/g, '%29');
+export const sameUni = (a, b) => { const n = (x) => (uniOf(x)?.name || String(x || '')).trim().toLowerCase(); return !!n(a) && n(a) === n(b); };
+const SHIPPED = YORK.map((e) => ({ url: e.url, kinds: e.kinds.map((k) => ({ ...k })) }));
+// (York's as Syllabus words it, though you've changed it in your library since)
+const asShipped = (it) => !!SHIPPED[YORK.findIndex((e) => e.id === it.lib)]?.kinds.some((k) => k.text === it.text);
+let ownList = [];
+const ownEntry = (p) => ({ id: p.id, own: true, uni: p.uni, topic: p.topic, t: p.t, page: p.url, at: p.at, by: p.by, sub: `${p.by ? 'A colleague' : 'You'} checked it ${sayDate(p.at)}`, kinds: [{ k: '', label: '', text: p.text }], has: [new RegExp(p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w/-])', 'i')] });
+export function useLib(lib) {
+  const over = lib?.over || {}, moved = YORK.flatMap((e, i) => (over[e.id]?.url && SHIPPED[i].url !== HUB ? [[SHIPPED[i].url, over[e.id].url]] : []));
+  YORK.forEach((e, i) => {
+    const b = SHIPPED[i], o = over[e.id]; e.url = o?.url || b.url; e.edited = !!o;
+    e.kinds = b.kinds.map((k) => ({ ...k, text: o?.texts?.[k.k] ?? moved.reduce((t, [a, z]) => t.split(`(${a})`).join(`(${z})`), k.text) }));
+  });
+  ownList = (lib?.mine || []).map(ownEntry);
+}
+export const ownFor = (uni) => ownList.filter((e) => sameUni(e.uni, uni));
+export const isStale = (e, today = todayIso()) => (Date.parse(today) - Date.parse(e.at)) / 864e5 > 365;
+// What the syllabus uses that you haven't checked for a year.
+export const staleIn = (s, lib) => {
+  const ids = new Set(pols(s).flatMap((x) => x.items.flatMap((it) => (isLine(it) ? it.ids || [] : [it.lib]))));
+  return (lib?.mine || []).filter((p) => ids.has(p.id) && sameUni(p.uni, uniFor(s, lib)) && isStale(p));
+};
+// For a colleague at the same university: a small file, and what a file has: [{ p, was, state: 'new'|'same'|'differs' }].
+export const policyFile = (lib, uni) => JSON.stringify({ syllabusPolicies: 1, uni, policies: (lib?.mine || []).filter((p) => sameUni(p.uni, uni)).map(({ topic, t, url, text, at }) => ({ topic, t, url, text, at })) }, null, 1);
+const fixMine = (p) => { const t = str(p?.t).trim().slice(0, 120), text = str(p?.text).trim().slice(0, 6000), url = cleanPage(p?.url); return !t || !text || !pageOk(url) ? null : { topic: ASK.some((a) => a.id === p.topic) ? p.topic : '', t, url, text, at: /^\d{4}-\d\d-\d\d$/.test(p.at) && p.at <= todayIso() ? p.at : '2000-01-01' }; };
+export function readPolicyFile(text, lib) {
+  let f = null; try { f = JSON.parse(text); } catch { /* said below */ }
+  if (f?.syllabusPolicies !== 1 || !Array.isArray(f.policies) || !str(f.uni).trim()) throw new Error('That isn’t a file of policies saved from Syllabus.');
+  const uni = str(f.uni).trim().slice(0, 200), had = (lib?.mine || []).filter((p) => sameUni(p.uni, uni));
+  const rows = f.policies.slice(0, 60).map(fixMine).filter(Boolean).map((p) => { const was = sameAs(had, p); return { p, was: was || null, state: !was ? 'new' : was.url === p.url && same(was.text) === same(p.text) ? 'same' : 'differs' }; });
+  if (!rows.length) throw new Error('That file has no policies in it.');
+  return { uni, rows };
+}
+const sameAs = (list, p) => list.find((q) => (p.topic ? q.topic === p.topic : !q.topic && q.t.toLowerCase() === p.t.toLowerCase()));
+// Kept: a new one, or in place of the one with its id.
+export function keepMine(lib, p) { const i = lib.mine.findIndex((q) => q.id === p.id); if (i < 0) lib.mine.push(p); else lib.mine[i] = p; return lib; }
+// Its own checks are for York's syllabi only.
+const isYork = (name) => /(?<!\bnew )\byork\b/i.test(name || '');
+export const atYork = (s) => isYork(s.course?.institution);
+// Whose policies the library shows: the syllabus's university, else your own ('' if neither is known).
+export const uniFor = (s, lib) => { const n = str(s.course?.institution).trim(); return n && !/^an example$/i.test(n) ? n : str(lib?.uni?.name).trim(); };
+export const offerYork = (s, lib) => isYork(uniFor(s, lib));
+
+const linkable = (ids) => [...YORK, ...ownList].filter((e) => ids.includes(e.id));
+export const lineText = (ids) => linkable(ids).map((e) => `[${e.t}](${e.url || e.page})`).join(' · ');
+export const lineItem = (ids) => ({ title: ids.some(yorkOf) ? 'York policies' : 'University policies', text: lineText(ids), lib: LINE, ids: linkable(ids).map((e) => e.id) });
+// Its links, changed: one that's no longer in the library stays as it was.
+export function setLine(it, ids) {
+  const seg = str(it.text).split(' · '), old = seg.length === it.ids.length ? new Map(it.ids.map((d, i) => [d, seg[i]])) : new Map(), known = lineItem(ids), rest = ids.filter((d) => !known.ids.includes(d) && old.has(d));
+  it.ids = [...known.ids, ...rest]; it.text = [known.text, ...rest.map((d) => old.get(d))].filter(Boolean).join(' · ');
+}
 // An entry's text: one of its kinds, or York's own wording ('' until it's been pasted in).
 export const textOf = (e, say, full, lib) => (full ? lib?.york?.[e.id] || '' : (e.kinds.find((x) => x.k === say) || e.kinds[0]).text);
 export function itemOf(e, say, full, lib) {
   const k = e.kinds.find((x) => x.k === say) || e.kinds[0], it = { title: k.title || e.t, text: textOf(e, say, full, lib) };
-  return libOf(e.id) ? { ...it, lib: e.id, ...(k.k ? { say: k.k } : {}), ...(full ? { full: true } : {}) } : it;
+  return libOf(e.id) || e.own ? { ...it, lib: e.id, ...(k.k ? { say: k.k } : {}), ...(full ? { full: true } : {}) } : it;
 }
 
 // ---- what a syllabus has ----------------------------------------------------------------------
@@ -116,7 +179,7 @@ export function policiesIn(d, lib) {
   const offs = d.v === 2 ? d.offerings.map((o) => ({ s: o.s, own: (o.variants || []).flatMap((v) => Object.values(v.own || {})) })) : [{ s: d, own: [] }];
   for (const { s, own } of offs.slice().sort((a, b) => (b.s.offering?.startYear || 0) - (a.s.offering?.startYear || 0)))
     for (const x of [...(s.sections || []), ...own]) if (x?.kind === 'policies') for (const it of x.items || [])
-      if (same(it.text) && !isLine(it) && !(it.lib && asLibrary(it, lib)) && !(it.lib && it.full)) out.push({ title: str(it.title).trim(), text: it.text, from: `${code}, ${str(s.offering?.term).replace(/^Full Year /i, '') || 'no term'}`, at: s.offering?.startYear || 0 });
+      if (same(it.text) && !isLine(it) && !(it.lib && asLibrary(it, lib)) && !asShipped(it) && !(it.lib && it.full)) out.push({ title: str(it.title).trim(), text: it.text, from: `${code}, ${str(s.offering?.term).replace(/^Full Year /i, '') || 'no term'}`, at: s.offering?.startYear || 0 });
   return out;
 }
 // Your policies as library entries: the ones you saved, then the ones found in your syllabi (found:
@@ -134,14 +197,17 @@ export function yourEntries(lib, found) {
 }
 
 // ---- the person's library ------------------------------------------------------------------------
-export const emptyLib = () => ({ v: 1, saved: [], york: {}, checked: '' });
-export const fixLib = (l) => ({ ...emptyLib(), ...(l && typeof l === 'object' ? l : {}), saved: Array.isArray(l?.saved) ? l.saved : [], york: l?.york && typeof l.york === 'object' ? l.york : {} });
+export const emptyLib = () => ({ v: 1, saved: [], york: {}, checked: '', mine: [], over: {} });
+export const fixLib = (l) => ({ ...emptyLib(), ...(l && typeof l === 'object' ? l : {}), saved: Array.isArray(l?.saved) ? l.saved : [], york: l?.york && typeof l.york === 'object' ? l.york : {}, over: l?.over && typeof l.over === 'object' ? l.over : {},
+  mine: (Array.isArray(l?.mine) ? l.mine : []).filter((p) => p?.id && p.uni && fixMine(p)).map((p) => ({ id: p.id, uni: p.uni, ...fixMine(p), ...(p.by ? { by: p.by } : {}) })) });
 export const isSaved = (lib, it) => (lib?.saved || []).some((p) => same(p.text) === same(it.text) && topicOf(p.title) === topicOf(it.title));
 export function saveTo(lib, { id, title, text, from }) { if (!isSaved(lib, { title, text })) lib.saved.unshift({ id, title: str(title).trim() || 'Untitled', text, from, at: todayIso() }); return lib; }
 // What was kept in this browser, added to the one in Drive (when you first sign in).
 export function mergeLib(lib, other) {
   for (const p of (other?.saved || []).slice().reverse()) if (!lib.saved.some((q) => q.id === p.id) && !isSaved(lib, p)) lib.saved.unshift(p);
   lib.york = { ...(other?.york || {}), ...lib.york };
+  for (const p of other?.mine || []) if (!lib.mine.some((q) => q.id === p.id) && !sameAs(lib.mine.filter((q) => sameUni(q.uni, p.uni)), p)) lib.mine.push(p);
+  lib.over = { ...(other?.over || {}), ...lib.over };
   if (!lib.uni && other?.uni) lib.uni = other.uni;
   if ((other?.checked || '') > lib.checked) lib.checked = other.checked;
   return lib;

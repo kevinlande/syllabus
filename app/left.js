@@ -1,12 +1,12 @@
 // What's left to do: everything missing from a syllabus, each with the place to fill it in; and the
 // grey examples the pages show where a section is still empty (on screen only).
 
-import { plain, monthDay, isEmpty } from './model.js?v=2026-12-23.05';
-import { totalOf, clashes, round, inPoints } from './instructions.js?v=2026-12-23.05';
-import { wordOf, plural, nWords, rowName, numsOf, numDue, hasCol } from './shape.js?v=2026-12-23.05';
-import { needsAlt } from './figure.js?v=2026-12-23.05';
-import { nameOfSection } from './sections.js?v=2026-12-23.05';
-import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, yorkOf } from './policylib.js?v=2026-12-23.05';
+import { plain, monthDay, isEmpty } from './model.js?v=2026-12-23.06';
+import { totalOf, clashes, round, inPoints } from './instructions.js?v=2026-12-23.06';
+import { wordOf, plural, nWords, rowName, numsOf, numDue, hasCol } from './shape.js?v=2026-12-23.06';
+import { needsAlt } from './figure.js?v=2026-12-23.06';
+import { nameOfSection } from './sections.js?v=2026-12-23.06';
+import { atYork, blanksIn, checkedOn, checkIsOld, isLine, missingYork, outOfDate, sayDate, staleIn, yorkOf } from './policylib.js?v=2026-12-23.06';
 
 const filled = (v) => !!String(v ?? '').trim();
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
@@ -82,8 +82,11 @@ export function whatsLeft(s, over = 0, lib = null) {
   if (pol && atYork(s)) {
     const m = missingYork(s);
     if (m.length) add('york', m.length === 1 ? `${m[0].t} isn’t mentioned` : `${m.length} York policies not mentioned`, m.length === 1 ? 'Senate advises that every course does' : few(m.map((e) => e.t)), { sec: pol.id, lib: 'line' }, { ask: true, keys: m.map((e) => e.id) });
-    if (checkIsOld(lib) && s.sections.some((x) => x.kind === 'policies' && !x.hidden && x.items.some((it) => isLine(it) || yorkOf(it.lib)))) add('yorkold', 'York’s policies: worth checking again', `Last checked ${sayDate(checkedOn(lib))}`, { sec: pol.id, lib: 'checked' }, { ask: true, keys: [checkedOn(lib)] });
+    if (checkIsOld(lib) && s.sections.some((x) => x.kind === 'policies' && !x.hidden && x.items.some((it) => (isLine(it) ? it.ids?.some(yorkOf) : yorkOf(it.lib))))) add('yorkold', 'York’s policies: worth checking again', `Last checked ${sayDate(checkedOn(lib))}`, { sec: pol.id, lib: 'checked' }, { ask: true, keys: [checkedOn(lib)] });
   }
+  // The university's, filled in by hand: any not checked for a year.
+  const old = pol ? staleIn(s, lib) : [];
+  if (old.length) add('unold', old.length === 1 ? `${old[0].t}: worth checking again` : `${old.length} university policies: worth checking again`, `Last checked ${sayDate(old.map((p) => p.at).sort()[0])}`, { sec: pol.id, lib: 'look:' + old[0].id }, { ask: true, keys: old.map((p) => p.id + p.at) });
   // A new year's syllabus: what came over from the last one.
   if (s.options.from) {
     if (s.options.newTerm) add('from:breaks', 'Breaks and holidays', `Those of ${s.options.from} were left out. Add this term’s under Dates…; due dates move with their classes.`, { sec: s.sections.find((x) => x.kind === 'schedule')?.id || 'header' }, { ask: true, keys: [s.options.from] });
