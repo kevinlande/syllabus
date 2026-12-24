@@ -6,16 +6,16 @@
 // Anything is changed one thing at a time, in a sheet that comes up from the bottom. Setting up
 // (term dates, sections, the sandbox, an assignment's instructions) is left to the computer.
 // env, from main.js: { S, D, changed, undo, canUndo, listed, fine, open… } (see phoneEnv there).
-import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, parseIso, egDates } from './model.js?v=2026-12-23.08';
-import { insertWeek } from './weeks.js?v=2026-12-23.08';
-import { wordOf, plural, numsOf, titleOf, rowName, ownCols, cellOf, hasCol, duesUnder, dueWhen, placed } from './shape.js?v=2026-12-23.08';
-import { readWeight, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.08';
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-23.08';
-import { meetingOn } from './ics.js?v=2026-12-23.08';
-import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-23.08';
-import { parseReading, readingLine } from './readings.js?v=2026-12-23.08';
-import { lindenLink } from './editor.js?v=2026-12-23.08';
-import { blocks } from './export.js?v=2026-12-23.08';
+import { esc, md, mdBlanks, plain, weekday, monthDay, dateLabel, dueLabel, readDue, looksDated, readingText, parseIso, egDates } from './model.js?v=2026-12-24.01';
+import { insertWeek } from './weeks.js?v=2026-12-24.01';
+import { wordOf, plural, numsOf, titleOf, rowName, ownCols, cellOf, hasCol, duesUnder, dueWhen, placed } from './shape.js?v=2026-12-24.01';
+import { readWeight, inPoints, weightText, groupText } from './instructions.js?v=2026-12-24.01';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho } from './people.js?v=2026-12-24.01';
+import { meetingOn } from './ics.js?v=2026-12-24.01';
+import { missingYork, lineItem, outOfDate, fixLink } from './policylib.js?v=2026-12-24.01';
+import { parseReading, readingLine } from './readings.js?v=2026-12-24.01';
+import { lindenLink } from './editor.js?v=2026-12-24.01';
+import { blocks } from './export.js?v=2026-12-24.01';
 
 const $ = (s, r = document) => r.querySelector(s);
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

@@ -9,8 +9,8 @@
 //               there is options.schedule.weeks, and date, x.noDates: colsOf() sees to both.
 //   term.was    the dates of its rows, kept while the schedule has none
 
-import { plain, section, duesFor, weekday, monthDay, dateLabel } from './model.js?v=2026-12-23.08';
-import { weekNumbers, dueRows } from './weeks.js?v=2026-12-23.08';
+import { plain, section, duesFor, weekday, monthDay, dateLabel } from './model.js?v=2026-12-24.01';
+import { weekNumbers, dueRows } from './weeks.js?v=2026-12-24.01';
 
 export const KINDS = { class: 'Class', lab: 'Lab', disc: 'Discussion', exam: 'Exam', talk: 'Talk', prep: 'Preparation', inclass: 'In class (presentations…)', off: 'No class' };
 export const WORDS = ['Week', 'Module', 'Unit', 'Session', 'Class', 'Lesson'];

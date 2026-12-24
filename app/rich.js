@@ -8,10 +8,10 @@
 // them back after every change.
 //   richEditor(el, x, { onChange, split })   x: the section; split(i): heading i made its own assignment
 
-import { md, esc } from './model.js?v=2026-12-23.08';
-import { tableHtml, normTable, newTable, owners, rectOf, insertRow, insertCol, deleteRow, deleteCol, mergeCells, splitCell, tableFromTsv } from './table.js?v=2026-12-23.08';
-import { figureHtml, normFig, newFig, clampW, needsAlt, WRAPS, WRAPMAX } from './figure.js?v=2026-12-23.08';
-import { imageOf, readImage } from './images.js?v=2026-12-23.08';
+import { md, esc } from './model.js?v=2026-12-24.01';
+import { tableHtml, normTable, newTable, owners, rectOf, insertRow, insertCol, deleteRow, deleteCol, mergeCells, splitCell, tableFromTsv } from './table.js?v=2026-12-24.01';
+import { figureHtml, normFig, newFig, clampW, needsAlt, WRAPS, WRAPMAX } from './figure.js?v=2026-12-24.01';
+import { imageOf, readImage } from './images.js?v=2026-12-24.01';
 
 // ---- blocks → HTML -------------------------------------------------------------------------
 const ROMAN = (n) => [['x', 10], ['ix', 9], ['v', 5], ['iv', 4], ['i', 1]].reduce((s, [r, v]) => { while (n >= v) { s += r; n -= v; } return s; }, '');

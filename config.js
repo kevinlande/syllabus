@@ -9,5 +9,5 @@ window.SYLLABUS_CONFIG = {
   // https://kevinlande.github.io/syllabus/.
   dropboxKey: 'zbliw00bvrvh5du',
   // false: offered only in a browser that has opened Syllabus with ?dropbox. true: offered to everyone.
-  dropboxOpen: false,
+  dropboxOpen: true,
 };

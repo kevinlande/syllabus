@@ -6,10 +6,10 @@
 //     block of recommended ones, "Coursework" with \section and run-in \paragraph headings.
 // Due-date banners are left out (the page makes them from the assignments).
 
-import { parseDates, normalize, iso, dateOrder, useDates } from './model.js?v=2026-12-23.08';
-import { readingOf, YORK_SCALE } from './import.js?v=2026-12-23.08';
-import { normTable } from './table.js?v=2026-12-23.08';
-import { importAny, eitherWay } from './importany.js?v=2026-12-23.08';
+import { parseDates, normalize, iso, dateOrder, useDates } from './model.js?v=2026-12-24.01';
+import { readingOf, YORK_SCALE } from './import.js?v=2026-12-24.01';
+import { normTable } from './table.js?v=2026-12-24.01';
+import { importAny, eitherWay } from './importany.js?v=2026-12-24.01';
 
 // ---- LaTeX text -> Markdown -------------------------------------------------------------------
 const ACC = { "'": '\u0301', '`': '\u0300', '"': '\u0308', '~': '\u0303', '^': '\u0302', '=': '\u0304', '.': '\u0307', u: '\u0306', v: '\u030C', H: '\u030B', c: '\u0327' };

@@ -4,9 +4,9 @@
 // (papers.js) in a folder per offering. Dropbox has no hidden marks on files, so a course is known by
 // its name's ending, an image by its name (its id), and which PDFs Syllabus put in a readings
 // folder is written in .readings-folders.json. A file of the person's own is never written over.
-import { todayIso } from './model.js?v=2026-12-23.08';
-import { APP_FOLDER, LIBRARY, BACKUPS, KEEP, IMAGES, fileName, nameOf, json, idb } from './storage.js?v=2026-12-23.08';
-import { withRefs, imageOf, imagesIn, putImage, refOf, setRef, homeRef, extOf, b64Of, bytesOf, b64From } from './images.js?v=2026-12-23.08';
+import { todayIso } from './model.js?v=2026-12-24.01';
+import { APP_FOLDER, LIBRARY, BACKUPS, KEEP, IMAGES, fileName, nameOf, json, idb } from './storage.js?v=2026-12-24.01';
+import { withRefs, imageOf, imagesIn, putImage, refOf, setRef, homeRef, extOf, b64Of, bytesOf, b64From } from './images.js?v=2026-12-24.01';
 
 const HOME = '/' + APP_FOLDER, READINGS = '.readings-folders.json';
 const isCourse = (f) => !f.folder && /\.syllabus\.json$/i.test(f.name);

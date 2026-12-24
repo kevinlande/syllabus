@@ -8,18 +8,18 @@
 //   wordPictures(S)                -> that Map (in a browser)
 //   wordName(S)                    -> "COGS 4901 Full Year 2026-7 syllabus.docx"
 
-import { peopleOf, meetsOf, roleOf, kindOf, manyWho, teachers } from './people.js?v=2026-12-23.08';
-import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-23.08';
-import { md, esc, plain, monthDay, fullDate, weekday, readingText, dueLabel, printed, emailsIn } from './model.js?v=2026-12-23.08';
-import { colsOf, offCells, numsOf, numText, wordOf, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-23.08';
-import { normTable } from './table.js?v=2026-12-23.08';
-import { normFig, numbered, wraps } from './figure.js?v=2026-12-23.08';
-import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-23.08';
-import { fmtOf, labelOf } from './rich.js?v=2026-12-23.08';
-import { parseXml } from './docx.js?v=2026-12-23.08';
-import { lmsOf } from './university.js?v=2026-12-23.08';
-import { lookOf, COLORS } from './styles.js?v=2026-12-23.08';
-import { zip } from './zip.js?v=2026-12-23.08';
+import { peopleOf, meetsOf, roleOf, kindOf, manyWho, teachers } from './people.js?v=2026-12-24.01';
+import { totalOf, unitText, inPoints, weightText, groupText } from './instructions.js?v=2026-12-24.01';
+import { md, esc, plain, monthDay, fullDate, weekday, readingText, dueLabel, printed, emailsIn } from './model.js?v=2026-12-24.01';
+import { colsOf, offCells, numsOf, numText, wordOf, rowDate, kindLabel, cellOf, duesUnder, dueWhen } from './shape.js?v=2026-12-24.01';
+import { normTable } from './table.js?v=2026-12-24.01';
+import { normFig, numbered, wraps } from './figure.js?v=2026-12-24.01';
+import { imageOf, imagesIn, b64Of, bytesOf, extOf } from './images.js?v=2026-12-24.01';
+import { fmtOf, labelOf } from './rich.js?v=2026-12-24.01';
+import { parseXml } from './docx.js?v=2026-12-24.01';
+import { lmsOf } from './university.js?v=2026-12-24.01';
+import { lookOf, COLORS } from './styles.js?v=2026-12-24.01';
+import { zip } from './zip.js?v=2026-12-24.01';
 
 const EMU = 635; let WIDE = 9648, HALF = 4644, A4 = false;   // the text's width (letter, 0.9 in margins; set by wordFile) in twentieths of a point; and one of those in Word's drawing units
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';

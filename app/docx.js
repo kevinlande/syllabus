@@ -10,8 +10,8 @@
 // the text's), wrap, alt, deco } } (import.js makes it a figure). lines.lost: pictures in tables, left out; lines.a4: on A4 (null: neither that nor letter).
 // Footnotes, headers and footers are left out.
 
-import { unzip } from './unzip.js?v=2026-12-23.08';
-import { normTable } from './table.js?v=2026-12-23.08';
+import { unzip } from './unzip.js?v=2026-12-24.01';
+import { normTable } from './table.js?v=2026-12-24.01';
 
 // ---- a small XML reader: enough for Word's own files ----------------------------------
 // -> { name, attrs, kids: [node | string] }

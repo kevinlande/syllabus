@@ -4,7 +4,7 @@
 // the folder "Syllabi" (storage-dropbox.js), and asks for no more than reading and writing files.
 // Sign-in is OAuth with PKCE, no secret: it leaves for Dropbox's page and comes back here with a
 // code; from then on a refresh token, kept in this browser, renews it with no tap needed.
-import { store } from './google.js?v=2026-12-23.08';
+import { store } from './google.js?v=2026-12-24.01';
 
 export const SAYS_LINDEN_DBX = 'Dropbox will say “Linden”, and ask about all your files: Syllabus shares Linden’s sign-in, to find your Linden library. It changes only its own “Syllabi” folder.';
 const SCOPES = 'account_info.read files.metadata.read files.content.read files.content.write';

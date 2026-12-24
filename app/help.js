@@ -1,6 +1,6 @@
 // Help: a panel at the right, over the pages, so it can be read while working.
 
-import { egDates } from './model.js?v=2026-12-23.08';
+import { egDates } from './model.js?v=2026-12-24.01';
 
 const X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const topics = ({ york, linden }) => [

@@ -4,19 +4,19 @@
 // drawWebsite(host, ctx); ctx = { S, changed, toast, close, lookup, ready() (its images are here), record(f) (a change that isn't an undo step), onStatus }
 // publishNow(S, ctx, token, say) publishes without the panel, for "Update it by itself" (main.js).
 
-import { esc, plain } from './model.js?v=2026-12-23.08';
-import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-23.08';
-import { readTimes, sayTimes } from './ics.js?v=2026-12-23.08';
-import { meetsOf } from './people.js?v=2026-12-23.08';
-import { freeCopies } from './lookup.js?v=2026-12-23.08';
-import { uniOf } from './university.js?v=2026-12-23.08';
-import { zip } from './zip.js?v=2026-12-23.08';
-import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-23.08';
-import { colorButtons } from './stylepick.js?v=2026-12-23.08';
-import { withFonts } from './fonts.js?v=2026-12-23.08';
-import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-23.08';
-import { store as memo } from './google.js?v=2026-12-23.08';
-import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-23.08';
+import { esc, plain } from './model.js?v=2026-12-24.01';
+import { buildSite, siteOptions, defaultFolder, printStamp, SITE_JS } from './site.js?v=2026-12-24.01';
+import { readTimes, sayTimes } from './ics.js?v=2026-12-24.01';
+import { meetsOf } from './people.js?v=2026-12-24.01';
+import { freeCopies } from './lookup.js?v=2026-12-24.01';
+import { uniOf } from './university.js?v=2026-12-24.01';
+import { zip } from './zip.js?v=2026-12-24.01';
+import { STYLES, COLORS, lookOf, siteLook } from './styles.js?v=2026-12-24.01';
+import { colorButtons } from './stylepick.js?v=2026-12-24.01';
+import { withFonts } from './fonts.js?v=2026-12-24.01';
+import { repoOk, siteUrl, siteHash, checkRepo, createRepo, setupPages, publishSite, takeDown } from './github.js?v=2026-12-24.01';
+import { store as memo } from './google.js?v=2026-12-24.01';
+import { imageOf, bytesOf, readPdf } from './images.js?v=2026-12-24.01';
 
 const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let at = 'index.html', device = 'desk', asOf = '';   // (the preview's page, width and date: kept while the panel is redrawn)
